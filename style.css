@@ -29,10 +29,10 @@ html, body {
   height: 100%;
   max-width: 1360px;
   margin: 0 auto;
-  padding: 10px 14px 12px;
+  padding: 8px 14px 10px;
   display: grid;
-  grid-template-rows: auto 1fr auto;
-  gap: 10px;
+  grid-template-rows: auto auto 1fr auto;
+  gap: 8px;
 }
 
 /* Top Ribbon */
@@ -71,15 +71,26 @@ html, body {
   letter-spacing: 0.04em;
 }
 
-.style-switcher {
+.style-strip {
   background: var(--paper);
   border: 3px solid var(--ink);
   border-radius: 999px;
   box-shadow: 0 4px 0 var(--ink);
-  padding: 3px;
-  display: inline-flex;
+  padding: 3px 8px 3px 14px;
+  display: flex;
   align-items: center;
-  gap: 3px;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  justify-self: center;
+}
+
+.style-label {
+  font-size: 11px;
+  font-weight: 900;
+  color: #6a5675;
+  margin-right: 4px;
+  letter-spacing: 0.04em;
 }
 
 .style-btn {
@@ -89,7 +100,7 @@ html, body {
   font-family: inherit;
   font-size: 12px;
   font-weight: 900;
-  padding: 4px 10px;
+  padding: 3px 10px;
   border-radius: 999px;
   cursor: pointer;
   transition: background 0.1s ease, transform 0.08s ease;
@@ -107,6 +118,10 @@ body[data-style="miniature"] { background: radial-gradient(circle at 50% 25%, #2
 body[data-style="shadow"] { background: radial-gradient(circle at 50% 25%, #3d1834, #120817 72%); }
 body[data-style="fairytale"] { background: radial-gradient(circle at 50% 25%, #281e3d, #110c1c 72%); }
 body[data-style="cel"] { background: radial-gradient(circle at 50% 25%, #1d4e89, #0f2544 72%); }
+body[data-style="inkwash"] { background: radial-gradient(circle at 50% 25%, #5c5344, #2b261f 72%); }
+body[data-style="neon"] { background: radial-gradient(circle at 50% 25%, #260842, #07020f 72%); }
+body[data-style="sketch"] { background: radial-gradient(circle at 50% 25%, #475e7a, #212e3d 72%); }
+body[data-style="stainedglass"] { background: radial-gradient(circle at 50% 25%, #24194d, #0c071a 72%); }
 
 .icon-btn {
   background: var(--paper-deep);

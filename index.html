@@ -14,18 +14,11 @@
 </head>
 <body>
   <main class="stage-shell">
-    <!-- Minimal Top Ribbon + Live Art Style Switcher -->
+    <!-- Minimal Top Ribbon + 8-Style Live Art Switcher -->
     <header class="top-bar">
       <div class="era-pill player-pill">
         <span class="dot"></span>
         <strong id="player-era-label">Stone Age · 石器时代</strong>
-      </div>
-
-      <div class="style-switcher" id="style-switcher" aria-label="Switch Art Style (V)">
-        <button type="button" class="style-btn active" data-style="miniature">微缩3D</button>
-        <button type="button" class="style-btn" data-style="shadow">皮影光影</button>
-        <button type="button" class="style-btn" data-style="fairytale">暗黑童话</button>
-        <button type="button" class="style-btn" data-style="cel">赛璐璐</button>
       </div>
 
       <div class="center-pill">
@@ -39,6 +32,18 @@
         <span class="dot"></span>
       </div>
     </header>
+
+    <nav class="style-strip" id="style-switcher" aria-label="Switch Art Style (V)">
+      <span class="style-label">画风 · STYLE (V)</span>
+      <button type="button" class="style-btn active" data-style="miniature">微缩3D</button>
+      <button type="button" class="style-btn" data-style="shadow">皮影光影</button>
+      <button type="button" class="style-btn" data-style="fairytale">暗黑童话</button>
+      <button type="button" class="style-btn" data-style="cel">赛璐璐</button>
+      <button type="button" class="style-btn" data-style="inkwash">水墨丹青</button>
+      <button type="button" class="style-btn" data-style="neon">霓虹赛博</button>
+      <button type="button" class="style-btn" data-style="sketch">手绘草图</button>
+      <button type="button" class="style-btn" data-style="stainedglass">彩绘玻璃</button>
+    </nav>
 
     <!-- 2.5D Pop-Up Storybook Battlefield -->
     <section class="viewport">

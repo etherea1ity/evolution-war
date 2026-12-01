@@ -64,10 +64,72 @@ window.EVO_RENDER = (() => {
       enemy:  { cloth: '#ef233c', clothDark: '#a4161a', clothHi: '#ff6b7a', metal: '#6c757d', metalDark: '#3d444d', skin: '#f5be9b', wood: '#7a4b32', woodDark: '#4f2c1b', stone: '#5c6373', stoneDark: '#363b47', accent: '#ff9f1c' },
       hpFrame: '#ffffff',
     },
+    inkwash: {
+      id: 'inkwash',
+      name: 'Ink Wash',
+      cn: '水墨丹青',
+      stroke: '#1c1b18',
+      strokeW: 2.7,
+      outlineUnits: true,
+      isInkWash: true,
+      headScale: 1.0,
+      eyeStyle: 'minimal',
+      shadowColor: 'rgba(28, 27, 24, 0.22)',
+      player: { cloth: '#2d7d7a', clothDark: '#1d4d4f', clothHi: '#71b3ab', metal: '#c9a24b', metalDark: '#7a5d22', skin: '#efe2c6', wood: '#6e5239', woodDark: '#3e2d20', stone: '#d6ccb4', stoneDark: '#8f8672', accent: '#d9483b' },
+      enemy:  { cloth: '#b5342a', clothDark: '#6b1d18', clothHi: '#de6a5a', metal: '#474542', metalDark: '#242321', skin: '#e8d8bc', wood: '#574233', woodDark: '#2b2019', stone: '#5e5a54', stoneDark: '#33302c', accent: '#e85d3f' },
+      hpFrame: '#f2e8cf',
+    },
+    neon: {
+      id: 'neon',
+      name: 'Neon Cyber',
+      cn: '霓虹赛博',
+      stroke: '#00f5ff',
+      strokeW: 2.2,
+      outlineUnits: true,
+      isNeon: true,
+      isShadow: true,
+      headScale: 0.98,
+      eyeStyle: 'glow',
+      shadowColor: 'rgba(0, 245, 255, 0.16)',
+      player: { cloth: '#0c162b', clothDark: '#060c1a', clothHi: '#00f5ff', metal: '#132440', metalDark: '#081224', skin: '#0f1c33', wood: '#101d36', woodDark: '#080e1c', stone: '#0e1930', stoneDark: '#070d1c', accent: '#00f5ff', glow: '#72ffff', neonEdge: '#00f5ff' },
+      enemy:  { cloth: '#260a1e', clothDark: '#140410', clothHi: '#ff2a85', metal: '#330e26', metalDark: '#1a0614', skin: '#2b0b20', wood: '#290d1f', woodDark: '#14050f', stone: '#260b1d', stoneDark: '#12040e', accent: '#ff2a85', glow: '#ff70b8', neonEdge: '#ff2a85' },
+      hpFrame: '#140a26',
+    },
+    sketch: {
+      id: 'sketch',
+      name: 'Notebook Sketch',
+      cn: '手绘草图',
+      stroke: '#1f4485',
+      strokeW: 2.1,
+      outlineUnits: true,
+      isSketch: true,
+      headScale: 1.12,
+      eyeStyle: 'storybook',
+      shadowColor: 'rgba(31, 68, 133, 0.18)',
+      player: { cloth: 'rgba(46, 196, 182, 0.58)', clothDark: 'rgba(26, 138, 128, 0.65)', clothHi: 'rgba(128, 237, 224, 0.55)', metal: 'rgba(255, 209, 102, 0.68)', metalDark: 'rgba(214, 158, 46, 0.68)', skin: '#fbf4e4', wood: 'rgba(186, 134, 84, 0.55)', woodDark: 'rgba(128, 86, 48, 0.6)', stone: 'rgba(208, 214, 224, 0.65)', stoneDark: 'rgba(154, 166, 186, 0.65)', accent: '#ff9f1c', pen: '#1b4793' },
+      enemy:  { cloth: 'rgba(239, 71, 111, 0.56)', clothDark: 'rgba(176, 36, 68, 0.64)', clothHi: 'rgba(255, 133, 161, 0.55)', metal: 'rgba(140, 148, 166, 0.62)', metalDark: 'rgba(92, 98, 115, 0.65)', skin: '#faeee6', wood: 'rgba(166, 108, 86, 0.55)', woodDark: 'rgba(110, 68, 52, 0.6)', stone: 'rgba(178, 166, 174, 0.62)', stoneDark: 'rgba(122, 110, 120, 0.65)', accent: '#e63946', pen: '#b5232e' },
+      hpFrame: '#fbf7ec',
+    },
+    stainedglass: {
+      id: 'stainedglass',
+      name: 'Stained Glass',
+      cn: '彩绘玻璃',
+      stroke: '#0d0a12',
+      strokeW: 3.4,
+      outlineUnits: true,
+      isGlass: true,
+      headScale: 1.02,
+      eyeStyle: 'glow',
+      shadowColor: 'rgba(10, 6, 18, 0.42)',
+      player: { cloth: '#00c9a7', clothDark: '#007a6e', clothHi: '#7efce6', metal: '#ffc300', metalDark: '#b87d00', skin: '#ffd6a5', wood: '#c97b2b', woodDark: '#7a4412', stone: '#3b82b8', stoneDark: '#1d4973', accent: '#ffe66d', glow: '#ffffff' },
+      enemy:  { cloth: '#e6194b', clothDark: '#8a0a2c', clothHi: '#ff6b93', metal: '#9b5de5', metalDark: '#571f99', skin: '#f5b895', wood: '#9e2a2b', woodDark: '#540b0e', stone: '#5e2b7a', stoneDark: '#301045', accent: '#ff9f1c', glow: '#ffe66d' },
+      hpFrame: '#1a1426',
+    },
   };
 
-  const STYLE_ORDER = ['miniature', 'shadow', 'fairytale', 'cel'];
+  const STYLE_ORDER = ['miniature', 'shadow', 'fairytale', 'cel', 'inkwash', 'neon', 'sketch', 'stainedglass'];
   let activeStyleId = 'miniature';
+  let activePaintSide = 'player';
   const bgCaches = {};
 
   function getStyle() {
@@ -379,7 +441,7 @@ window.EVO_RENDER = (() => {
       ctx.fillStyle = vig;
       ctx.fillRect(0, 0, FIELD.width, FIELD.height);
 
-    } else {
+    } else if (styleId === 'cel') {
       // CRISP CEL-SHADED ACTION (Castle Crashers / Fire Emblem Chibi bright adventure vibe!)
       const sky = ctx.createLinearGradient(0, 0, 0, 400);
       sky.addColorStop(0, '#2a85e4');
@@ -445,16 +507,405 @@ window.EVO_RENDER = (() => {
       // Foreground emerald band
       ctx.fillStyle = '#40916c';
       ctx.fillRect(0, FIELD.roadBottom + 20, FIELD.width, FIELD.height - FIELD.roadBottom);
+
+    } else if (styleId === 'inkwash') {
+      // CHINESE INK WASH SCROLL (水墨丹青 — Rice paper, misty sumi-e mountains & vermilion seal!)
+      const paper = ctx.createLinearGradient(0, 0, 0, FIELD.height);
+      paper.addColorStop(0, '#f3ead6');
+      paper.addColorStop(0.6, '#eadcc0');
+      paper.addColorStop(1, '#dfd0b0');
+      ctx.fillStyle = paper;
+      ctx.fillRect(0, 0, FIELD.width, FIELD.height);
+
+      // Fine aged rice-paper horizontal fibers
+      ctx.fillStyle = 'rgba(115, 92, 62, 0.05)';
+      for (let i = 0; i < 65; i++) {
+        const fx = (i * 197) % FIELD.width;
+        const fy = (i * 73) % FIELD.height;
+        ctx.fillRect(fx, fy, 90 + (i % 5) * 40, 1.5);
+      }
+
+      // Giant pale vermilion red sun + traditional square calligraphy seal stamp ("战")
+      ctx.fillStyle = 'rgba(196, 56, 44, 0.22)';
+      ctx.beginPath();
+      ctx.arc(640, 165, 76, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.save();
+      ctx.translate(1155, 136);
+      ctx.fillStyle = '#b83227';
+      roundRect(ctx, -20, -20, 40, 40, 4);
+      ctx.fill();
+      ctx.strokeStyle = '#f3ead6';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(-15, -15, 30, 30);
+      ctx.fillStyle = '#f3ead6';
+      ctx.font = '900 22px serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('战', 0, 2);
+      ctx.restore();
+
+      // 3 Dreamy layered sumi-e ink mountain washes with mist fading at their bases!
+      const drawWashRange = (pts, topCol, botCol) => {
+        const g = ctx.createLinearGradient(0, 120, 0, 440);
+        g.addColorStop(0, topCol);
+        g.addColorStop(0.75, botCol);
+        g.addColorStop(1, 'rgba(234, 220, 192, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.moveTo(-20, 460);
+        ctx.lineTo(pts[0][0], pts[0][1]);
+        for (let i = 1; i < pts.length; i++) {
+          const prev = pts[i - 1];
+          const cur = pts[i];
+          const mx = (prev[0] + cur[0]) / 2;
+          ctx.quadraticCurveTo(prev[0], prev[1], mx, (prev[1] + cur[1]) / 2);
+        }
+        ctx.lineTo(FIELD.width + 20, 460);
+        ctx.closePath();
+        ctx.fill();
+      };
+      drawWashRange([[0, 240], [180, 120], [380, 230], [560, 135], [760, 240], [970, 115], [1160, 220], [1300, 170]], 'rgba(42, 58, 66, 0.30)', 'rgba(65, 86, 92, 0.08)');
+      drawWashRange([[0, 310], [150, 210], [340, 295], [510, 235], [690, 325], [880, 210], [1080, 290], [1300, 240]], 'rgba(32, 46, 52, 0.52)', 'rgba(42, 58, 62, 0.14)');
+
+      // Windswept calligraphic ink-brush pine branches in upper corners
+      const drawInkBranch = (x, y, dir) => {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(dir, 1);
+        ctx.strokeStyle = '#24221e';
+        ctx.lineWidth = 8;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-10, 60);
+        ctx.quadraticCurveTo(60, 20, 150, 35);
+        ctx.stroke();
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(55, 32);
+        ctx.quadraticCurveTo(95, -5, 130, 6);
+        ctx.stroke();
+        for (const [nx, ny, nr] of [[95, 18, 22], [135, 30, 26], [125, 4, 18], [62, 22, 20]]) {
+          ctx.fillStyle = 'rgba(28, 42, 38, 0.78)';
+          ctx.beginPath();
+          ctx.ellipse(nx, ny, nr * 1.4, nr * 0.55, -0.1, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      };
+      drawInkBranch(0, 285, 1);
+      drawInkBranch(FIELD.width, 295, -1);
+
+      // Earthy wash scroll battlefield road framed by sweeping ink brush borders
+      const road = ctx.createLinearGradient(0, FIELD.roadTop - 8, 0, FIELD.roadBottom + 24);
+      road.addColorStop(0, 'rgba(186, 158, 114, 0.45)');
+      road.addColorStop(0.5, 'rgba(218, 194, 150, 0.65)');
+      road.addColorStop(1, 'rgba(166, 138, 98, 0.48)');
+      ctx.fillStyle = road;
+      ctx.fillRect(0, FIELD.roadTop - 6, FIELD.width, FIELD.roadBottom - FIELD.roadTop + 26);
+
+      ctx.strokeStyle = 'rgba(28, 27, 24, 0.75)';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.moveTo(0, FIELD.roadTop - 4);
+      ctx.quadraticCurveTo(420, FIELD.roadTop - 10, 840, FIELD.roadTop - 3);
+      ctx.quadraticCurveTo(1080, FIELD.roadTop + 2, FIELD.width, FIELD.roadTop - 5);
+      ctx.moveTo(0, FIELD.roadBottom + 16);
+      ctx.quadraticCurveTo(500, FIELD.roadBottom + 21, 960, FIELD.roadBottom + 13);
+      ctx.lineTo(FIELD.width, FIELD.roadBottom + 18);
+      ctx.stroke();
+
+    } else if (styleId === 'neon') {
+      // SYNTHWAVE / NEON CYBER ARCADE (霓虹赛博 — Retro sunset sun + 3D perspective laser grid!)
+      const sky = ctx.createLinearGradient(0, 0, 0, 470);
+      sky.addColorStop(0, '#05020d');
+      sky.addColorStop(0.48, '#14062b');
+      sky.addColorStop(0.84, '#360a4a');
+      sky.addColorStop(1, '#7a105c');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, FIELD.width, FIELD.height);
+
+      // Tiny cyber stars
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+      for (let i = 0; i < 42; i++) {
+        ctx.fillRect((i * 193) % FIELD.width, (i * 67) % 270, 2, 2);
+      }
+
+      // Retro segmented neon Synthwave Sun (clipped cleanly to circle!)
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(640, 265, 108, 0, Math.PI * 2);
+      ctx.clip();
+      const sunG = ctx.createLinearGradient(0, 150, 0, 340);
+      sunG.addColorStop(0, '#fff275');
+      sunG.addColorStop(0.5, '#ff6b35');
+      sunG.addColorStop(1, '#ff1e8e');
+      ctx.fillStyle = sunG;
+      ctx.fillRect(520, 150, 240, 230);
+      // Horizontal retro slice bars across lower half of sun
+      ctx.fillStyle = '#25073d';
+      for (let sy = 250; sy < 375; sy += 14) {
+        ctx.fillRect(520, sy, 240, 3 + (sy - 250) * 0.06);
+      }
+      ctx.restore();
+
+      // Wireframe neon polygon mountains!
+      const drawWirePeaks = (pts, edgeCol, fillCol) => {
+        ctx.fillStyle = fillCol;
+        ctx.strokeStyle = edgeCol;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(-10, 470);
+        for (const [mx, my] of pts) ctx.lineTo(mx, my);
+        ctx.lineTo(FIELD.width + 10, 470);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        // Wireframe vertical facets
+        ctx.strokeStyle = edgeCol;
+        ctx.globalAlpha = 0.32;
+        for (let i = 1; i < pts.length - 1; i++) {
+          ctx.beginPath();
+          ctx.moveTo(pts[i][0], pts[i][1]);
+          ctx.lineTo(pts[i][0] + 22, 470);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+      };
+      drawWirePeaks([[0, 340], [160, 225], [340, 330], [500, 250], [640, 355], [790, 240], [960, 325], [1130, 210], [1300, 320]], '#ff2a85', '#130524');
+      drawWirePeaks([[0, 405], [120, 335], [270, 395], [440, 340], [640, 415], [840, 335], [1030, 395], [1200, 330], [1300, 390]], '#00f5ff', '#0a0417');
+
+      // Deep cyber floor + 3D perspective neon laser-grid road!
+      ctx.fillStyle = '#090314';
+      ctx.fillRect(0, FIELD.roadTop - 6, FIELD.width, FIELD.height - FIELD.roadTop + 10);
+
+      // Glowing magenta horizon line
+      ctx.strokeStyle = '#ff2a85';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(0, FIELD.roadTop - 4); ctx.lineTo(FIELD.width, FIELD.roadTop - 4);
+      ctx.moveTo(0, FIELD.roadBottom + 16); ctx.lineTo(FIELD.width, FIELD.roadBottom + 16);
+      ctx.stroke();
+
+      // Perspective grid lines converging toward (640, 330)!
+      ctx.strokeStyle = 'rgba(0, 245, 255, 0.34)';
+      ctx.lineWidth = 1.6;
+      for (let gx = -500; gx <= FIELD.width + 500; gx += 110) {
+        ctx.beginPath();
+        ctx.moveTo(640 + (gx - 640) * 0.42, FIELD.roadTop - 4);
+        ctx.lineTo(gx, FIELD.height);
+        ctx.stroke();
+      }
+      for (let gy = FIELD.roadTop + 14; gy < FIELD.height; gy += 28) {
+        ctx.beginPath();
+        ctx.moveTo(0, gy);
+        ctx.lineTo(FIELD.width, gy);
+        ctx.stroke();
+      }
+
+    } else if (styleId === 'sketch') {
+      // GRAPH-PAPER NOTEBOOK SKETCH (手绘草图 — Graph grid, margin line, blue-pen doodles!)
+      ctx.fillStyle = '#fbf7ec';
+      ctx.fillRect(0, 0, FIELD.width, FIELD.height);
+
+      // Subtle cyan graph paper squares (28px grid)
+      ctx.strokeStyle = 'rgba(92, 164, 214, 0.24)';
+      ctx.lineWidth = 1;
+      for (let x = 0; x < FIELD.width; x += 28) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, FIELD.height); ctx.stroke();
+      }
+      for (let y = 0; y < FIELD.height; y += 28) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(FIELD.width, y); ctx.stroke();
+      }
+
+      // Red vertical notebook margin rule & 3 binder punch holes on left!
+      ctx.strokeStyle = 'rgba(224, 92, 92, 0.45)';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(56, 0); ctx.lineTo(56, FIELD.height); ctx.stroke();
+      for (const hy of [140, 360, 580]) {
+        ctx.fillStyle = '#e5dfd0';
+        ctx.strokeStyle = 'rgba(130, 120, 105, 0.5)';
+        ctx.beginPath(); ctx.arc(28, hy, 12, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+
+      // Hand-doodled pen mountains & clouds (double sketchy lines!)
+      const sketchPoly = (pts, col, fill) => {
+        if (fill) {
+          ctx.fillStyle = fill;
+          ctx.beginPath();
+          ctx.moveTo(pts[0][0], 450);
+          for (const [x, y] of pts) ctx.lineTo(x, y);
+          ctx.lineTo(pts[pts.length - 1][0], 450);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 2.2;
+        for (const off of [0, 2.5]) {
+          ctx.beginPath();
+          for (let i = 0; i < pts.length; i++) {
+            const [x, y] = pts[i];
+            if (i === 0) ctx.moveTo(x, y + off);
+            else ctx.lineTo(x + off * 0.6, y - off * 0.5);
+          }
+          ctx.stroke();
+        }
+      };
+      sketchPoly([[0, 290], [190, 155], [390, 265], [610, 140], [830, 260], [1050, 150], [1280, 250]], '#2b579a', 'rgba(130, 178, 224, 0.14)');
+      sketchPoly([[0, 360], [150, 285], [340, 345], [530, 275], [750, 350], [960, 280], [1160, 340], [1280, 300]], '#1f4485', 'rgba(116, 198, 157, 0.16)');
+
+      // Sketched doodle sun in upper-center (safely inside cover viewport!)
+      ctx.strokeStyle = '#d98a16';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.arc(640, 152, 26, 0, Math.PI * 2); ctx.stroke();
+      for (let a = 0; a < 10; a++) {
+        const ang = (a * Math.PI * 2) / 10;
+        ctx.beginPath();
+        ctx.moveTo(640 + Math.cos(ang) * 33, 152 + Math.sin(ang) * 33);
+        ctx.lineTo(640 + Math.cos(ang) * 45, 152 + Math.sin(ang) * 45);
+        ctx.stroke();
+      }
+
+      // Highlighter-washed notebook road with sketchy blue-pen borders & diagonal hatch shading
+      ctx.fillStyle = 'rgba(244, 208, 114, 0.34)';
+      ctx.fillRect(0, FIELD.roadTop - 4, FIELD.width, FIELD.roadBottom - FIELD.roadTop + 22);
+      ctx.strokeStyle = '#1f4485';
+      ctx.lineWidth = 2.6;
+      for (const ry of [FIELD.roadTop - 4, FIELD.roadBottom + 18]) {
+        ctx.beginPath(); ctx.moveTo(0, ry); ctx.lineTo(FIELD.width, ry); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, ry + 2.5); ctx.lineTo(FIELD.width, ry + 1.5); ctx.stroke();
+      }
+      // Diagonal pencil hatch strokes below road edge
+      ctx.strokeStyle = 'rgba(31, 68, 133, 0.28)';
+      ctx.lineWidth = 1.6;
+      for (let hx = 10; hx < FIELD.width; hx += 18) {
+        ctx.beginPath();
+        ctx.moveTo(hx, FIELD.roadBottom + 19);
+        ctx.lineTo(hx - 10, FIELD.roadBottom + 36);
+        ctx.stroke();
+      }
+
+    } else if (styleId === 'stainedglass') {
+      // CATHEDRAL STAINED GLASS MOSAIC (彩绘玻璃 — Radiant leaded jewel-toned panes + sunbeams!)
+      ctx.fillStyle = '#0f0b18';
+      ctx.fillRect(0, 0, FIELD.width, FIELD.height);
+
+      // Build crisp leaded stained-glass triangular/polygon mosaic panes across sky & hills!
+      const cols = 14;
+      const rows = 8;
+      const cw = FIELD.width / cols;
+      const ch = FIELD.height / rows;
+      const pts = [];
+      for (let r = 0; r <= rows; r++) {
+        const rowPts = [];
+        for (let c = 0; c <= cols; c++) {
+          const jx = (c === 0 || c === cols) ? 0 : Math.sin(r * 7.3 + c * 3.1) * 26;
+          const jy = (r === 0 || r === rows) ? 0 : Math.cos(r * 4.7 + c * 5.9) * 18;
+          rowPts.push([c * cw + jx, r * ch + jy]);
+        }
+        pts.push(rowPts);
+      }
+
+      const skyJewels = ['#1a3a8a', '#2452b8', '#3c2d8a', '#5a2887', '#1a6b8c', '#c97b18', '#e6a825'];
+      const hillJewels = ['#0f5e52', '#177e66', '#1e4d6b', '#2a7f62'];
+      const roadJewels = ['#d99b26', '#ebb434', '#c97b22', '#f2c94c', '#b86b1d'];
+      const fgJewels = ['#1d1130', '#2b1745', '#122938', '#1a3842'];
+
+      const drawPane = (tri, r, c, seed) => {
+        const avgY = (tri[0][1] + tri[1][1] + tri[2][1]) / 3;
+        const avgX = (tri[0][0] + tri[1][0] + tri[2][0]) / 3;
+        let pal;
+        if (avgY < 320) {
+          // Warm glowing rose-window burst near upper center!
+          const distSun = Math.hypot(avgX - 640, avgY - 170);
+          pal = distSun < 190 ? ['#ffbe0b', '#fb5607', '#ff9f1c', '#ffe66d'] : skyJewels;
+        } else if (avgY < FIELD.roadTop - 6) {
+          pal = hillJewels;
+        } else if (avgY < FIELD.roadBottom + 20) {
+          pal = roadJewels;
+        } else {
+          pal = fgJewels;
+        }
+        const isRoadPane = avgY >= FIELD.roadTop - 6 && avgY < FIELD.roadBottom + 20;
+        const col = pal[(r * 5 + c * 3 + seed) % pal.length];
+        ctx.fillStyle = col;
+        // Soften lead seams inside the road band so small units always pop with 100% clarity!
+        ctx.strokeStyle = isRoadPane ? 'rgba(48, 28, 12, 0.32)' : '#0d0a12';
+        ctx.lineWidth = isRoadPane ? 2.0 : 4;
+        ctx.beginPath();
+        ctx.moveTo(tri[0][0], tri[0][1]);
+        ctx.lineTo(tri[1][0], tri[1][1]);
+        ctx.lineTo(tri[2][0], tri[2][1]);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Subtle glass sheen inside pane
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.09)';
+        ctx.beginPath();
+        ctx.moveTo(tri[0][0], tri[0][1]);
+        ctx.lineTo((tri[0][0] + tri[1][0]) / 2, (tri[0][1] + tri[1][1]) / 2);
+        ctx.lineTo((tri[0][0] + tri[2][0]) / 2, (tri[0][1] + tri[2][1]) / 2);
+        ctx.closePath();
+        ctx.fill();
+      };
+
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const p00 = pts[r][c], p10 = pts[r][c + 1], p01 = pts[r + 1][c], p11 = pts[r + 1][c + 1];
+          drawPane([p00, p10, p11], r, c, 0);
+          drawPane([p00, p11, p01], r, c, 1);
+        }
+      }
+
+      // Radiant cathedral rose-window rings & diagonal golden sunbeams!
+      ctx.strokeStyle = '#0d0a12';
+      ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.arc(640, 175, 118, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(640, 175, 64, 0, Math.PI * 2); ctx.stroke();
+
+      const beam = ctx.createLinearGradient(640, 80, 640, FIELD.roadBottom);
+      beam.addColorStop(0, 'rgba(255, 238, 170, 0.24)');
+      beam.addColorStop(1, 'rgba(255, 238, 170, 0.0)');
+      ctx.fillStyle = beam;
+      ctx.beginPath();
+      ctx.moveTo(540, 80); ctx.lineTo(740, 80);
+      ctx.lineTo(960, FIELD.roadBottom); ctx.lineTo(320, FIELD.roadBottom);
+      ctx.closePath();
+      ctx.fill();
+
+      // Thick leaded road dividers
+      ctx.strokeStyle = '#0d0a12';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(0, FIELD.roadTop - 4); ctx.lineTo(FIELD.width, FIELD.roadTop - 4);
+      ctx.moveTo(0, FIELD.roadBottom + 18); ctx.lineTo(FIELD.width, FIELD.roadBottom + 18);
+      ctx.stroke();
     }
 
     return c;
   }
 
-  // Helper to fill + optionally stroke according to active art style
+  // Helper to fill + style-specific stroke/glow/sketch treatment!
   function paint(ctx, style, fillCol, strokeOverride) {
     ctx.fillStyle = fillCol;
     ctx.fill();
-    if (style.outlineUnits || strokeOverride) {
+    if (style.isNeon) {
+      const edge = strokeOverride || style[activePaintSide].neonEdge;
+      ctx.save();
+      ctx.shadowColor = edge;
+      ctx.shadowBlur = 9;
+      ctx.strokeStyle = edge;
+      ctx.lineWidth = style.strokeW;
+      ctx.stroke();
+      ctx.restore();
+    } else if (style.isSketch) {
+      const pen = strokeOverride || style[activePaintSide].pen;
+      ctx.strokeStyle = pen;
+      ctx.lineWidth = style.strokeW;
+      ctx.stroke();
+    } else if (style.outlineUnits || strokeOverride) {
       ctx.strokeStyle = strokeOverride || style.stroke;
       ctx.lineWidth = style.strokeW;
       ctx.stroke();
@@ -469,6 +920,7 @@ window.EVO_RENDER = (() => {
   // 2. ARTICULATED MECHANICAL CASTLE TURRETS (Catapult / Ballista / Cannon!)
   // =========================================================================
   function drawMechanicalTurret(ctx, turretEra, side, recoil, time, style, level = 1) {
+    activePaintSide = side;
     const pal = style[side];
     const dir = side === 'player' ? 1 : -1;
     const scale = level >= 2 ? 1.14 : 1.0;
@@ -699,6 +1151,7 @@ window.EVO_RENDER = (() => {
   // 3. STYLE-NATIVE EVOLVING CASTLES (Stone / Bronze / Gunpowder)
   // =========================================================================
   function drawCastle(ctx, state, side, style) {
+    activePaintSide = side;
     const camp = state[side];
     const pal = style[side];
     const isPlayer = side === 'player';
@@ -1131,6 +1584,7 @@ window.EVO_RENDER = (() => {
   }
 
   function drawSkeletonFigure(ctx, id, side, style, pose) {
+    activePaintSide = side;
     const pal = style[side];
     const hit = pose.hit;
     const fc = (c) => (hit ? '#ffffff' : c);
@@ -1855,10 +2309,18 @@ window.EVO_RENDER = (() => {
     const ctx = canvas.getContext('2d');
     const style = getStyle();
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    if (style.isShadow) {
-      const grad = ctx.createRadialGradient(canvas.width / 2, canvas.height / 2, 4, canvas.width / 2, canvas.height / 2, 34);
-      grad.addColorStop(0, 'rgba(255, 190, 92, 0.75)');
-      grad.addColorStop(1, 'rgba(89, 30, 66, 0.35)');
+    if (style.isShadow || style.isGlass) {
+      const grad = ctx.createRadialGradient(canvas.width / 2, canvas.height / 2, 4, canvas.width / 2, canvas.height / 2, 36);
+      if (style.isNeon) {
+        grad.addColorStop(0, 'rgba(0, 245, 255, 0.25)');
+        grad.addColorStop(1, 'rgba(12, 6, 30, 0.92)');
+      } else if (style.isGlass) {
+        grad.addColorStop(0, 'rgba(255, 214, 102, 0.45)');
+        grad.addColorStop(1, 'rgba(22, 34, 88, 0.85)');
+      } else {
+        grad.addColorStop(0, 'rgba(255, 190, 92, 0.75)');
+        grad.addColorStop(1, 'rgba(89, 30, 66, 0.35)');
+      }
       ctx.fillStyle = grad;
       roundRect(ctx, 4, 4, canvas.width - 8, canvas.height - 8, 10);
       ctx.fill();
