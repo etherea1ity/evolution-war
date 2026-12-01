@@ -9,17 +9,26 @@
   <script defer src="src/data.js"></script>
   <script defer src="src/audio.js"></script>
   <script defer src="src/engine.js"></script>
+  <script defer src="src/stickman.js"></script>
   <script defer src="src/chibi_rig.js"></script>
   <script defer src="src/render.js"></script>
   <script defer src="src/main.js"></script>
 </head>
-<body data-theme="sunset">
+<body data-style="anime">
   <main class="stage-shell">
-    <!-- Minimal Top Ribbon -->
+    <!-- 1:1 Top Ribbon with Integrated Castle HP Bars + 3 Candidate Style Switcher -->
     <header class="top-bar">
-      <div class="era-pill player-pill">
-        <span class="dot"></span>
-        <strong id="player-era-label">Stone Age · 石器时代</strong>
+      <div class="side-hud left-hud">
+        <div class="era-pill player-pill">
+          <span class="dot"></span>
+          <strong id="player-era-label">Stone Age · 石器时代</strong>
+        </div>
+        <div class="castle-hp-wrap">
+          <div class="castle-hp-text" id="player-hp-text">620 / 620</div>
+          <div class="castle-hp-track">
+            <div class="castle-hp-fill player-fill" id="player-hp-fill" style="width:100%"></div>
+          </div>
+        </div>
       </div>
 
       <div class="center-controls">
@@ -29,19 +38,28 @@
           <button id="btn-pause" class="icon-btn" type="button" title="Pause (Space)">⏸</button>
         </div>
 
-        <div class="theme-switch" role="group" aria-label="Visual Theme">
-          <button id="btn-theme-sunset" class="theme-btn active" type="button" data-theme="sunset">🌅 夕阳绘本</button>
-          <button id="btn-theme-moonlit" class="theme-btn" type="button" data-theme="moonlit">🌙 月夜火光</button>
+        <div class="style-switch" role="group" aria-label="Candidate Art Style">
+          <button class="style-btn" type="button" data-style="stickman">01 火柴人</button>
+          <button class="style-btn active" type="button" data-style="anime">02 Q版二次元</button>
+          <button class="style-btn" type="button" data-style="pen">03 钢笔线描</button>
         </div>
       </div>
 
-      <div class="era-pill enemy-pill">
-        <strong id="enemy-era-label">Stone Age · 石器时代</strong>
-        <span class="dot"></span>
+      <div class="side-hud right-hud">
+        <div class="era-pill enemy-pill">
+          <strong id="enemy-era-label">Stone Age · 石器时代</strong>
+          <span class="dot"></span>
+        </div>
+        <div class="castle-hp-wrap">
+          <div class="castle-hp-text" id="enemy-hp-text">780 / 780</div>
+          <div class="castle-hp-track">
+            <div class="castle-hp-fill enemy-fill" id="enemy-hp-fill" style="width:100%"></div>
+          </div>
+        </div>
       </div>
     </header>
 
-    <!-- Hand-Inked 2.5D Storybook Battlefield -->
+    <!-- Full-Bleed 2.5D Battlefield -->
     <section class="viewport">
       <canvas id="game-canvas" width="1280" height="720"></canvas>
 
@@ -73,7 +91,7 @@
       </div>
     </section>
 
-    <!-- Tactile Bottom Command Bar (Zero Popups, Zero Micro!) -->
+    <!-- 1:1 Floating Bottom Command Bar -->
     <section class="hud-bar" aria-label="Battle Controls">
       <!-- 1. Energy & Income Boost -->
       <div class="energy-box">

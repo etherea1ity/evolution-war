@@ -5,10 +5,10 @@ window.EVO_DATA = (() => {
   const FIELD = {
     width: 1280,
     height: 720,
-    leftCastleX: 158,
-    rightCastleX: 1122,
-    roadTop: 414,
-    roadBottom: 552,
+    leftCastleX: 142,
+    rightCastleX: 1138,
+    roadTop: 348,
+    roadBottom: 486,
     castleMaxHp: { player: 600, enemy: 750 },
   };
 

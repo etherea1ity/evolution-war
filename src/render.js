@@ -1,15 +1,37 @@
-// Pure Unified Dual-Theme Hand-Inked 2.5D Storybook Renderer (Sunset Ref A + Moonlit Lantern Ref B)
+// Unified 1:1 3-Candidate-Style Renderer:
+//   'stickman' -> 01-火柴人 (Pure flat-vector geometric night battle)
+//   'anime'    -> 02-Q版二次元 (1:1 anime night stage + all 10 real chibi sprites & portraits!)
+//   'pen'      -> 03-钢笔线描 (1:1 antique parchment sketchbook spread + crosshatched warriors & portraits!)
 window.EVO_RENDER = (() => {
   'use strict';
 
   const { FIELD, ERAS } = window.EVO_DATA;
+  const STICKMAN = window.EVO_STICKMAN;
   const CHIBI = window.EVO_CHIBI;
   const INK = '#1e1620';
-  const PAPER = '#fbf2de';
 
-  const ASSET_KEYS = [
-    ['bg_sunset', 'assets/handink/bg_sunset.jpg'],
-    ['bg_moonlit', 'assets/handink/bg_moonlit.jpg'],
+  // Exact mapping of our 9 game units to the user's 10 anime character sheets in 02-Q版二次元/角色评审/
+  const ANIME_UNIT_CODE = {
+    clubman:   '01', // 01-元气木棒兵
+    slinger:   '02', // 02-软萌投石手
+    brute:     '03', // 03-御姐重锤兵
+    shieldman: '04', // 04-冷面方盾手
+    archer:    '05', // 05-沉静弓手
+    axeman:    '06', // 06-短发重斧兵
+    pikeman:   '10', // 10-圆盾守卫 (持矛+圆盾!)
+    musketeer: '07', // 07-慵懒火枪手
+    grenadier: '08', // 08-卷发掷弹兵
+  };
+
+  const ASSET_LIST = [
+    // Anime 1:1 stage
+    ['anime_bg', 'assets/styles/anime/bg.jpg'],
+    // Pen 1:1 stage & portraits
+    ['pen_bg', 'assets/styles/pen/bg.jpg'],
+    ['pen_port_clubman', 'assets/styles/pen/port_clubman.jpg'],
+    ['pen_port_slinger', 'assets/styles/pen/port_slinger.jpg'],
+    ['pen_port_brute', 'assets/styles/pen/port_brute.jpg'],
+    // Handink castles & turrets (used for anime evolutions & rooftop weapons)
     ['castle_p_0', 'assets/handink/castle_p_0.png'],
     ['castle_p_1', 'assets/handink/castle_p_1.png'],
     ['castle_p_2', 'assets/handink/castle_p_2.png'],
@@ -19,70 +41,80 @@ window.EVO_RENDER = (() => {
     ['turret_0', 'assets/handink/turret_0.png'],
     ['turret_1', 'assets/handink/turret_1.png'],
     ['turret_2', 'assets/handink/turret_2.png'],
+    // Pen-crosshatched castles & turrets
+    ['pen_castle_p_1', 'assets/styles/pen/castle_p_1.png'],
+    ['pen_castle_p_2', 'assets/styles/pen/castle_p_2.png'],
+    ['pen_castle_e_0', 'assets/styles/pen/castle_e_0.png'],
+    ['pen_castle_e_2', 'assets/styles/pen/castle_e_2.png'],
+    ['pen_turret_0', 'assets/styles/pen/turret_0.png'],
+    ['pen_turret_1', 'assets/styles/pen/turret_1.png'],
+    ['pen_turret_2', 'assets/styles/pen/turret_2.png'],
   ];
+
+  // Add all 10 anime portraits + 10 player chibis + 10 enemy crimson chibis!
+  for (const code of ['01','02','03','04','05','06','07','08','09','10']) {
+    ASSET_LIST.push([`anime_port_${code}`, `assets/styles/anime/port_${code}.jpg`]);
+    ASSET_LIST.push([`anime_p_${code}`, `assets/styles/anime/chibi_${code}.png`]);
+    ASSET_LIST.push([`anime_e_${code}`, `assets/styles/anime/enemy_${code}.png`]);
+  }
 
   const sprites = {};
   const flashCache = {};
-  const moonCastleCache = {};
+  const moonCache = {};
   const readyCallbacks = [];
-  let loadedImages = 0;
-  let currentTheme = 'sunset'; // 'sunset' (Ref A) | 'moonlit' (Ref B)
+  let loadedCount = 0;
+  let currentStyle = 'anime'; // 'stickman' | 'anime' | 'pen'
 
-  function setTheme(theme) {
-    currentTheme = theme === 'moonlit' ? 'moonlit' : 'sunset';
-  }
-  function getTheme() {
-    return currentTheme;
-  }
-
-  function checkAllReady() {
-    if (loadedImages === ASSET_KEYS.length) {
-      readyCallbacks.forEach(fn => fn());
+  function setStyle(style) {
+    if (style === 'stickman' || style === 'anime' || style === 'pen') {
+      currentStyle = style;
     }
   }
+  function getStyle() {
+    return currentStyle;
+  }
 
-  function buildCaches(key, img) {
-    // 1. Crisp white hit-flash silhouette
-    const fc = document.createElement('canvas');
-    fc.width = img.naturalWidth;
-    fc.height = img.naturalHeight;
-    const fg = fc.getContext('2d');
-    fg.drawImage(img, 0, 0);
-    fg.globalCompositeOperation = 'source-in';
-    fg.fillStyle = '#fff9e6';
-    fg.fillRect(0, 0, fc.width, fc.height);
-    flashCache[key] = fc;
+  function buildFlash(key, img) {
+    const c = document.createElement('canvas');
+    c.width = img.naturalWidth;
+    c.height = img.naturalHeight;
+    const g = c.getContext('2d');
+    g.drawImage(img, 0, 0);
+    g.globalCompositeOperation = 'source-in';
+    g.fillStyle = '#fff9e8';
+    g.fillRect(0, 0, c.width, c.height);
+    flashCache[key] = c;
 
-    // 2. Moonlit-graded variant for castles & turrets so they blend natively into the sapphire night!
     if (key.startsWith('castle_') || key.startsWith('turret_')) {
-      const mc = document.createElement('canvas');
-      mc.width = img.naturalWidth;
-      mc.height = img.naturalHeight;
-      const mg = mc.getContext('2d');
+      const m = document.createElement('canvas');
+      m.width = img.naturalWidth;
+      m.height = img.naturalHeight;
+      const mg = m.getContext('2d');
       mg.drawImage(img, 0, 0);
       mg.globalCompositeOperation = 'source-atop';
-      // Cool sapphire-indigo night shade on top, fading to warm firelit tint near base doorway!
-      const gr = mg.createLinearGradient(0, 0, 0, mc.height);
-      gr.addColorStop(0.0, 'rgba(28, 56, 108, 0.36)');
-      gr.addColorStop(0.55, 'rgba(24, 44, 86, 0.24)');
-      gr.addColorStop(1.0, 'rgba(255, 138, 48, 0.08)');
+      const gr = mg.createLinearGradient(0, 0, 0, m.height);
+      gr.addColorStop(0, 'rgba(34, 42, 92, 0.34)');
+      gr.addColorStop(0.6, 'rgba(34, 38, 82, 0.22)');
+      gr.addColorStop(1, 'rgba(255, 148, 62, 0.10)');
       mg.fillStyle = gr;
-      mg.fillRect(0, 0, mc.width, mc.height);
-      moonCastleCache[key] = mc;
+      mg.fillRect(0, 0, m.width, m.height);
+      moonCache[key] = m;
     }
   }
 
-  for (const [key, src] of ASSET_KEYS) {
+  for (const [key, src] of ASSET_LIST) {
     const img = new Image();
     img.onload = () => {
       sprites[key] = img;
-      if (!key.startsWith('bg_')) buildCaches(key, img);
-      loadedImages++;
-      checkAllReady();
+      if (key.startsWith('anime_p_') || key.startsWith('anime_e_') || key.startsWith('castle_') || key.startsWith('turret_') || key.startsWith('pen_castle_') || key.startsWith('pen_turret_')) {
+        buildFlash(key, img);
+      }
+      loadedCount++;
+      if (loadedCount === ASSET_LIST.length) readyCallbacks.forEach(fn => fn());
     };
     img.onerror = () => {
-      loadedImages++;
-      checkAllReady();
+      loadedCount++;
+      if (loadedCount === ASSET_LIST.length) readyCallbacks.forEach(fn => fn());
     };
     img.src = src;
   }
@@ -91,7 +123,7 @@ window.EVO_RENDER = (() => {
 
   function onReady(fn) {
     readyCallbacks.push(fn);
-    if (loadedImages === ASSET_KEYS.length) fn();
+    if (loadedCount === ASSET_LIST.length) fn();
     if (CHIBI) CHIBI.onReady(fn);
   }
 
@@ -100,153 +132,120 @@ window.EVO_RENDER = (() => {
     ctx.roundRect(x, y, w, h, r);
   }
 
-  const CASTLE_METRICS = {
-    player: [
-      { h: 196, roofX: -12, roofY: -172, doorX: 32, doorY: -34 },
-      { h: 202, roofX: 0,   roofY: -178, doorX: 34, doorY: -30 },
-      { h: 212, roofX: 4,   roofY: -160, doorX: 36, doorY: -28 },
-    ],
-    enemy: [
-      { h: 196, roofX: 12,  roofY: -166, doorX: -32, doorY: -34 },
-      { h: 206, roofX: 0,   roofY: -180, doorX: -34, doorY: -30 },
-      { h: 212, roofX: -4,  roofY: -160, doorX: -36, doorY: -28 },
-    ],
-  };
-
-  function drawDoorwayFirelight(ctx, state, side, tNow) {
+  // =========================================================================
+  // ANIME (02-Q版二次元) & PEN (03-钢笔线描) STAGE CASTLES + ROOFTOP TURRETS
+  // Note: Both 1:1 backgrounds already feature the exact Stone Cave (left) &
+  //       Bronze Keep (right). We overlay hit-flash / evolution upgrades &
+  //       live animated rooftop turrets right on the exact flat roof pads!
+  // =========================================================================
+  function drawStageCastleAndTurret(ctx, state, side, tNow) {
     const camp = state[side];
     const isPlayer = side === 'player';
-    const baseX = isPlayer ? FIELD.leftCastleX : FIELD.rightCastleX;
-    const baseY = FIELD.roadTop + 118;
-    const dir = isPlayer ? 1 : -1;
-    const flicker = 0.90 + Math.sin(tNow * 10 + (isPlayer ? 0 : 2.3)) * 0.06 + Math.sin(tNow * 21) * 0.04;
-
-    ctx.save();
-    ctx.globalCompositeOperation = 'screen';
-
-    if (currentTheme === 'moonlit') {
-      // Crisp warm golden-orange firelight pouring eastward/westward out of the cave door onto the road (Ref B!)
-      const gx = baseX + dir * 40;
-      const gy = baseY - 22;
-      const cone = ctx.createRadialGradient(gx, gy, 8, gx + dir * 92, gy + 4, 195 * flicker);
-      cone.addColorStop(0.0, 'rgba(255, 206, 98, 0.78)');
-      cone.addColorStop(0.32, 'rgba(255, 136, 40, 0.46)');
-      cone.addColorStop(0.68, 'rgba(235, 92, 24, 0.14)');
-      cone.addColorStop(1.0, 'rgba(235, 92, 24, 0.0)');
-      ctx.fillStyle = cone;
-      ctx.beginPath();
-      ctx.ellipse(gx + dir * 86, gy + 4, 185, 58, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Hot glowing amber hearth right inside doorway
-      const core = ctx.createRadialGradient(baseX + dir * 28, baseY - 30, 3, baseX + dir * 28, baseY - 30, 44 * flicker);
-      core.addColorStop(0.0, 'rgba(255, 244, 185, 0.90)');
-      core.addColorStop(0.5, 'rgba(255, 152, 44, 0.45)');
-      core.addColorStop(1.0, 'rgba(255, 120, 30, 0.0)');
-      ctx.fillStyle = core;
-      ctx.beginPath();
-      ctx.arc(baseX + dir * 28, baseY - 30, 46, 0, Math.PI * 2);
-      ctx.fill();
-    } else if (camp.era === 0) {
-      // Cozy subtle warm torch shimmer on the Stone Age cave in Sunset mode (Ref A!)
-      const glow = ctx.createRadialGradient(baseX + dir * 28, baseY - 28, 4, baseX + dir * 28, baseY - 28, 66 * flicker);
-      glow.addColorStop(0.0, 'rgba(255, 206, 112, 0.36)');
-      glow.addColorStop(1.0, 'rgba(255, 148, 48, 0.0)');
-      ctx.fillStyle = glow;
-      ctx.beginPath();
-      ctx.ellipse(baseX + dir * 38, baseY - 14, 72, 32, 0, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.restore();
-  }
-
-  function drawCastle(ctx, state, side, tNow) {
-    const camp = state[side];
-    const isPlayer = side === 'player';
-    const baseX = isPlayer ? FIELD.leftCastleX : FIELD.rightCastleX;
-    const baseY = FIELD.roadTop + 118;
+    const isPen = currentStyle === 'pen';
     const dir = isPlayer ? 1 : -1;
     const era = camp.era;
-    const metric = CASTLE_METRICS[side][era] || CASTLE_METRICS[side][0];
 
-    const pop = camp.castlePop;
-    const scaleY = 1 + Math.sin(pop * Math.PI * 2.6) * pop * 0.26;
-    const scaleX = 1 - Math.sin(pop * Math.PI * 2.6) * pop * 0.14;
+    // Exact roof & doorway coordinates aligned 1:1 to anime/bg.jpg & pen/bg.jpg (1280x720)!
+    const baseX = isPlayer ? 105 : 1172;
+    const baseY = 472;
+    const roofX = isPlayer ? 92 : 1192;
+    const roofY = isPlayer ? (era === 0 ? 250 : 232) : 212;
 
-    ctx.save();
-    ctx.translate(baseX, baseY);
-
-    // Grounded contact shadow matching the stage lighting (NO pasted look!)
-    ctx.fillStyle = currentTheme === 'moonlit' ? 'rgba(10, 14, 30, 0.56)' : 'rgba(54, 28, 18, 0.34)';
-    ctx.beginPath();
-    ctx.ellipse(isPlayer ? 8 : -8, -4, 112, 30, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.scale(scaleX, scaleY);
-    if (camp.castleHitFlash > 0) ctx.translate((Math.random() - 0.5) * 7, 0);
-
-    const castleKey = `castle_${isPlayer ? 'p' : 'e'}_${era}`;
-    const img = (currentTheme === 'moonlit' && moonCastleCache[castleKey]) ? moonCastleCache[castleKey] : sprites[castleKey];
-    if (img) {
-      const dh = metric.h;
-      const dw = (img.width / img.height) * dh;
-      ctx.drawImage(img, -dw / 2, -dh + 10, dw, dh);
-      if (camp.castleHitFlash > 0 && flashCache[castleKey]) {
+    // If castle evolved away from the painted base (Player Era >= 1, or Enemy Era 2),
+    // smoothly draw the evolved fortress sprite over the castle pad!
+    const needOverlayCastle = isPlayer ? era >= 1 : era === 2;
+    if (needOverlayCastle) {
+      const cKey = (isPen ? 'pen_' : '') + `castle_${isPlayer ? 'p' : 'e'}_${era}`;
+      const cImg = (!isPen && moonCache[cKey]) ? moonCache[cKey] : sprites[cKey];
+      if (cImg) {
+        const pop = camp.castlePop;
+        const scY = 1 + Math.sin(pop * Math.PI * 2.6) * pop * 0.25;
+        const scX = 1 - Math.sin(pop * Math.PI * 2.6) * pop * 0.14;
         ctx.save();
-        ctx.globalAlpha = 0.52;
-        ctx.drawImage(flashCache[castleKey], -dw / 2, -dh + 10, dw, dh);
+        ctx.translate(baseX + (isPlayer ? 18 : -18), baseY + 12);
+        ctx.scale(scX, scY);
+        if (camp.castleHitFlash > 0) ctx.translate((Math.random() - 0.5) * 6, 0);
+        const dh = 236;
+        const dw = (cImg.width / cImg.height) * dh;
+        ctx.drawImage(cImg, -dw * 0.5, -dh + 10, dw, dh);
+        if (camp.castleHitFlash > 0 && flashCache[cKey]) {
+          ctx.globalAlpha = 0.5;
+          ctx.drawImage(flashCache[cKey], -dw * 0.5, -dh + 10, dw, dh);
+        }
         ctx.restore();
       }
+    } else if (camp.castleHitFlash > 0) {
+      // Subtle impact flash pulse on the built-in 1:1 Stone Cave / Bronze Keep!
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      ctx.fillStyle = `rgba(255, 228, 175, ${Math.min(0.45, camp.castleHitFlash * 2.4)})`;
+      ctx.beginPath();
+      ctx.ellipse(baseX, baseY - 105, 118, 108, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
     }
 
-    // Castle burning smoke when below 45% HP
+    // Live warm flickering firelight spilling out of the cave/keep doorway!
+    const fl = 0.88 + Math.sin(tNow * 10 + (isPlayer ? 0 : 2.1)) * 0.12;
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    const fx = isPlayer ? 196 : 1074;
+    const fy = 408;
+    const glow = ctx.createRadialGradient(fx, fy, 6, fx + dir * 55, fy + 6, 130 * fl);
+    glow.addColorStop(0, isPen ? 'rgba(255, 198, 102, 0.34)' : 'rgba(255, 192, 86, 0.44)');
+    glow.addColorStop(0.5, isPen ? 'rgba(255, 145, 58, 0.14)' : 'rgba(255, 132, 46, 0.18)');
+    glow.addColorStop(1, 'rgba(255, 120, 30, 0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.ellipse(fx + dir * 48, fy + 4, 128, 52, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // Castle burning smoke below 45% HP
     if (camp.hp < camp.maxHp * 0.45 && Math.random() < 0.16 && state.phase === 'playing') {
       state.particles.push({
         kind: 'smoke',
-        x: baseX + (Math.random() - 0.5) * 68,
-        y: baseY - 118 - Math.random() * 42,
-        vx: (Math.random() - 0.5) * 18,
-        vy: -42 - Math.random() * 24,
-        size: 13 + Math.random() * 12,
-        color: '#463f4d',
+        x: baseX + (Math.random() - 0.5) * 60,
+        y: baseY - 115 - Math.random() * 40,
+        vx: (Math.random() - 0.5) * 16,
+        vy: -38 - Math.random() * 20,
+        size: 12 + Math.random() * 11,
+        color: isPen ? '#6b6058' : '#463f54',
         life: 0.78,
         maxLife: 0.78,
       });
     }
 
-    // Roof-Mounted Hand-Inked Era Defense Weapon (ZERO white border!)
+    // Live Animated Rooftop Defense Weapon (Catapult / Ballista / Cannon)!
     if (camp.turretEra >= 0) {
-      const tKey = `turret_${camp.turretEra}`;
-      const tImg = (currentTheme === 'moonlit' && moonCastleCache[tKey]) ? moonCastleCache[tKey] : sprites[tKey];
+      const tKey = (isPen ? 'pen_' : '') + `turret_${camp.turretEra}`;
+      const tImg = (!isPen && moonCache[tKey]) ? moonCache[tKey] : sprites[tKey];
       if (tImg) {
         const recoil = camp.turretRecoil;
         const lv2Boost = camp.turretLevel >= 2 ? 1.14 : 1.0;
         ctx.save();
-        ctx.translate(metric.roofX - dir * recoil * 13, metric.roofY - recoil * 4);
+        ctx.translate(roofX - dir * recoil * 12, roofY - recoil * 4);
         ctx.scale(dir * lv2Boost, lv2Boost);
         ctx.rotate(-recoil * 0.22);
-        const th = camp.turretEra === 1 ? 82 : 76;
+        const th = camp.turretEra === 1 ? 84 : 78;
         const tw = (tImg.width / tImg.height) * th;
-        ctx.fillStyle = 'rgba(20, 14, 28, 0.30)';
+        ctx.fillStyle = 'rgba(18, 14, 28, 0.30)';
         ctx.beginPath();
-        ctx.ellipse(0, 6, tw * 0.36, 9, 0, 0, Math.PI * 2);
+        ctx.ellipse(0, 6, tw * 0.36, 8, 0, 0, Math.PI * 2);
         ctx.fill();
-        ctx.drawImage(tImg, -tw / 2, -th + 12, tw, th);
+        ctx.drawImage(tImg, -tw * 0.5, -th + 10, tw, th);
         ctx.restore();
 
         if (camp.turretLevel >= 2) {
           ctx.save();
-          ctx.translate(metric.roofX, metric.roofY + 14);
+          ctx.translate(roofX, roofY + 14);
           ctx.fillStyle = '#f8d35c';
           ctx.strokeStyle = INK;
-          ctx.lineWidth = 2.6;
-          rr(ctx, -28, -10, 56, 20, 10);
-          ctx.fill();
-          ctx.stroke();
+          ctx.lineWidth = 2.4;
+          rr(ctx, -28, -10, 56, 20, 10); ctx.fill(); ctx.stroke();
           ctx.fillStyle = INK;
           ctx.font = '900 11px system-ui, sans-serif';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
           ctx.fillText('★★ LV.2', 0, 0);
           ctx.restore();
         }
@@ -256,100 +255,96 @@ window.EVO_RENDER = (() => {
       if (cost !== null && camp.energy >= cost) {
         const pulse = 0.82 + Math.sin(tNow * 6) * 0.18;
         ctx.save();
-        ctx.translate(metric.roofX, metric.roofY - 24);
+        ctx.translate(roofX, roofY - 18);
         ctx.globalAlpha = pulse;
         ctx.fillStyle = '#f7d560';
         ctx.strokeStyle = INK;
-        ctx.lineWidth = 2.8;
-        rr(ctx, -46, -14, 92, 26, 13);
-        ctx.fill();
-        ctx.stroke();
+        ctx.lineWidth = 2.5;
+        rr(ctx, -46, -13, 92, 26, 13); ctx.fill(); ctx.stroke();
         ctx.fillStyle = INK;
         ctx.font = '900 12px system-ui, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillText(`+ ${ERAS[era].turret.name}`, 0, 0);
         ctx.restore();
       }
     }
-
-    ctx.restore();
-
-    // Doorway firelight spills out in front of the castle gate!
-    drawDoorwayFirelight(ctx, state, side, tNow);
   }
 
-  function drawCastleHpBar(ctx, state, side) {
-    const camp = state[side];
-    const isPlayer = side === 'player';
-    const baseX = isPlayer ? FIELD.leftCastleX : FIELD.rightCastleX;
-    const baseY = FIELD.roadTop + 118;
-    const hpRatio = Math.max(0, camp.hp / camp.maxHp);
-    const isMoon = currentTheme === 'moonlit';
+  // =========================================================================
+  // ANIME CHIBI SPRITE RENDERER (Style 02 — ALL 10 REAL CHARACTER SHEETS!)
+  // =========================================================================
+  function drawAnimeUnit(ctx, u) {
+    const isPlayer = u.side === 'player';
+    let code = ANIME_UNIT_CODE[u.def.id] || '01';
+    // Use 09-大小姐弓手 for Boss archers / variety!
+    if (u.def.id === 'archer' && (u.isBoss || (u.uid % 3 === 0))) code = '09';
+
+    const key = `anime_${isPlayer ? 'p' : 'e'}_${code}`;
+    const img = sprites[key];
+    if (!img) return;
+
+    const dir = isPlayer ? 1 : -1;
+    const roadT = Math.max(0, Math.min(1, (u.y - FIELD.roadTop) / (FIELD.roadBottom - FIELD.roadTop)));
+    const persp = 0.86 + roadT * 0.22;
+
+    // Lively anime chibi bounce-walk + windup + strike lunge + hit flash!
+    const walk = u.isMoving && !u.dead ? Math.abs(Math.sin(u.walkPhase || 0)) : 0;
+    const sway = u.isMoving && !u.dead ? Math.sin(u.walkPhase || 0) : Math.sin(u.idlePhase || 0) * 0.15;
+    const wind = u.windup > 0 && u.windupMax > 0 ? Math.max(0, Math.min(1, 1 - u.windup / u.windupMax)) : 0;
+    const strike = u.attackAnim > 0 && u.attackAnimMax > 0 ? Math.max(0, Math.min(1, u.attackAnim / u.attackAnimMax)) : 0;
+    const fall = u.dead ? Math.max(0, Math.min(1, 1 - u.deathTimer / 0.55)) : 0;
+    const alpha = u.dead ? Math.max(0, Math.min(1, u.deathTimer / 0.35)) : 1;
+
+    const hopY = walk * 7.5;
+    const lungeX = (-wind * 8 + strike * 16) * dir;
+    const tilt = sway * 0.08 - wind * 0.18 + strike * 0.22;
+
+    // Target sprite display height (~82..108px, matching Panel 03 scale in user's character sheets!)
+    const targetH = (84 * u.def.scale + (u.def.id === 'brute' ? 14 : 0)) * persp * (u.isBoss ? 1.24 : 1.0);
+    const drawW = (img.naturalWidth / img.naturalHeight) * targetH;
+    const drawH = targetH;
+
+    // Elastic squash-and-stretch on hop landing & attack impact!
+    const sqX = 1 + strike * 0.12 - walk * 0.05;
+    const sqY = 1 - strike * 0.09 + walk * 0.06;
 
     ctx.save();
-    ctx.translate(baseX, baseY - 246);
+    ctx.globalAlpha = alpha;
+    ctx.translate(u.x + lungeX, u.y - (u.z || 0) - hopY);
+    ctx.scale(dir * sqX, sqY);
+    ctx.rotate(tilt - fall * 1.45);
 
-    if (isMoon) {
-      // Sleek dark-glass HP bar (Ref B!)
-      ctx.fillStyle = 'rgba(13, 21, 36, 0.84)';
-      ctx.strokeStyle = 'rgba(255, 245, 220, 0.28)';
-      ctx.lineWidth = 2;
-      rr(ctx, -64, -9, 128, 16, 8);
-      ctx.fill();
-      ctx.stroke();
+    ctx.drawImage(img, -drawW * 0.5, -drawH + 6, drawW, drawH);
 
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
-      rr(ctx, -60, -5, 120, 8, 4);
-      ctx.fill();
-
-      ctx.fillStyle = isPlayer ? '#38d3c0' : '#ea4c54';
-      rr(ctx, -60, -5, Math.max(0, 120 * hpRatio), 8, 4);
-      ctx.fill();
-
-      ctx.fillStyle = '#f5f2e8';
-      ctx.strokeStyle = 'rgba(10, 15, 28, 0.9)';
-      ctx.lineWidth = 3.5;
-      ctx.font = '800 13px system-ui, sans-serif';
-      ctx.textAlign = 'center';
-      const label = `${Math.ceil(camp.hp)} / ${camp.maxHp}`;
-      ctx.strokeText(label, 0, -15);
-      ctx.fillText(label, 0, -15);
-    } else {
-      // Warm cream-parchment storybook HP bar (Ref A!)
-      ctx.fillStyle = PAPER;
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = 2.8;
-      rr(ctx, -66, -10, 132, 18, 9);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = '#2d2333';
-      rr(ctx, -61, -6, 122, 10, 5);
-      ctx.fill();
-
-      ctx.fillStyle = isPlayer ? '#2ec4b6' : '#e64952';
-      rr(ctx, -61, -6, Math.max(0, 122 * hpRatio), 10, 5);
-      ctx.fill();
-
-      ctx.fillStyle = PAPER;
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = 4;
-      ctx.font = '800 13px system-ui, sans-serif';
-      ctx.textAlign = 'center';
-      const label = `${Math.ceil(camp.hp)} / ${camp.maxHp}`;
-      ctx.strokeText(label, 0, -16);
-      ctx.fillText(label, 0, -16);
+    if (u.hitFlash > 0 && flashCache[key]) {
+      ctx.globalAlpha = alpha * 0.72;
+      ctx.drawImage(flashCache[key], -drawW * 0.5, -drawH + 6, drawW, drawH);
     }
+
+    // Golden Crown above Boss chibis
+    if (u.isBoss && !u.dead) {
+      ctx.save();
+      ctx.translate(0, -drawH + 2);
+      ctx.fillStyle = '#f4c552';
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(-12, 0); ctx.lineTo(-14, -14); ctx.lineTo(-4, -7);
+      ctx.lineTo(0, -18); ctx.lineTo(5, -7); ctx.lineTo(14, -14); ctx.lineTo(12, 0);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.restore();
+    }
+
     ctx.restore();
   }
 
   function drawUnitGroundShadows(ctx, state) {
-    const isMoon = currentTheme === 'moonlit';
+    const isStick = currentStyle === 'stickman';
+    const isPen = currentStyle === 'pen';
     for (const u of state.units) {
       const roadT = Math.max(0, Math.min(1, (u.y - FIELD.roadTop) / (FIELD.roadBottom - FIELD.roadTop)));
-      const persp = 0.88 + roadT * 0.22;
-      const scale = u.def.scale * persp * (u.isBoss ? 1.18 : 1.0);
+      const persp = 0.86 + roadT * 0.22;
+      const scale = u.def.scale * persp * (u.isBoss ? 1.2 : 1.0);
       const airScale = Math.max(0.35, 1 - (u.z || 0) / 240);
       const fade = u.dead ? Math.max(0, u.deathTimer / 0.35) : 1;
 
@@ -360,26 +355,20 @@ window.EVO_RENDER = (() => {
       if (u.isBoss && !u.dead) {
         const pulse = 1 + Math.sin(performance.now() * 0.008) * 0.12;
         ctx.strokeStyle = '#ffbe0b';
-        ctx.lineWidth = 3.5;
+        ctx.lineWidth = 3.2;
         ctx.beginPath();
-        ctx.ellipse(0, 2, 42 * pulse, 13 * pulse, 0, 0, Math.PI * 2);
+        ctx.ellipse(0, 2, 38 * pulse, 11 * pulse, 0, 0, Math.PI * 2);
         ctx.stroke();
       }
 
-      if (isMoon) {
-        // Long dramatic angled shadow cast by cave firelight & roadside lanterns (Ref B!)
-        const lightDir = u.x < 640 ? 1 : -1;
-        ctx.fillStyle = 'rgba(12, 16, 32, 0.42)';
-        ctx.beginPath();
-        ctx.ellipse(lightDir * 14 * scale, 4, 32 * scale * airScale, 8.5 * scale * airScale, lightDir * 0.12, 0, Math.PI * 2);
-        ctx.fill();
-      } else {
-        // Warm sunlit contact shadow on golden dirt (Ref A!)
-        ctx.fillStyle = 'rgba(56, 30, 18, 0.34)';
-        ctx.beginPath();
-        ctx.ellipse(3, 2, 24 * scale * airScale, 7.5 * scale * airScale, 0, 0, Math.PI * 2);
-        ctx.fill();
-      }
+      ctx.fillStyle = isStick
+        ? 'rgba(18, 28, 42, 0.22)'
+        : isPen
+          ? 'rgba(46, 34, 28, 0.28)'
+          : 'rgba(24, 18, 42, 0.38)';
+      ctx.beginPath();
+      ctx.ellipse(2, 2, 24 * scale * airScale, 7 * scale * airScale, 0, 0, Math.PI * 2);
+      ctx.fill();
       ctx.restore();
     }
   }
@@ -388,16 +377,15 @@ window.EVO_RENDER = (() => {
     for (const u of state.units) {
       if (u.dead || (!u.isBoss && u.hp >= u.maxHp)) continue;
       const roadT = Math.max(0, Math.min(1, (u.y - FIELD.roadTop) / (FIELD.roadBottom - FIELD.roadTop)));
-      const persp = 0.88 + roadT * 0.22;
-      const w = (u.isBoss ? 70 : 38) * Math.min(1.22, u.def.scale);
-      const h = u.isBoss ? 7 : 4.5;
-      const barY = u.y - (u.z || 0) - 96 * u.def.scale * persp - (u.isBoss ? 18 : 4);
+      const persp = 0.86 + roadT * 0.22;
+      const w = (u.isBoss ? 68 : 36) * Math.min(1.2, u.def.scale);
+      const h = u.isBoss ? 6.5 : 4.5;
+      const barY = u.y - (u.z || 0) - (currentStyle === 'stickman' ? 68 : 88) * u.def.scale * persp - (u.isBoss ? 18 : 6);
       if (u.isBoss) {
         ctx.save();
-        ctx.font = '900 13px system-ui, sans-serif';
+        ctx.font = '900 12px system-ui, sans-serif';
         ctx.textAlign = 'center';
-        ctx.strokeStyle = INK;
-        ctx.lineWidth = 4;
+        ctx.strokeStyle = INK; ctx.lineWidth = 3.5;
         ctx.strokeText('👑 BOSS', u.x, barY - 6);
         ctx.fillStyle = '#ffe066';
         ctx.fillText('👑 BOSS', u.x, barY - 6);
@@ -405,9 +393,9 @@ window.EVO_RENDER = (() => {
       }
       ctx.fillStyle = INK;
       ctx.fillRect(u.x - w / 2 - 1.5, barY - 1.5, w + 3, h + 3);
-      ctx.fillStyle = '#261f30';
+      ctx.fillStyle = '#241f30';
       ctx.fillRect(u.x - w / 2, barY, w, h);
-      ctx.fillStyle = u.isBoss ? '#ff9f1c' : u.side === 'player' ? '#38d9a9' : '#ff595e';
+      ctx.fillStyle = u.isBoss ? '#ff9f1c' : u.side === 'player' ? '#2ec4b6' : '#e64952';
       ctx.fillRect(u.x - w / 2, barY, w * Math.max(0, u.hp / u.maxHp), h);
     }
   }
@@ -419,62 +407,54 @@ window.EVO_RENDER = (() => {
       ctx.save();
       ctx.translate(x, y);
       ctx.strokeStyle = INK;
-      ctx.lineWidth = 2.8;
+      ctx.lineWidth = 2.6;
       if (pr.weapon === 'cannon') {
         ctx.fillStyle = 'rgba(255, 152, 42, 0.78)';
-        ctx.beginPath(); ctx.arc(-pr.dir * 11, 0, 12, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(-pr.dir * 10, 0, 11, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = '#2d2b38';
-        ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#686780';
-        ctx.beginPath(); ctx.arc(-3, -3, 3, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(0, 0, 9.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       } else if (pr.weapon === 'bomb') {
         ctx.fillStyle = '#282633';
-        ctx.beginPath(); ctx.arc(0, 0, 8.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#ff8c24';
-        ctx.beginPath(); ctx.arc(-pr.dir * 5, -8, 5, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#fff29e';
-        ctx.beginPath(); ctx.arc(-pr.dir * 5, -8, 2.6, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(0, 0, 8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#ff9838';
+        ctx.beginPath(); ctx.arc(-pr.dir * 4, -8, 4.5, 0, Math.PI * 2); ctx.fill();
       } else if (pr.weapon === 'catapult' || pr.weapon === 'sling') {
-        const r = pr.weapon === 'catapult' ? 11 : 6;
-        ctx.fillStyle = '#8b92a0';
+        const r = pr.weapon === 'catapult' ? 10 : 5.5;
+        ctx.fillStyle = currentStyle === 'stickman' ? '#dce4ec' : '#8e95a3';
         ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#bfc6d4';
-        ctx.beginPath(); ctx.arc(-r * 0.28, -r * 0.28, r * 0.35, 0, Math.PI * 2); ctx.fill();
       } else if (pr.weapon === 'ballista') {
-        ctx.strokeStyle = INK; ctx.lineWidth = 8;
-        ctx.beginPath(); ctx.moveTo(-pr.dir * 26, 0); ctx.lineTo(pr.dir * 18, 0); ctx.stroke();
-        ctx.strokeStyle = '#ffdd57'; ctx.lineWidth = 4;
-        ctx.beginPath(); ctx.moveTo(-pr.dir * 26, 0); ctx.lineTo(pr.dir * 18, 0); ctx.stroke();
+        ctx.strokeStyle = INK; ctx.lineWidth = 7.5;
+        ctx.beginPath(); ctx.moveTo(-pr.dir * 24, 0); ctx.lineTo(pr.dir * 16, 0); ctx.stroke();
+        ctx.strokeStyle = '#ffdd57'; ctx.lineWidth = 3.8;
+        ctx.beginPath(); ctx.moveTo(-pr.dir * 24, 0); ctx.lineTo(pr.dir * 16, 0); ctx.stroke();
       } else if (pr.weapon === 'musket') {
-        ctx.strokeStyle = '#fff3b0'; ctx.lineWidth = 4;
-        ctx.beginPath(); ctx.moveTo(-pr.dir * 30, 0); ctx.lineTo(pr.dir * 8, 0); ctx.stroke();
+        ctx.strokeStyle = '#fff3b0'; ctx.lineWidth = 3.6;
+        ctx.beginPath(); ctx.moveTo(-pr.dir * 28, 0); ctx.lineTo(pr.dir * 8, 0); ctx.stroke();
       } else {
-        ctx.strokeStyle = INK; ctx.lineWidth = 4.6;
-        ctx.beginPath(); ctx.moveTo(-pr.dir * 14, 0); ctx.lineTo(pr.dir * 13, 0); ctx.stroke();
-        ctx.strokeStyle = '#f3d189'; ctx.lineWidth = 2.2; ctx.stroke();
-        ctx.fillStyle = '#ffe066';
-        ctx.beginPath(); ctx.arc(pr.dir * 13, 0, 3.2, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = INK; ctx.lineWidth = 4.2;
+        ctx.beginPath(); ctx.moveTo(-pr.dir * 14, 0); ctx.lineTo(pr.dir * 12, 0); ctx.stroke();
+        ctx.strokeStyle = '#f3d189'; ctx.lineWidth = 2.0; ctx.stroke();
       }
       ctx.restore();
     }
 
     for (const s of state.skyStrikes) {
       if (s.delay > 0) continue;
-      ctx.fillStyle = 'rgba(255, 110, 60, 0.30)';
-      ctx.beginPath(); ctx.ellipse(s.tx, s.ty, 24, 9, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(255, 110, 60, 0.28)';
+      ctx.beginPath(); ctx.ellipse(s.tx, s.ty, 22, 8, 0, 0, Math.PI * 2); ctx.fill();
       const y = s.y - s.z;
       ctx.save(); ctx.translate(s.x, y);
       if (s.kind === 'barrage') {
-        ctx.fillStyle = 'rgba(255, 108, 48, 0.82)'; ctx.beginPath(); ctx.arc(-8, -10, 14, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#292734'; ctx.strokeStyle = INK; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.arc(0, 0, 12, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = 'rgba(255, 108, 48, 0.82)'; ctx.beginPath(); ctx.arc(-8, -10, 13, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#292734'; ctx.strokeStyle = INK; ctx.lineWidth = 2.8;
+        ctx.beginPath(); ctx.arc(0, 0, 11, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       } else if (s.kind === 'rockslide') {
-        ctx.fillStyle = '#8b929e'; ctx.strokeStyle = INK; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.arc(0, 0, 15, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#8b929e'; ctx.strokeStyle = INK; ctx.lineWidth = 2.8;
+        ctx.beginPath(); ctx.arc(0, 0, 14, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       } else {
-        ctx.rotate(1.15); ctx.strokeStyle = INK; ctx.lineWidth = 6.5;
-        ctx.beginPath(); ctx.moveTo(-18, 0); ctx.lineTo(14, 0); ctx.stroke();
-        ctx.strokeStyle = '#ffe066'; ctx.lineWidth = 3.2; ctx.stroke();
+        ctx.rotate(1.15); ctx.strokeStyle = INK; ctx.lineWidth = 6;
+        ctx.beginPath(); ctx.moveTo(-16, 0); ctx.lineTo(13, 0); ctx.stroke();
+        ctx.strokeStyle = '#ffe066'; ctx.lineWidth = 3; ctx.stroke();
       }
       ctx.restore();
     }
@@ -489,11 +469,6 @@ window.EVO_RENDER = (() => {
       ctx.beginPath();
       ctx.arc(pt.x, pt.y, pt.size * (pt.kind === 'smoke' ? 1.45 - alpha * 0.4 : alpha), 0, Math.PI * 2);
       ctx.fill();
-      if (pt.kind === 'smoke' || pt.kind === 'dust') {
-        ctx.strokeStyle = 'rgba(30, 22, 32, 0.34)';
-        ctx.lineWidth = 1.6;
-        ctx.stroke();
-      }
       ctx.restore();
     }
 
@@ -503,12 +478,13 @@ window.EVO_RENDER = (() => {
       ctx.translate(v.x, v.y);
       if (v.kind === 'slash') {
         ctx.scale(v.dir || 1, 1); ctx.globalAlpha = 1 - t;
-        ctx.strokeStyle = INK; ctx.lineWidth = 9.5 * (1 - t);
+        ctx.strokeStyle = currentStyle === 'stickman' ? '#ffffff' : INK;
+        ctx.lineWidth = 8.5 * (1 - t);
         ctx.beginPath(); ctx.arc(-8, 0, v.radius, -1.0, 0.9); ctx.stroke();
-        ctx.strokeStyle = v.color; ctx.lineWidth = 5.2 * (1 - t); ctx.stroke();
+        ctx.strokeStyle = v.color; ctx.lineWidth = 4.5 * (1 - t); ctx.stroke();
       } else if (v.kind === 'spark') {
         ctx.globalAlpha = 1 - t; const r = v.size * (0.5 + t * 0.75);
-        ctx.fillStyle = v.color; ctx.strokeStyle = INK; ctx.lineWidth = 2.4;
+        ctx.fillStyle = v.color; ctx.strokeStyle = INK; ctx.lineWidth = 2.2;
         ctx.beginPath();
         for (let i = 0; i < 8; i++) {
           const a = (i * Math.PI) / 4, rad = i % 2 === 0 ? r : r * 0.38;
@@ -517,14 +493,14 @@ window.EVO_RENDER = (() => {
         ctx.closePath(); ctx.fill(); ctx.stroke();
       } else if (v.kind === 'muzzle') {
         ctx.scale(v.dir || 1, 1); const sc = (v.scale || 1) * (1 - t * 0.5);
-        ctx.fillStyle = '#fff1a8'; ctx.strokeStyle = '#ff7b00'; ctx.lineWidth = 3;
+        ctx.fillStyle = '#fff1a8'; ctx.strokeStyle = '#ff7b00'; ctx.lineWidth = 2.8;
         ctx.beginPath();
-        ctx.moveTo(0, 0); ctx.lineTo(26 * sc, -10 * sc); ctx.lineTo(16 * sc, 0); ctx.lineTo(30 * sc, 0);
-        ctx.lineTo(16 * sc, 3 * sc); ctx.lineTo(24 * sc, 11 * sc);
+        ctx.moveTo(0, 0); ctx.lineTo(24 * sc, -9 * sc); ctx.lineTo(15 * sc, 0); ctx.lineTo(28 * sc, 0);
+        ctx.lineTo(15 * sc, 3 * sc); ctx.lineTo(22 * sc, 10 * sc);
         ctx.closePath(); ctx.fill(); ctx.stroke();
       } else if (v.kind === 'explosion') {
-        ctx.globalAlpha = Math.max(0, 1 - t * t); const r = v.radius * (0.4 + Math.sin(t * Math.PI * 0.65) * 0.88);
-        for (const [rad, col, sc, lw] of [[r, '#ff6b35', INK, 3.2], [r * 0.62, '#ffe066', INK, 2.2]]) {
+        ctx.globalAlpha = Math.max(0, 1 - t * t); const r = v.radius * (0.4 + Math.sin(t * Math.PI * 0.65) * 0.85);
+        for (const [rad, col, sc, lw] of [[r, '#ff6b35', INK, 3], [r * 0.6, '#ffe066', INK, 2]]) {
           ctx.fillStyle = col; ctx.strokeStyle = sc; ctx.lineWidth = lw;
           ctx.beginPath();
           for (let i = 0; i < 14; i++) {
@@ -534,19 +510,10 @@ window.EVO_RENDER = (() => {
           ctx.closePath(); ctx.fill(); ctx.stroke();
         }
       } else if (v.kind === 'evoBurst') {
-        ctx.globalAlpha = Math.max(0, 1 - t); const r = 85 + t * 400;
-        ctx.strokeStyle = INK; ctx.lineWidth = 12 * (1 - t);
-        ctx.beginPath(); ctx.ellipse(0, 95, r, r * 0.34, 0, 0, Math.PI * 2); ctx.stroke();
-        ctx.strokeStyle = v.color || '#ffe066'; ctx.lineWidth = 6.5 * (1 - t); ctx.stroke();
-        ctx.fillStyle = 'rgba(255, 224, 102, 0.46)';
-        for (let i = 0; i < 12; i++) {
-          const a = (i * Math.PI) / 6 + t * 0.3;
-          ctx.beginPath();
-          ctx.moveTo(0, -30);
-          ctx.lineTo(Math.cos(a - 0.08) * r * 0.9, -30 + Math.sin(a - 0.08) * r * 0.9);
-          ctx.lineTo(Math.cos(a + 0.08) * r * 0.9, -30 + Math.sin(a + 0.08) * r * 0.9);
-          ctx.closePath(); ctx.fill();
-        }
+        ctx.globalAlpha = Math.max(0, 1 - t); const r = 80 + t * 380;
+        ctx.strokeStyle = INK; ctx.lineWidth = 11 * (1 - t);
+        ctx.beginPath(); ctx.ellipse(0, 88, r, r * 0.32, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = v.color || '#ffe066'; ctx.lineWidth = 6 * (1 - t); ctx.stroke();
       }
       ctx.restore();
     }
@@ -555,52 +522,27 @@ window.EVO_RENDER = (() => {
       const alpha = Math.min(1, (pop.life / pop.maxLife) * 1.4);
       ctx.save(); ctx.globalAlpha = alpha;
       ctx.font = `900 ${pop.size}px system-ui, sans-serif`; ctx.textAlign = 'center';
-      ctx.strokeStyle = INK; ctx.lineWidth = 4.5; ctx.strokeText(pop.text, pop.x, pop.y);
+      ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.strokeText(pop.text, pop.x, pop.y);
       ctx.fillStyle = pop.color; ctx.fillText(pop.text, pop.x, pop.y); ctx.restore();
     }
   }
 
-  function drawAtmosphereFx(ctx, tNow) {
+  function drawLanternShimmer(ctx, tNow) {
+    // Live gentle flame flicker over the 4 stone braziers in Anime & Pen 1:1 stages!
+    const lanterns = [312, 530, 778, 960];
     ctx.save();
-    if (currentTheme === 'moonlit') {
-      // Live flickering lantern glow & warm dancing embers along the 4 roadside stone lanterns!
-      ctx.globalCompositeOperation = 'screen';
-      const lanterns = [318, 532, 748, 962];
-      for (let i = 0; i < lanterns.length; i++) {
-        const lx = lanterns[i];
-        const fl = 0.86 + Math.sin(tNow * 8.5 + i * 1.9) * 0.14;
-        const g = ctx.createRadialGradient(lx, 325, 3, lx, 325, 40 * fl);
-        g.addColorStop(0.0, 'rgba(255, 240, 175, 0.55)');
-        g.addColorStop(0.5, 'rgba(255, 168, 58, 0.24)');
-        g.addColorStop(1.0, 'rgba(255, 140, 40, 0)');
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.arc(lx, 325, 40 * fl, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      // Cool pale moonlit fireflies floating over the valley & river
-      for (let i = 0; i < 16; i++) {
-        const fx = ((i * 179 + tNow * (10 + (i % 4) * 4)) % (FIELD.width + 60)) - 30;
-        const fy = 120 + ((i * 93) % 240) + Math.sin(tNow * 1.9 + i) * 12;
-        const alpha = 0.22 + Math.sin(tNow * 2.8 + i * 1.5) * 0.18;
-        ctx.fillStyle = i % 3 === 0
-          ? `rgba(255, 214, 130, ${Math.max(0.04, alpha)})`
-          : `rgba(175, 224, 255, ${Math.max(0.04, alpha)})`;
-        ctx.beginPath();
-        ctx.arc(fx, fy, 1.8 + (i % 3) * 0.8, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    } else {
-      // Warm drifting sunset sun-motes / autumn pollen (Ref A!)
-      for (let i = 0; i < 16; i++) {
-        const fx = ((i * 173 + tNow * (14 + (i % 4) * 5)) % (FIELD.width + 60)) - 30;
-        const fy = 95 + ((i * 89) % 280) + Math.sin(tNow * 1.7 + i) * 14;
-        const alpha = 0.22 + Math.sin(tNow * 2.4 + i * 1.7) * 0.18;
-        ctx.fillStyle = `rgba(255, 232, 162, ${Math.max(0.05, alpha)})`;
-        ctx.beginPath();
-        ctx.arc(fx, fy, 1.8 + (i % 3) * 0.7, 0, Math.PI * 2);
-        ctx.fill();
-      }
+    ctx.globalCompositeOperation = 'screen';
+    for (let i = 0; i < lanterns.length; i++) {
+      const lx = lanterns[i];
+      const fl = 0.82 + Math.sin(tNow * 8.5 + i * 1.7) * 0.18;
+      const g = ctx.createRadialGradient(lx, 260, 2, lx, 260, 34 * fl);
+      g.addColorStop(0, 'rgba(255, 238, 165, 0.42)');
+      g.addColorStop(0.5, 'rgba(255, 164, 58, 0.16)');
+      g.addColorStop(1, 'rgba(255, 140, 40, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(lx, 260, 34 * fl, 0, Math.PI * 2);
+      ctx.fill();
     }
     ctx.restore();
   }
@@ -612,17 +554,24 @@ window.EVO_RENDER = (() => {
       ctx.translate((Math.random() - 0.5) * state.shake, (Math.random() - 0.5) * state.shake);
     }
 
-    // 1. Hand-Inked Stage Background (Sunset Ref A or Moonlit Ref B!)
-    const bgImg = sprites[currentTheme === 'moonlit' ? 'bg_moonlit' : 'bg_sunset'];
-    if (bgImg) {
-      ctx.drawImage(bgImg, 0, 0, FIELD.width, FIELD.height);
+    // 1. Render Selected 1:1 Candidate Stage + Castles!
+    if (currentStyle === 'stickman' && STICKMAN) {
+      STICKMAN.drawStage(ctx, tNow);
+      STICKMAN.drawCastle(ctx, state, 'player', tNow);
+      STICKMAN.drawCastle(ctx, state, 'enemy', tNow);
     } else {
-      ctx.fillStyle = currentTheme === 'moonlit' ? '#0e1d36' : '#2a1d28';
-      ctx.fillRect(0, 0, FIELD.width, FIELD.height);
+      const bgKey = currentStyle === 'pen' ? 'pen_bg' : 'anime_bg';
+      const bgImg = sprites[bgKey];
+      if (bgImg) {
+        ctx.drawImage(bgImg, 0, 0, FIELD.width, FIELD.height);
+      } else {
+        ctx.fillStyle = currentStyle === 'pen' ? '#e8d7b8' : '#161b34';
+        ctx.fillRect(0, 0, FIELD.width, FIELD.height);
+      }
+      drawLanternShimmer(ctx, tNow);
+      drawStageCastleAndTurret(ctx, state, 'player', tNow);
+      drawStageCastleAndTurret(ctx, state, 'enemy', tNow);
     }
-
-    // Subtle atmospheric particles & lantern flicker
-    drawAtmosphereFx(ctx, tNow);
 
     // Turret Range Arc Preview on Hover
     if (state.hoverTurretRange && state.phase === 'playing') {
@@ -630,70 +579,61 @@ window.EVO_RENDER = (() => {
       const rx = FIELD.leftCastleX + 8;
       const ry = (FIELD.roadTop + FIELD.roadBottom) * 0.5;
       ctx.save();
-      ctx.fillStyle = 'rgba(255, 224, 102, 0.16)';
-      ctx.strokeStyle = 'rgba(255, 224, 102, 0.88)';
+      ctx.fillStyle = 'rgba(255, 224, 102, 0.14)';
+      ctx.strokeStyle = 'rgba(255, 224, 102, 0.85)';
       ctx.lineWidth = 3;
       ctx.setLineDash([10, 7]);
       ctx.beginPath();
-      ctx.ellipse(rx, ry, turret.range, 92, 0, -Math.PI * 0.5, Math.PI * 0.5);
+      ctx.ellipse(rx, ry, turret.range, 86, 0, -Math.PI * 0.5, Math.PI * 0.5);
       ctx.lineTo(rx, ry);
       ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
+      ctx.fill(); ctx.stroke();
       ctx.restore();
     }
 
-    // 2. Hand-Inked Evolving Castles + Roof Turrets + Doorway Firelight
-    drawCastle(ctx, state, 'player', tNow);
-    drawCastle(ctx, state, 'enemy', tNow);
-
-    // 3. Ground Shadows + Boss Auras under our Chibi Warriors
+    // 2. Ground Shadows + Depth-Sorted Units!
     drawUnitGroundShadows(ctx, state);
-
-    // 4. Depth-sorted 2.2-Head Articulated Hand-Inked Chibi Warriors!
-    if (CHIBI && state.units.length > 0) {
+    if (state.units.length > 0) {
       const sorted = state.units.slice().sort((a, b) => a.y - b.y);
       for (const u of sorted) {
-        CHIBI.drawUnit(ctx, u, state, currentTheme);
+        if (currentStyle === 'stickman' && STICKMAN) {
+          STICKMAN.drawUnit(ctx, u, state);
+        } else if (currentStyle === 'anime') {
+          drawAnimeUnit(ctx, u);
+        } else if (CHIBI) {
+          CHIBI.drawUnit(ctx, u, state, 'pen');
+        }
       }
     }
 
-    // 5. Projectiles, Combat VFX, Health Bars & Victory Confetti!
+    // 3. Projectiles, Unit HP Bars, VFX & Confetti
     drawProjectiles(ctx, state);
     drawUnitHealthBars(ctx, state);
-    drawCastleHpBar(ctx, state, 'player');
-    drawCastleHpBar(ctx, state, 'enemy');
     drawEffects(ctx, state);
 
     if (state.confetti && state.confetti.length > 0) {
       for (const cf of state.confetti) {
         ctx.save(); ctx.translate(cf.x, cf.y); ctx.rotate(cf.rot);
-        ctx.fillStyle = cf.color; ctx.strokeStyle = INK; ctx.lineWidth = 1.5;
+        ctx.fillStyle = cf.color; ctx.strokeStyle = INK; ctx.lineWidth = 1.4;
         ctx.fillRect(-cf.size / 2, -cf.size * 0.35, cf.size, cf.size * 0.7);
         ctx.strokeRect(-cf.size / 2, -cf.size * 0.35, cf.size, cf.size * 0.7);
         ctx.restore();
       }
     }
 
-    // 6. Center Event Banner
+    // 4. Event Banner
     if (state.banner) {
       const b = state.banner;
       const enter = Math.min(1, (b.duration - b.timer) * 6);
       const exit = Math.min(1, b.timer * 3);
       ctx.save(); ctx.globalAlpha = Math.min(enter, exit);
-      ctx.translate(FIELD.width / 2, 108 - (1 - enter) * 18);
-      ctx.font = '900 25px system-ui, sans-serif';
+      ctx.translate(FIELD.width / 2, 114 - (1 - enter) * 18);
+      ctx.font = '900 24px system-ui, sans-serif';
       const w = Math.max(320, ctx.measureText(b.text).width + 64);
-      if (currentTheme === 'moonlit') {
-        ctx.fillStyle = 'rgba(14, 22, 38, 0.88)';
-        ctx.strokeStyle = 'rgba(255, 224, 130, 0.55)';
-        ctx.lineWidth = 2.5;
-        rr(ctx, -w / 2, -25, w, 50, 16); ctx.fill(); ctx.stroke();
-      } else {
-        ctx.fillStyle = PAPER; ctx.strokeStyle = INK; ctx.lineWidth = 3.5;
-        rr(ctx, -w / 2, -25, w, 50, 16); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#231b2c'; rr(ctx, -w / 2 + 5, -20, w - 10, 40, 12); ctx.fill();
-      }
+      ctx.fillStyle = currentStyle === 'pen' ? '#2c2420' : 'rgba(14, 22, 38, 0.90)';
+      ctx.strokeStyle = currentStyle === 'pen' ? '#e5c998' : 'rgba(255, 224, 130, 0.58)';
+      ctx.lineWidth = 2.6;
+      rr(ctx, -w / 2, -24, w, 48, 15); ctx.fill(); ctx.stroke();
       ctx.fillStyle = b.color; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(b.text, 0, 1); ctx.restore();
     }
@@ -702,11 +642,59 @@ window.EVO_RENDER = (() => {
   }
 
   function drawPortrait(canvas, unitId, side = 'player') {
-    if (CHIBI && CHIBI.drawPortrait(canvas, unitId, side)) {
-      return true;
+    if (!canvas) return false;
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width;
+    const h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+
+    if (currentStyle === 'stickman' && STICKMAN) {
+      return STICKMAN.drawPortrait(canvas, unitId);
     }
+
+    if (currentStyle === 'anime') {
+      const code = ANIME_UNIT_CODE[unitId] || '01';
+      const img = sprites[`anime_port_${code}`];
+      if (img) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(2, 2, w - 4, h - 4, 10);
+        ctx.clip();
+        // Cover-fit high-res anime portrait cleanly!
+        const sc = Math.max((w - 4) / img.naturalWidth, (h - 4) / img.naturalHeight);
+        const dw = img.naturalWidth * sc;
+        const dh = img.naturalHeight * sc;
+        ctx.drawImage(img, (w - dw) * 0.5, (h - dh) * 0.35, dw, dh);
+        ctx.restore();
+        ctx.strokeStyle = 'rgba(255, 232, 175, 0.42)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.roundRect(2, 2, w - 4, h - 4, 10); ctx.stroke();
+        return true;
+      }
+    }
+
+    if (currentStyle === 'pen') {
+      const penPort = sprites[`pen_port_${unitId}`];
+      if (penPort) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(2, 2, w - 4, h - 4, 9);
+        ctx.clip();
+        const sc = Math.max((w - 4) / penPort.naturalWidth, (h - 4) / penPort.naturalHeight);
+        const dw = penPort.naturalWidth * sc;
+        const dh = penPort.naturalHeight * sc;
+        ctx.drawImage(penPort, (w - dw) * 0.5, (h - dh) * 0.5, dw, dh);
+        ctx.restore();
+        ctx.strokeStyle = '#d4b582';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.roundRect(2, 2, w - 4, h - 4, 9); ctx.stroke();
+        return true;
+      }
+      if (CHIBI) return CHIBI.drawPortrait(canvas, unitId, side, 'pen');
+    }
+
     return false;
   }
 
-  return { render, drawPortrait, onReady, setTheme, getTheme };
+  return { render, drawPortrait, onReady, setStyle, getStyle };
 })();

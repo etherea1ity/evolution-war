@@ -8,29 +8,35 @@
   const AUDIO = window.EVO_AUDIO;
 
   const STORAGE_KEY = 'evolution-war.storybook.stars.v1';
-  const THEME_KEY = 'evolution-war.handink.theme.v1';
+  const STYLE_KEY = 'evolution-war.candidate.style.v1';
   const canvas = document.getElementById('game-canvas');
   const ctx = canvas.getContext('2d');
   const $ = id => document.getElementById(id);
 
-  const themeBtns = [...document.querySelectorAll('.theme-btn')];
-  let activeTheme = 'sunset';
+  const styleBtns = [...document.querySelectorAll('.style-btn')];
+  let activeStyle = 'anime'; // 'stickman' | 'anime' | 'pen'
   try {
-    const savedTheme = localStorage.getItem(THEME_KEY);
-    if (savedTheme === 'sunset' || savedTheme === 'moonlit') activeTheme = savedTheme;
+    const saved = localStorage.getItem(STYLE_KEY);
+    if (saved === 'stickman' || saved === 'anime' || saved === 'pen') activeStyle = saved;
   } catch {}
 
-  function applyTheme(theme, persist = true) {
-    activeTheme = theme === 'moonlit' ? 'moonlit' : 'sunset';
-    document.body.dataset.theme = activeTheme;
-    if (RENDER.setTheme) RENDER.setTheme(activeTheme);
-    themeBtns.forEach(b => b.classList.toggle('active', b.dataset.theme === activeTheme));
+  let lastEraDrawn = -1;
+
+  function applyStyle(style, persist = true) {
+    activeStyle = (style === 'stickman' || style === 'pen') ? style : 'anime';
+    document.body.dataset.style = activeStyle;
+    if (RENDER.setStyle) RENDER.setStyle(activeStyle);
+    styleBtns.forEach(b => b.classList.toggle('active', b.dataset.style === activeStyle));
+    lastEraDrawn = -1; // Force immediate unit card portrait redraw for the new art style!
     if (persist) {
-      try { localStorage.setItem(THEME_KEY, activeTheme); } catch {}
+      try { localStorage.setItem(STYLE_KEY, activeStyle); } catch {}
     }
   }
-  themeBtns.forEach(b => b.addEventListener('click', () => applyTheme(b.dataset.theme)));
-  applyTheme(activeTheme, false);
+  styleBtns.forEach(b => b.addEventListener('click', () => {
+    applyStyle(b.dataset.style);
+    updateHud();
+  }));
+  applyStyle(activeStyle, false);
 
   let savedStars = [0, 0, 0];
   try {
@@ -44,7 +50,6 @@
 
   let selectedChapter = 0;
   let state = ENGINE.createState(selectedChapter);
-  let lastEraDrawn = -1;
   let lastFrame = performance.now();
 
   const unitButtons = [...document.querySelectorAll('.unit-btn')];
@@ -74,15 +79,16 @@
     ENGINE.spawnUnit(state, 'player', 'clubman');
     ENGINE.spawnUnit(state, 'player', 'slinger');
     ENGINE.spawnUnit(state, 'player', 'brute');
-    ENGINE.spawnUnit(state, 'enemy', selectedChapter >= 1 ? 'shieldman' : 'clubman');
-    ENGINE.spawnUnit(state, 'enemy', selectedChapter >= 1 ? 'archer' : 'slinger');
-    state.units[0].x = 470; state.units[0].y = 492; state.units[0].z = 0;
-    state.units[1].x = 345; state.units[1].y = 528; state.units[1].z = 0;
-    state.units[2].x = 535; state.units[2].y = 462; state.units[2].z = 0;
-    state.units[3].x = 760; state.units[3].y = 496; state.units[3].z = 0;
-    state.units[4].x = 875; state.units[4].y = 528; state.units[4].z = 0;
-    state.player.turretEra = 0;
-    state.player.turretLevel = 1;
+    ENGINE.spawnUnit(state, 'enemy', 'shieldman');
+    ENGINE.spawnUnit(state, 'enemy', 'slinger');
+    state.units[0].x = 460; state.units[0].y = 432; state.units[0].z = 0;
+    state.units[1].x = 345; state.units[1].y = 462; state.units[1].z = 0;
+    state.units[2].x = 560; state.units[2].y = 398; state.units[2].z = 0;
+    state.units[3].x = 760; state.units[3].y = 436; state.units[3].z = 0;
+    state.units[4].x = 875; state.units[4].y = 464; state.units[4].z = 0;
+    state.player.turretEra = -1;
+    state.player.turretLevel = 0;
+    state.enemy.era = 1;
     state.enemy.turretEra = 0;
     state.enemy.turretLevel = 1;
     lastEraDrawn = -1;
@@ -220,9 +226,15 @@
 
     if (lastEraDrawn !== p.era) redrawUnitPortraits();
 
-    $('player-era-label').textContent = `${pEra.name} · ${pEra.cn}`;
-    $('enemy-era-label').textContent = `${eEra.name} · ${eEra.cn}`;
+    $('player-era-label').textContent = `${pEra.name} - ${pEra.cn}`;
+    $('enemy-era-label').textContent = `${eEra.name} - ${eEra.cn}`;
     $('battle-timer').textContent = formatTime(state.time);
+
+    // 1:1 Integrated Castle HP Bars under top-left & top-right era pills!
+    $('player-hp-text').textContent = `${Math.ceil(Math.max(0, p.hp))} / ${p.maxHp}`;
+    $('player-hp-fill').style.width = `${Math.max(0, Math.min(100, (p.hp / p.maxHp) * 100))}%`;
+    $('enemy-hp-text').textContent = `${Math.ceil(Math.max(0, e.hp))} / ${e.maxHp}`;
+    $('enemy-hp-fill').style.width = `${Math.max(0, Math.min(100, (e.hp / e.maxHp) * 100))}%`;
 
     // Energy & Income
     $('energy-val').textContent = Math.floor(p.energy);

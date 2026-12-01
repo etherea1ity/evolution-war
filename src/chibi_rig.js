@@ -36,7 +36,10 @@ window.EVO_CHIBI = (() => {
   };
 
   const skinImg = new Image();
+  const penSkinImg = new Image();
   let skinReady = false;
+  let penSkinReady = false;
+  let activeSkinImg = skinImg;
   const readyCbs = [];
 
   skinImg.onload = () => {
@@ -48,6 +51,12 @@ window.EVO_CHIBI = (() => {
     readyCbs.forEach(fn => fn());
   };
   skinImg.src = 'assets/handink/rig_skins.png';
+
+  penSkinImg.onload = () => {
+    penSkinReady = true;
+    readyCbs.forEach(fn => fn());
+  };
+  penSkinImg.src = 'assets/styles/pen/rig_skins.png';
 
   function onReady(fn) {
     readyCbs.push(fn);
@@ -109,10 +118,11 @@ window.EVO_CHIBI = (() => {
   }
 
   function drawPart(ctx, box, cx, bottomY, height, stretchX = 1) {
-    if (!skinReady) return;
+    const img = activeSkinImg === penSkinImg && penSkinReady ? penSkinImg : skinImg;
+    if (!img.complete || !img.naturalWidth) return;
     const [l, t, r, b] = box;
     const w = ((r - l) * height) / (b - t) * stretchX;
-    ctx.drawImage(skinImg, l, t, r - l, b - t, cx - w * 0.5, bottomY - height, w, height);
+    ctx.drawImage(img, l, t, r - l, b - t, cx - w * 0.5, bottomY - height, w, height);
   }
 
   function drawScarf(ctx, nx, ny, pal, time, uid, moving) {
@@ -470,9 +480,10 @@ window.EVO_CHIBI = (() => {
   }
 
   function drawUnit(ctx, u, state, theme) {
+    activeSkinImg = theme === 'pen' ? penSkinImg : skinImg;
     const dir = u.side === 'player' ? 1 : -1;
     // Perspective scale across our wide battlefield road (slightly smaller at back, bolder in front!)
-    const roadT = clamp((u.y - 414) / (552 - 414), 0, 1);
+    const roadT = clamp((u.y - 348) / (486 - 348), 0, 1);
     const persp = 0.88 + roadT * 0.20;
     const baseScale = 0.78 * u.def.scale * persp * (u.isBoss ? 1.18 : 1.0);
 
@@ -537,7 +548,8 @@ window.EVO_CHIBI = (() => {
     ctx.restore();
   }
 
-  function drawPortrait(canvas, unitId, side = 'player') {
+  function drawPortrait(canvas, unitId, side = 'player', theme = 'default') {
+    activeSkinImg = theme === 'pen' ? penSkinImg : skinImg;
     if (!canvas) return false;
     const def = window.EVO_DATA.getUnitDef(unitId);
     if (!def) return false;
