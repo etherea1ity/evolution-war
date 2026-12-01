@@ -3,16 +3,17 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Evolution War · 进化战争 (Level 1)</title>
+  <title>Evolution War · 进化战争</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style.css">
   <script defer src="src/data.js"></script>
   <script defer src="src/audio.js"></script>
   <script defer src="src/engine.js"></script>
-  <script defer src="assets/diorama3d.js"></script>
+  <script defer src="src/chibi_rig.js"></script>
+  <script defer src="src/render.js"></script>
   <script defer src="src/main.js"></script>
 </head>
-<body>
+<body data-theme="sunset">
   <main class="stage-shell">
     <!-- Minimal Top Ribbon -->
     <header class="top-bar">
@@ -21,10 +22,17 @@
         <strong id="player-era-label">Stone Age · 石器时代</strong>
       </div>
 
-      <div class="center-pill">
-        <span id="battle-timer">00:00</span>
-        <button id="btn-mute" class="icon-btn" type="button" title="Toggle Sound">🔊</button>
-        <button id="btn-pause" class="icon-btn" type="button" title="Pause (Space)">⏸</button>
+      <div class="center-controls">
+        <div class="center-pill">
+          <span id="battle-timer">00:00</span>
+          <button id="btn-mute" class="icon-btn" type="button" title="Toggle Sound">🔊</button>
+          <button id="btn-pause" class="icon-btn" type="button" title="Pause (Space)">⏸</button>
+        </div>
+
+        <div class="theme-switch" role="group" aria-label="Visual Theme">
+          <button id="btn-theme-sunset" class="theme-btn active" type="button" data-theme="sunset">🌅 夕阳绘本</button>
+          <button id="btn-theme-moonlit" class="theme-btn" type="button" data-theme="moonlit">🌙 月夜火光</button>
+        </div>
       </div>
 
       <div class="era-pill enemy-pill">
@@ -33,7 +41,7 @@
       </div>
     </header>
 
-    <!-- 2.5D Pop-Up Storybook Battlefield -->
+    <!-- Hand-Inked 2.5D Storybook Battlefield -->
     <section class="viewport">
       <canvas id="game-canvas" width="1280" height="720"></canvas>
 
@@ -65,13 +73,13 @@
       </div>
     </section>
 
-    <!-- One Clean Tactile Bottom Bar (Zero Popups, Zero Micro!) -->
+    <!-- Tactile Bottom Command Bar (Zero Popups, Zero Micro!) -->
     <section class="hud-bar" aria-label="Battle Controls">
       <!-- 1. Energy & Income Boost -->
       <div class="energy-box">
         <div class="energy-readout">
           <span class="energy-icon">⚡</span>
-          <strong id="energy-val">55</strong>
+          <strong id="energy-val">60</strong>
           <small id="income-rate">+9.5/s</small>
         </div>
         <button id="btn-income" class="action-btn income-btn" type="button">
@@ -84,7 +92,7 @@
       <!-- 2. Three Era Units -->
       <div class="unit-strip" id="unit-strip">
         <button class="unit-btn" data-slot="0" type="button">
-          <canvas width="74" height="68"></canvas>
+          <canvas width="78" height="72"></canvas>
           <div class="unit-meta">
             <strong class="u-name">Clubman</strong>
             <small class="u-cn">木棒兵</small>
@@ -93,7 +101,7 @@
           <kbd>1</kbd>
         </button>
         <button class="unit-btn" data-slot="1" type="button">
-          <canvas width="74" height="68"></canvas>
+          <canvas width="78" height="72"></canvas>
           <div class="unit-meta">
             <strong class="u-name">Slinger</strong>
             <small class="u-cn">投石手</small>
@@ -102,7 +110,7 @@
           <kbd>2</kbd>
         </button>
         <button class="unit-btn" data-slot="2" type="button">
-          <canvas width="74" height="68"></canvas>
+          <canvas width="78" height="72"></canvas>
           <div class="unit-meta">
             <strong class="u-name">Stone Brute</strong>
             <small class="u-cn">巨石壮汉</small>

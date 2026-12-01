@@ -8,9 +8,29 @@
   const AUDIO = window.EVO_AUDIO;
 
   const STORAGE_KEY = 'evolution-war.storybook.stars.v1';
+  const THEME_KEY = 'evolution-war.handink.theme.v1';
   const canvas = document.getElementById('game-canvas');
   const ctx = canvas.getContext('2d');
   const $ = id => document.getElementById(id);
+
+  const themeBtns = [...document.querySelectorAll('.theme-btn')];
+  let activeTheme = 'sunset';
+  try {
+    const savedTheme = localStorage.getItem(THEME_KEY);
+    if (savedTheme === 'sunset' || savedTheme === 'moonlit') activeTheme = savedTheme;
+  } catch {}
+
+  function applyTheme(theme, persist = true) {
+    activeTheme = theme === 'moonlit' ? 'moonlit' : 'sunset';
+    document.body.dataset.theme = activeTheme;
+    if (RENDER.setTheme) RENDER.setTheme(activeTheme);
+    themeBtns.forEach(b => b.classList.toggle('active', b.dataset.theme === activeTheme));
+    if (persist) {
+      try { localStorage.setItem(THEME_KEY, activeTheme); } catch {}
+    }
+  }
+  themeBtns.forEach(b => b.addEventListener('click', () => applyTheme(b.dataset.theme)));
+  applyTheme(activeTheme, false);
 
   let savedStars = [0, 0, 0];
   try {
@@ -56,13 +76,15 @@
     ENGINE.spawnUnit(state, 'player', 'brute');
     ENGINE.spawnUnit(state, 'enemy', selectedChapter >= 1 ? 'shieldman' : 'clubman');
     ENGINE.spawnUnit(state, 'enemy', selectedChapter >= 1 ? 'archer' : 'slinger');
-    state.units[0].x = 460; state.units[0].y = 535; state.units[0].z = 0;
-    state.units[1].x = 340; state.units[1].y = 580; state.units[1].z = 0;
-    state.units[2].x = 520; state.units[2].y = 505; state.units[2].z = 0;
-    state.units[3].x = 760; state.units[3].y = 540; state.units[3].z = 0;
-    state.units[4].x = 870; state.units[4].y = 582; state.units[4].z = 0;
+    state.units[0].x = 470; state.units[0].y = 515; state.units[0].z = 0;
+    state.units[1].x = 345; state.units[1].y = 552; state.units[1].z = 0;
+    state.units[2].x = 535; state.units[2].y = 482; state.units[2].z = 0;
+    state.units[3].x = 760; state.units[3].y = 518; state.units[3].z = 0;
+    state.units[4].x = 875; state.units[4].y = 554; state.units[4].z = 0;
     state.player.turretEra = 0;
     state.player.turretLevel = 1;
+    state.enemy.turretEra = 0;
+    state.enemy.turretLevel = 1;
     lastEraDrawn = -1;
     renderChapterPicker();
     syncOverlay();
