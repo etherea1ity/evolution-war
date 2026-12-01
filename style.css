@@ -113,15 +113,11 @@ html, body {
   border-color: var(--ink);
 }
 
-/* Harmonize page backdrop gently with chosen art style */
-body[data-style="miniature"] { background: radial-gradient(circle at 50% 25%, #2b5069, #152533 72%); }
-body[data-style="shadow"] { background: radial-gradient(circle at 50% 25%, #3d1834, #120817 72%); }
-body[data-style="fairytale"] { background: radial-gradient(circle at 50% 25%, #281e3d, #110c1c 72%); }
-body[data-style="cel"] { background: radial-gradient(circle at 50% 25%, #1d4e89, #0f2544 72%); }
-body[data-style="inkwash"] { background: radial-gradient(circle at 50% 25%, #5c5344, #2b261f 72%); }
-body[data-style="neon"] { background: radial-gradient(circle at 50% 25%, #260842, #07020f 72%); }
-body[data-style="sketch"] { background: radial-gradient(circle at 50% 25%, #475e7a, #212e3d 72%); }
-body[data-style="stainedglass"] { background: radial-gradient(circle at 50% 25%, #24194d, #0c071a 72%); }
+/* Harmonize page backdrop gently with chosen anime art engine */
+body[data-style="sd_moe"] { background: radial-gradient(circle at 50% 25%, #4b7bb8, #1c3152 72%); }
+body[data-style="tactical"] { background: radial-gradient(circle at 50% 25%, #1d293d, #0b101a 72%); }
+body[data-style="vanillaware"] { background: radial-gradient(circle at 50% 25%, #5c3e52, #211524 72%); }
+body[data-style="pixel_moe"] { background: radial-gradient(circle at 50% 25%, #2e4c80, #121c33 72%); }
 
 .icon-btn {
   background: var(--paper-deep);
