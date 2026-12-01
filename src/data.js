@@ -7,8 +7,8 @@ window.EVO_DATA = (() => {
     height: 720,
     leftCastleX: 158,
     rightCastleX: 1122,
-    roadTop: 434,
-    roadBottom: 594,
+    roadTop: 414,
+    roadBottom: 552,
     castleMaxHp: { player: 600, enemy: 750 },
   };
 

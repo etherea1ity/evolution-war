@@ -102,14 +102,14 @@ window.EVO_RENDER = (() => {
 
   const CASTLE_METRICS = {
     player: [
-      { h: 214, roofX: -12, roofY: -188, doorX: 34, doorY: -36 },
-      { h: 218, roofX: 0,   roofY: -192, doorX: 36, doorY: -32 },
-      { h: 230, roofX: 4,   roofY: -172, doorX: 38, doorY: -30 },
+      { h: 196, roofX: -12, roofY: -172, doorX: 32, doorY: -34 },
+      { h: 202, roofX: 0,   roofY: -178, doorX: 34, doorY: -30 },
+      { h: 212, roofX: 4,   roofY: -160, doorX: 36, doorY: -28 },
     ],
     enemy: [
-      { h: 214, roofX: 12,  roofY: -180, doorX: -34, doorY: -36 },
-      { h: 222, roofX: 0,   roofY: -194, doorX: -36, doorY: -32 },
-      { h: 230, roofX: -4,  roofY: -172, doorX: -38, doorY: -30 },
+      { h: 196, roofX: 12,  roofY: -166, doorX: -32, doorY: -34 },
+      { h: 206, roofX: 0,   roofY: -180, doorX: -34, doorY: -30 },
+      { h: 212, roofX: -4,  roofY: -160, doorX: -36, doorY: -28 },
     ],
   };
 
@@ -117,44 +117,44 @@ window.EVO_RENDER = (() => {
     const camp = state[side];
     const isPlayer = side === 'player';
     const baseX = isPlayer ? FIELD.leftCastleX : FIELD.rightCastleX;
-    const baseY = FIELD.roadTop + 124;
+    const baseY = FIELD.roadTop + 118;
     const dir = isPlayer ? 1 : -1;
-    const flicker = 0.88 + Math.sin(tNow * 11 + (isPlayer ? 0 : 2.3)) * 0.08 + Math.sin(tNow * 23) * 0.04;
+    const flicker = 0.90 + Math.sin(tNow * 10 + (isPlayer ? 0 : 2.3)) * 0.06 + Math.sin(tNow * 21) * 0.04;
 
     ctx.save();
     ctx.globalCompositeOperation = 'screen';
 
     if (currentTheme === 'moonlit') {
-      // Dramatic warm golden-orange firelight pouring out of the cave/gate onto the moonlit cobbles (Ref B!)
-      const gx = baseX + dir * 48;
-      const gy = baseY - 24;
-      const cone = ctx.createRadialGradient(gx, gy, 10, gx + dir * 95, gy + 12, 235 * flicker);
-      cone.addColorStop(0.0, 'rgba(255, 198, 92, 0.72)');
-      cone.addColorStop(0.32, 'rgba(255, 134, 42, 0.44)');
-      cone.addColorStop(0.68, 'rgba(235, 92, 28, 0.16)');
-      cone.addColorStop(1.0, 'rgba(235, 92, 28, 0.0)');
+      // Crisp warm golden-orange firelight pouring eastward/westward out of the cave door onto the road (Ref B!)
+      const gx = baseX + dir * 40;
+      const gy = baseY - 22;
+      const cone = ctx.createRadialGradient(gx, gy, 8, gx + dir * 92, gy + 4, 195 * flicker);
+      cone.addColorStop(0.0, 'rgba(255, 206, 98, 0.78)');
+      cone.addColorStop(0.32, 'rgba(255, 136, 40, 0.46)');
+      cone.addColorStop(0.68, 'rgba(235, 92, 24, 0.14)');
+      cone.addColorStop(1.0, 'rgba(235, 92, 24, 0.0)');
       ctx.fillStyle = cone;
       ctx.beginPath();
-      ctx.ellipse(gx + dir * 82, gy + 14, 210, 84, dir * 0.08, 0, Math.PI * 2);
+      ctx.ellipse(gx + dir * 86, gy + 4, 185, 58, 0, 0, Math.PI * 2);
       ctx.fill();
 
       // Hot glowing amber hearth right inside doorway
-      const core = ctx.createRadialGradient(baseX + dir * 32, baseY - 34, 4, baseX + dir * 32, baseY - 34, 52 * flicker);
-      core.addColorStop(0.0, 'rgba(255, 240, 175, 0.85)');
-      core.addColorStop(0.5, 'rgba(255, 152, 48, 0.42)');
+      const core = ctx.createRadialGradient(baseX + dir * 28, baseY - 30, 3, baseX + dir * 28, baseY - 30, 44 * flicker);
+      core.addColorStop(0.0, 'rgba(255, 244, 185, 0.90)');
+      core.addColorStop(0.5, 'rgba(255, 152, 44, 0.45)');
       core.addColorStop(1.0, 'rgba(255, 120, 30, 0.0)');
       ctx.fillStyle = core;
       ctx.beginPath();
-      ctx.arc(baseX + dir * 32, baseY - 34, 54, 0, Math.PI * 2);
+      ctx.arc(baseX + dir * 28, baseY - 30, 46, 0, Math.PI * 2);
       ctx.fill();
     } else if (camp.era === 0) {
       // Cozy subtle warm torch shimmer on the Stone Age cave in Sunset mode (Ref A!)
-      const glow = ctx.createRadialGradient(baseX + dir * 30, baseY - 32, 4, baseX + dir * 30, baseY - 32, 72 * flicker);
+      const glow = ctx.createRadialGradient(baseX + dir * 28, baseY - 28, 4, baseX + dir * 28, baseY - 28, 66 * flicker);
       glow.addColorStop(0.0, 'rgba(255, 206, 112, 0.36)');
       glow.addColorStop(1.0, 'rgba(255, 148, 48, 0.0)');
       ctx.fillStyle = glow;
       ctx.beginPath();
-      ctx.ellipse(baseX + dir * 42, baseY - 18, 78, 36, 0, 0, Math.PI * 2);
+      ctx.ellipse(baseX + dir * 38, baseY - 14, 72, 32, 0, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.restore();
@@ -164,7 +164,7 @@ window.EVO_RENDER = (() => {
     const camp = state[side];
     const isPlayer = side === 'player';
     const baseX = isPlayer ? FIELD.leftCastleX : FIELD.rightCastleX;
-    const baseY = FIELD.roadTop + 124;
+    const baseY = FIELD.roadTop + 118;
     const dir = isPlayer ? 1 : -1;
     const era = camp.era;
     const metric = CASTLE_METRICS[side][era] || CASTLE_METRICS[side][0];
@@ -283,12 +283,12 @@ window.EVO_RENDER = (() => {
     const camp = state[side];
     const isPlayer = side === 'player';
     const baseX = isPlayer ? FIELD.leftCastleX : FIELD.rightCastleX;
-    const baseY = FIELD.roadTop + 124;
+    const baseY = FIELD.roadTop + 118;
     const hpRatio = Math.max(0, camp.hp / camp.maxHp);
     const isMoon = currentTheme === 'moonlit';
 
     ctx.save();
-    ctx.translate(baseX, baseY - 268);
+    ctx.translate(baseX, baseY - 246);
 
     if (isMoon) {
       // Sleek dark-glass HP bar (Ref B!)
@@ -569,13 +569,13 @@ window.EVO_RENDER = (() => {
       for (let i = 0; i < lanterns.length; i++) {
         const lx = lanterns[i];
         const fl = 0.86 + Math.sin(tNow * 8.5 + i * 1.9) * 0.14;
-        const g = ctx.createRadialGradient(lx, 330, 3, lx, 330, 44 * fl);
+        const g = ctx.createRadialGradient(lx, 325, 3, lx, 325, 40 * fl);
         g.addColorStop(0.0, 'rgba(255, 240, 175, 0.55)');
         g.addColorStop(0.5, 'rgba(255, 168, 58, 0.24)');
         g.addColorStop(1.0, 'rgba(255, 140, 40, 0)');
         ctx.fillStyle = g;
         ctx.beginPath();
-        ctx.arc(lx, 330, 44 * fl, 0, Math.PI * 2);
+        ctx.arc(lx, 325, 40 * fl, 0, Math.PI * 2);
         ctx.fill();
       }
       // Cool pale moonlit fireflies floating over the valley & river

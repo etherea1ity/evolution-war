@@ -175,17 +175,16 @@ window.EVO_CHIBI = (() => {
     } else if (weapon === 'maul') {
       ctx.translate(near.x, near.y);
       ctx.rotate(angle);
-      strokePts(ctx, [pt(-18, 0), pt(42, 0)], INK, 11);
-      strokePts(ctx, [pt(-18, 0), pt(42, 0)], WOOD, 5.5);
-      // Giant carved stone hammer head
+      strokePts(ctx, [pt(-16, 0), pt(38, 0)], INK, 9.5);
+      strokePts(ctx, [pt(-16, 0), pt(38, 0)], WOOD, 4.8);
+      // Hand-inked carved stone maul head (clean weathered stone + subtle leather strap)
       poly(ctx, [
-        pt(28, -19), pt(50, -21), pt(59, -11), pt(58, 12),
-        pt(48, 20), pt(27, 17), pt(23, 5), pt(24, -10),
-      ], '#8c94a3', INK, 3.6);
-      poly(ctx, [pt(32, -15), pt(48, -16), pt(53, -8), pt(31, -6)], '#bcc4d2', null);
-      // Rope binding
-      strokePts(ctx, [pt(34, -14), pt(44, 14)], '#d49d5a', 4.0);
-      strokePts(ctx, [pt(44, -14), pt(34, 14)], '#d49d5a', 4.0);
+        pt(25, -16), pt(45, -18), pt(53, -9), pt(52, 10),
+        pt(44, 17), pt(24, 14), pt(21, 3), pt(22, -9),
+      ], '#8d929e', INK, 3.2);
+      poly(ctx, [pt(28, -13), pt(43, -14), pt(48, -7), pt(28, -5)], '#b5bac6', null);
+      strokePts(ctx, [pt(31, -13), pt(39, 13)], '#7c5334', 3.4);
+      strokePts(ctx, [pt(40, -13), pt(32, 13)], '#7c5334', 3.4);
     } else if (weapon === 'sling') {
       const spin = time * 12 + wind * 8.5;
       const rad = wind > 0.05 ? 24 : 14;
@@ -275,54 +274,24 @@ window.EVO_CHIBI = (() => {
     ctx.restore();
   }
 
-  // Extra charming role headgear / beard details drawn in exact hand-inked style so every unit is instantly distinct!
+  // Tasteful minimal role accents (never covering up the crisp hand-inked rig_skins art!)
   function drawRoleHeadAccent(ctx, unitId, side, hx, hy, pal) {
     const isPlayer = side === 'player';
-    if (unitId === 'slinger' || (unitId === 'archer' && !isPlayer)) {
-      // Cute hooded scarf (Ref A teal-hooded slinger & Ref B crimson-hooded archer!)
-      poly(ctx, [
-        pt(hx - 23, hy - 3),
-        pt(hx - 20, hy - 34),
-        pt(hx + 2, hy - 41),
-        pt(hx + 18, hy - 30),
-        pt(hx + 9, hy - 22),
-        pt(hx - 8, hy - 20),
-        pt(hx - 12, hy - 2),
-      ], pal.cloth, INK, 3.4);
-      strokePts(ctx, [pt(hx - 14, hy - 28), pt(hx + 4, hy - 33)], pal.clothDk, 2.4);
-    } else if (unitId === 'brute') {
-      // Wild beard + shaggy fur collar!
-      poly(ctx, [
-        pt(hx + 2, hy - 14),
-        pt(hx + 19, hy - 13),
-        pt(hx + 18, hy - 1),
-        pt(hx + 8, hy + 5),
-        pt(hx - 3, hy - 1),
-      ], '#2a1f28', INK, 2.8);
-    } else if (unitId === 'axeman') {
-      // Bold Viking/Warlord twin horns on helm!
-      poly(ctx, [pt(hx - 6, hy - 34), pt(hx - 18, hy - 48), pt(hx - 10, hy - 46), pt(hx + 2, hy - 36)], BONE, INK, 2.8);
-      poly(ctx, [pt(hx + 10, hy - 34), pt(hx + 24, hy - 47), pt(hx + 17, hy - 46), pt(hx + 6, hy - 36)], BONE, INK, 2.8);
+    if (unitId === 'axeman') {
+      // Sleek curved horns on warlord helm
+      poly(ctx, [pt(hx - 4, hy - 35), pt(hx - 14, hy - 47), pt(hx - 7, hy - 45), pt(hx + 2, hy - 36)], BONE, INK, 2.4);
+      poly(ctx, [pt(hx + 8, hy - 35), pt(hx + 19, hy - 46), pt(hx + 13, hy - 45), pt(hx + 5, hy - 36)], BONE, INK, 2.4);
     } else if (unitId === 'musketeer') {
-      // Jaunty feather plume on helmet/hat!
+      // Crisp feather plume behind steel helm
       poly(ctx, [
-        pt(hx - 8, hy - 35),
-        pt(hx - 28, hy - 46),
-        pt(hx - 22, hy - 36),
-        pt(hx - 4, hy - 30),
-      ], isPlayer ? GOLD_LT : '#ff595e', INK, 2.6);
-    } else if (unitId === 'grenadier') {
-      // Tall Grenadier miter cap badge!
-      poly(ctx, [
-        pt(hx - 11, hy - 31),
-        pt(hx - 5, hy - 54),
-        pt(hx + 11, hy - 50),
-        pt(hx + 15, hy - 31),
-      ], pal.cloth, INK, 3.2);
-      poly(ctx, [pt(hx - 4, hy - 35), pt(hx + 2, hy - 46), pt(hx + 9, hy - 35)], GOLD, INK, 2.0);
+        pt(hx - 8, hy - 34),
+        pt(hx - 24, hy - 44),
+        pt(hx - 19, hy - 35),
+        pt(hx - 4, hy - 29),
+      ], isPlayer ? GOLD_LT : '#ff595e', INK, 2.4);
     } else if (!isPlayer && unitId === 'clubman') {
-      // Crimson tribal headband for Stone Age enemy clubman
-      poly(ctx, [pt(hx - 16, hy - 25), pt(hx + 15, hy - 27), pt(hx + 14, hy - 20), pt(hx - 16, hy - 18)], pal.cloth, INK, 2.6);
+      // Crimson tribal headband on Enemy Stone Age clubman
+      poly(ctx, [pt(hx - 15, hy - 24), pt(hx + 14, hy - 26), pt(hx + 13, hy - 20), pt(hx - 15, hy - 18)], pal.cloth, INK, 2.2);
     }
   }
 
@@ -503,9 +472,9 @@ window.EVO_CHIBI = (() => {
   function drawUnit(ctx, u, state, theme) {
     const dir = u.side === 'player' ? 1 : -1;
     // Perspective scale across our wide battlefield road (slightly smaller at back, bolder in front!)
-    const roadT = clamp((u.y - 434) / (594 - 434), 0, 1);
-    const persp = 0.88 + roadT * 0.22;
-    const baseScale = 0.86 * u.def.scale * persp * (u.isBoss ? 1.18 : 1.0);
+    const roadT = clamp((u.y - 414) / (552 - 414), 0, 1);
+    const persp = 0.88 + roadT * 0.20;
+    const baseScale = 0.78 * u.def.scale * persp * (u.isBoss ? 1.18 : 1.0);
 
     const wind = u.windup > 0 && u.windupMax > 0 ? clamp(1 - u.windup / u.windupMax, 0, 1) : 0;
     const strike = u.attackAnim > 0 && u.attackAnimMax > 0 ? clamp(u.attackAnim / u.attackAnimMax, 0, 1) : 0;
