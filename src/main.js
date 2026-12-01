@@ -8,34 +8,9 @@
   const AUDIO = window.EVO_AUDIO;
 
   const STORAGE_KEY = 'evolution-war.storybook.stars.v1';
-  const STYLE_KEY = 'evolution-war.artstyle.v1';
   const canvas = document.getElementById('game-canvas');
   const ctx = canvas.getContext('2d');
   const $ = id => document.getElementById(id);
-
-  const styleButtons = [...document.querySelectorAll('.style-btn')];
-
-  function applyArtStyle(styleId) {
-    const chosen = RENDER.setStyle(styleId);
-    document.body.dataset.style = chosen;
-    try { localStorage.setItem(STYLE_KEY, chosen); } catch {}
-    styleButtons.forEach(btn => btn.classList.toggle('active', btn.dataset.style === chosen));
-    lastEraDrawn = -1; // Redraw HUD unit portraits in the new art style immediately!
-    updateHud();
-  }
-
-  styleButtons.forEach(btn => {
-    btn.addEventListener('click', () => {
-      AUDIO.unlock();
-      applyArtStyle(btn.dataset.style);
-      AUDIO.play('click');
-    });
-  });
-
-  try {
-    const savedStyle = localStorage.getItem(STYLE_KEY);
-    if (savedStyle && RENDER.STYLES[savedStyle]) RENDER.setStyle(savedStyle);
-  } catch {}
 
   let savedStars = [0, 0, 0];
   try {
@@ -364,10 +339,6 @@
       else togglePause();
       return;
     }
-    if (k === 'v') {
-      applyArtStyle(RENDER.cycleStyle());
-      return;
-    }
     if (state.phase !== 'playing') return;
     if (k === '1') ENGINE.deployUnit(state, 0);
     else if (k === '2') ENGINE.deployUnit(state, 1);
@@ -384,13 +355,12 @@
     const dt = Math.min(0.05, (now - lastFrame) / 1000);
     lastFrame = now;
 
-    // Keep title showcase soldiers gently breathing/animating in the background!
+    // Keep title showcase 3D warriors gently marching/breathing in the diorama!
     if (state.phase === 'title') {
       state.time += dt;
       for (const u of state.units) {
         u.idlePhase += dt * 3.2;
-        u.walkPhase += dt * 5.2;
-        u.isMoving = true;
+        u.isMoving = false;
       }
     }
 
@@ -409,6 +379,9 @@
   }
 
   setupTitleShowcase();
-  applyArtStyle(RENDER.getStyle().id);
+  RENDER.onReady(() => {
+    lastEraDrawn = -1;
+    updateHud();
+  });
   requestAnimationFrame(frame);
 })();
