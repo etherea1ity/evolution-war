@@ -35,32 +35,24 @@ window.EVO_CHIBI = (() => {
     e2: { skin: '#c49678', light: '#e0b79b', cloth: '#b9343b', clothDk: '#7a1f26', leg: '#514858', boot: '#2f2736' },
   };
 
-  const skinImg = new Image();
   const penSkinImg = new Image();
-  let skinReady = false;
   let penSkinReady = false;
-  let activeSkinImg = skinImg;
+  let activeSkinImg = penSkinImg;
   const readyCbs = [];
-
-  skinImg.onload = () => {
-    skinReady = true;
-    readyCbs.forEach(fn => fn());
-  };
-  skinImg.onerror = () => {
-    skinReady = false;
-    readyCbs.forEach(fn => fn());
-  };
-  skinImg.src = 'assets/handink/rig_skins.png';
 
   penSkinImg.onload = () => {
     penSkinReady = true;
+    readyCbs.forEach(fn => fn());
+  };
+  penSkinImg.onerror = () => {
+    penSkinReady = false;
     readyCbs.forEach(fn => fn());
   };
   penSkinImg.src = 'assets/styles/pen/rig_skins.png';
 
   function onReady(fn) {
     readyCbs.push(fn);
-    if (skinReady) fn();
+    if (penSkinReady) fn();
   }
 
   // Reusable small offscreen canvas for crisp solid-white hit flash silhouette!
@@ -118,7 +110,8 @@ window.EVO_CHIBI = (() => {
   }
 
   function drawPart(ctx, box, cx, bottomY, height, stretchX = 1) {
-    const img = activeSkinImg === penSkinImg && penSkinReady ? penSkinImg : skinImg;
+    if (!penSkinReady) return false;
+    const img = penSkinImg;
     if (!img.complete || !img.naturalWidth) return;
     const [l, t, r, b] = box;
     const w = ((r - l) * height) / (b - t) * stretchX;
@@ -480,7 +473,7 @@ window.EVO_CHIBI = (() => {
   }
 
   function drawUnit(ctx, u, state, theme) {
-    activeSkinImg = theme === 'pen' ? penSkinImg : skinImg;
+    activeSkinImg = penSkinImg;
     const dir = u.side === 'player' ? 1 : -1;
     // Perspective scale across our wide battlefield road (slightly smaller at back, bolder in front!)
     const roadT = clamp((u.y - 348) / (486 - 348), 0, 1);
@@ -549,7 +542,7 @@ window.EVO_CHIBI = (() => {
   }
 
   function drawPortrait(canvas, unitId, side = 'player', theme = 'default') {
-    activeSkinImg = theme === 'pen' ? penSkinImg : skinImg;
+    activeSkinImg = penSkinImg;
     if (!canvas) return false;
     const def = window.EVO_DATA.getUnitDef(unitId);
     if (!def) return false;

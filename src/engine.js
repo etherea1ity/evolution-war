@@ -5,11 +5,24 @@ window.EVO_ENGINE = (() => {
   const { FIELD, ERAS, INCOME_LEVELS, CHAPTERS, getUnitDef } = window.EVO_DATA;
   const AUDIO = window.EVO_AUDIO;
 
-  function createState(chapterIndex = 0) {
+  function createState(chapterIndex = 0, opts = null) {
     const ch = CHAPTERS[chapterIndex] || CHAPTERS[0];
+    const cfg = opts || {};
+    const startEra = Math.max(0, Math.min(ERAS.length - 1, Number(cfg.startEra) || 0));
+    const maxEra = cfg.maxEra !== undefined
+      ? Math.max(startEra, Math.min(ERAS.length - 1, Number(cfg.maxEra)))
+      : ERAS.length - 1;
+    const hardMode = Boolean(cfg.hardMode);
+    const halfScale = maxEra < ERAS.length - 1 ? 0.80 : 1.0;
+    const enemyHp = Math.round(ch.enemyHp * halfScale * (hardMode ? 1.18 : 1.0));
+    const startEnergy = startEra >= 1 ? Math.max(ch.startEnergy, 75) : ch.startEnergy;
+    const enemyStartEra = Math.min(maxEra, Math.max(ch.enemyStartEra, startEra));
     return {
       chapterIndex: ch.id,
       chapter: ch,
+      startEra,
+      maxEra,
+      hardMode,
       time: 0,
       phase: 'title', // 'title' | 'playing' | 'paused' | 'victory' | 'defeat'
       hitstop: 0,
@@ -30,10 +43,10 @@ window.EVO_ENGINE = (() => {
         bossesSlain: 0,
       },
       player: {
-        era: 0,
+        era: startEra,
         hp: ch.playerHp,
         maxHp: ch.playerHp,
-        energy: ch.startEnergy,
+        energy: startEnergy,
         incomeLevel: 0,
         xp: 0,
         turretEra: -1, // -1 = none, 0 = catapult, 1 = ballista, 2 = cannon
@@ -46,10 +59,10 @@ window.EVO_ENGINE = (() => {
         castleHitFlash: 0,
       },
       enemy: {
-        era: ch.enemyStartEra,
-        hp: ch.enemyHp,
-        maxHp: ch.enemyHp,
-        turretEra: ch.enemyStartTurret,
+        era: enemyStartEra,
+        hp: enemyHp,
+        maxHp: enemyHp,
+        turretEra: ch.enemyStartTurret >= 0 ? Math.min(maxEra, ch.enemyStartTurret) : -1,
         turretLevel: ch.enemyStartTurret >= 0 ? 1 : 0,
         turretCooldown: 1.5,
         turretRecoil: 0,
@@ -161,21 +174,31 @@ window.EVO_ENGINE = (() => {
   }
 
   function spawnUnit(state, side, unitId, isBoss = false) {
-    const baseDef = getUnitDef(unitId);
+    let baseDef = getUnitDef(unitId);
     if (!baseDef) return null;
+    // Never spawn enemies from eras higher than the stage's maxEra cap (e.g. Stage 1 Stone -> Bronze)!
+    if (side === 'enemy' && baseDef.eraIndex > state.maxEra) {
+      const capEra = ERAS[state.maxEra];
+      const match = capEra.units.find(u => u.role === baseDef.role) || capEra.units[0];
+      baseDef = getUnitDef(match.id) || baseDef;
+    }
+    const hardScale = (side === 'enemy' && state.hardMode) ? 1.08 : 1.0;
+    const scaledBase = hardScale !== 1.0
+      ? { ...baseDef, hp: Math.round(baseDef.hp * hardScale), dmg: Math.round(baseDef.dmg * 1.06) }
+      : baseDef;
     const def = isBoss
       ? {
-          ...baseDef,
-          name: `Boss ${baseDef.name}`,
-          hp: Math.round(baseDef.hp * 2.8),
-          dmg: Math.round(baseDef.dmg * 1.45),
-          scale: baseDef.scale * 1.32,
-          knockback: Math.round(baseDef.knockback * 1.45),
-          splash: Math.max(baseDef.splash || 0, 75),
+          ...scaledBase,
+          name: `Boss ${scaledBase.name}`,
+          hp: Math.round(scaledBase.hp * 2.8),
+          dmg: Math.round(scaledBase.dmg * 1.45),
+          scale: scaledBase.scale * 1.32,
+          knockback: Math.round(scaledBase.knockback * 1.45),
+          splash: Math.max(scaledBase.splash || 0, 75),
           xp: 90,
           bounty: 105,
         }
-      : baseDef;
+      : scaledBase;
 
     const isPlayer = side === 'player';
     // Step cleanly out of the ground gate arch (not elevated above doorway!)
@@ -308,7 +331,7 @@ window.EVO_ENGINE = (() => {
   function canEvolve(state) {
     const p = state.player;
     const era = ERAS[p.era];
-    return era.evoXpNeeded !== null && p.xp >= era.evoXpNeeded;
+    return p.era < state.maxEra && era.evoXpNeeded !== null && p.xp >= era.evoXpNeeded;
   }
 
   function evolvePlayer(state) {
@@ -430,7 +453,7 @@ window.EVO_ENGINE = (() => {
           AUDIO.play('upgrade');
         }
 
-        if (ERAS[p.era].evoXpNeeded !== null) {
+        if (p.era < state.maxEra && ERAS[p.era].evoXpNeeded !== null) {
           p.xp = Math.min(ERAS[p.era].evoXpNeeded, p.xp + gainedXp);
           addPopup(state, target.x, target.y - 44, `+${gainedXp} XP`, '#ffe066', target.isBoss ? 24 : 15);
         } else {
@@ -651,14 +674,17 @@ window.EVO_ENGINE = (() => {
     while (state.eventCursor < ch.enemyEvents.length && ch.enemyEvents[state.eventCursor].at <= state.time) {
       const ev = ch.enemyEvents[state.eventCursor++];
       if (ev.kind === 'evolve') {
-        e.era = ev.era;
-        e.castlePop = 1.0;
-        addVfx(state, 'evoBurst', FIELD.rightCastleX, FIELD.roadTop - 15, { life: 0.9, color: '#ff595e' });
-        addShake(state, 11);
-        if (ev.banner) showBanner(state, ev.banner, '#ff6b6b', 2.8);
-        AUDIO.play('evolve');
+        const targetEra = Math.min(state.maxEra, ev.era);
+        if (targetEra > e.era) {
+          e.era = targetEra;
+          e.castlePop = 1.0;
+          addVfx(state, 'evoBurst', FIELD.rightCastleX, FIELD.roadTop - 15, { life: 0.9, color: '#ff595e' });
+          addShake(state, 11);
+          if (ev.banner) showBanner(state, ev.banner, '#ff6b6b', 2.8);
+          AUDIO.play('evolve');
+        }
       } else if (ev.kind === 'turret') {
-        e.turretEra = ev.era;
+        e.turretEra = Math.min(state.maxEra, ev.era);
         e.turretLevel = 1;
         e.turretRecoil = 0.85;
       }
@@ -692,7 +718,7 @@ window.EVO_ENGINE = (() => {
       if (activeEnemies < 22) {
         const next = state.enemyQueue.shift();
         spawnUnit(state, 'enemy', next.id, next.boss);
-        state.enemyQueueTimer = next.boss ? 1.5 : 1.05;
+        state.enemyQueueTimer = (next.boss ? 1.5 : 1.05) * (state.hardMode ? 0.85 : 1.0);
       }
     }
   }
@@ -718,7 +744,7 @@ window.EVO_ENGINE = (() => {
     const p = state.player;
     const income = INCOME_LEVELS[p.incomeLevel].rate * state.chapter.incomeMult;
     p.energy = Math.min(999, p.energy + income * dt);
-    if (ERAS[p.era].evoXpNeeded !== null) {
+    if (p.era < state.maxEra && ERAS[p.era].evoXpNeeded !== null) {
       p.xp = Math.min(ERAS[p.era].evoXpNeeded, p.xp + 0.95 * state.chapter.xpMult * dt);
     }
     p.spawnCooldown = Math.max(0, p.spawnCooldown - dt);

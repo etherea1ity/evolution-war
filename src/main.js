@@ -9,40 +9,13 @@
   const WORLD_UI = window.EVO_WORLD_UI;
 
   const STORAGE_KEY = 'evolution-war.storybook.stars.v1';
-  const STYLE_KEY = 'evolution-war.candidate.style.v1';
   const canvas = document.getElementById('game-canvas');
   const ctx = canvas.getContext('2d');
   const $ = id => document.getElementById(id);
 
-  const styleBtns = [...document.querySelectorAll('.style-btn')];
   const urlParams = new URLSearchParams(window.location.search);
-  let activeStyle = 'pen'; // Locked favorite style: 03-钢笔线描!
-  try {
-    const saved = localStorage.getItem(STYLE_KEY);
-    if (saved === 'stickman' || saved === 'anime' || saved === 'pen') activeStyle = saved;
-  } catch {}
-  const paramStyle = urlParams.get('style');
-  if (paramStyle === 'stickman' || paramStyle === 'anime' || paramStyle === 'pen') {
-    activeStyle = paramStyle;
-  }
-
+  document.body.dataset.style = 'pen'; // 100% Pure 03-钢笔线描 Art Direction!
   let lastEraDrawn = -1;
-
-  function applyStyle(style, persist = true) {
-    activeStyle = (style === 'stickman' || style === 'pen') ? style : 'anime';
-    document.body.dataset.style = activeStyle;
-    if (RENDER.setStyle) RENDER.setStyle(activeStyle);
-    styleBtns.forEach(b => b.classList.toggle('active', b.dataset.style === activeStyle));
-    lastEraDrawn = -1; // Force immediate unit card portrait redraw for the new art style!
-    if (persist) {
-      try { localStorage.setItem(STYLE_KEY, activeStyle); } catch {}
-    }
-  }
-  styleBtns.forEach(b => b.addEventListener('click', () => {
-    applyStyle(b.dataset.style);
-    updateHud();
-  }));
-  applyStyle(activeStyle, false);
 
   let savedStars = [0, 0, 0];
   try {
@@ -71,9 +44,8 @@
   function launchFromWorld(mission) {
     activeMission = mission || null;
     if (WORLD_UI) WORLD_UI.hide();
-    const chIdx = (mission && mission.data && typeof mission.data.chapterIndex === 'number')
-      ? mission.data.chapterIndex
-      : 0;
+    const stage = mission && mission.stage ? mission.stage : null;
+    const chIdx = stage && typeof stage.chapterIndex === 'number' ? stage.chapterIndex : 0;
     startNewBattle(chIdx, mission);
   }
 
@@ -125,22 +97,19 @@
     activeMission = mission || activeMission;
     AUDIO.unlock();
     if (WORLD_UI) WORLD_UI.hide();
-    state = ENGINE.createState(selectedChapter);
-    // Apply subtle national relic flavor when launching from the World Atlas!
-    if (activeMission && activeMission.nation) {
-      if (activeMission.nation.id === 'japan') {
-        state.player.energy += 20;
-      } else if (activeMission.nation.id === 'italy') {
-        state.player.maxHp = Math.round(state.player.maxHp * 1.12);
-        state.player.hp = state.player.maxHp;
-      }
-    }
+    const stage = activeMission && activeMission.stage ? activeMission.stage : null;
+    const opts = stage ? {
+      startEra: stage.startEra,
+      maxEra: stage.maxEra,
+      hardMode: stage.hardMode,
+    } : null;
+    state = ENGINE.createState(selectedChapter, opts);
     state.phase = 'playing';
     lastEraDrawn = -1;
     syncOverlay();
     updateHud();
     AUDIO.play('spawn');
-    AUDIO.startBgm(0);
+    AUDIO.startBgm(state.player.era);
   }
 
   function togglePause() {
@@ -198,7 +167,9 @@
       desc.textContent = ch.cnDesc || ch.desc;
       startBtn.textContent = '开始战斗';
     } else if (state.phase === 'paused') {
-      const mLabel = activeMission ? `${activeMission.data.date} · ${activeMission.data.title}` : ch.cnTitle;
+      const mLabel = activeMission && activeMission.stage
+        ? `${activeMission.place.name} · ${activeMission.stage.label}`
+        : ch.cnTitle;
       tag.textContent = `已暂停 · ${mLabel}`;
       title.textContent = '暂歇片刻';
       subtitle.textContent = `已战斗 ${formatTime(state.time)}`;
@@ -215,11 +186,13 @@
         WORLD_UI.recordVictory(activeMission, stars);
       }
       const era = ERAS[state.player.era];
-      const mLabel = activeMission ? `${activeMission.data.date} · ${activeMission.data.title}` : ch.cnTitle;
+      const mLabel = activeMission && activeMission.stage
+        ? `${activeMission.place.name} · ${activeMission.stage.label}`
+        : ch.cnTitle;
       tag.textContent = `胜利 · ${mLabel} 通关！`;
       title.textContent = '攻破敌方要塞！';
       subtitle.textContent = `通关时代：${era.cn}`;
-      desc.textContent = '你的进化军团彻底击溃了绯红防线，战果已铭刻进世界战史图册！';
+      desc.textContent = '胜利已刻录在世界地图上，返回地图即可推进下一关！';
       starsBox.hidden = false;
       starsBox.textContent = '★'.repeat(stars) + '☆'.repeat(3 - stars);
       stats.hidden = false;
@@ -343,9 +316,9 @@
     const evoFill = $('evolve-fill');
     const evoCta = $('evolve-label');
     const evoXp = $('evolve-xp');
-    const nextEra = ERAS[p.era + 1];
+    const nextEra = (p.era < state.maxEra) ? ERAS[p.era + 1] : null;
     if (!nextEra) {
-      evoXp.textContent = '满级';
+      evoXp.textContent = p.era < ERAS.length - 1 ? '本关上限' : '满级';
       evoCta.hidden = true;
       evoFill.style.width = '100%';
       evoBtn.disabled = true;
@@ -500,9 +473,14 @@
     });
   }
 
-  if (urlParams.get('demo') === '1') {
+  if (urlParams.get('demo') === '1' || urlParams.get('demo') === 'stage2') {
     setupTitleShowcase();
-    startNewBattle(Number(urlParams.get('ch')) || 0);
+    if (urlParams.get('demo') === 'stage2' && window.EVO_WORLD) {
+      const jp = window.EVO_WORLD.PLACES[0];
+      launchFromWorld({ place: jp, stage: jp.stages[1] });
+    } else {
+      startNewBattle(Number(urlParams.get('ch')) || 0);
+    }
     const forcedEra = urlParams.get('era');
     if (forcedEra !== null) {
       const er = Math.max(0, Math.min(2, Number(forcedEra) || 0));

@@ -1,17 +1,33 @@
-// Interactive Antique Parchment World Atlas Homepage (03-钢笔线描 Hand-Inked Aesthetic)
+// Clean Full-Screen Draggable & Zoomable Antique Parchment World Map (Battle Cats / Kingdom Rush feel)
 window.EVO_WORLD_UI = (() => {
   'use strict';
 
   const WORLD = window.EVO_WORLD;
-  const PROGRESS_KEY = 'evolution-war.world.progress.v1';
+  const PROGRESS_KEY = 'evolution-war.world.japan.v2';
 
-  let progress = {}; // { [actOrWarId]: stars (1..3) }
-  let activeBand = 'all';
-  let activeSelection = null; // { kind: 'nation', id } | { kind: 'war', id } | null
-  let activeTab = 'nation';   // 'nation' | 'neighbor'
-  let selectedMission = null; // act or war object currently targeted for launch
+  let progress = {}; // { [stageId]: stars (1..3) }
+  let openPlaceId = null;
   let callbacks = { onLaunch: null, onToggleMute: null };
 
+  // Camera state (world coords: 2560 x 1440)
+  const cam = {
+    x: 0,
+    y: 0,
+    zoom: 0.92,
+    vx: 0,
+    vy: 0,
+    dragging: false,
+    wasDragging: false,
+    pointerId: null,
+    lastX: 0,
+    lastY: 0,
+    downX: 0,
+    downY: 0,
+    animId: null,
+    target: null, // smooth focus animation { x, y, zoom }
+  };
+
+  let toastTimer = null;
   const $ = id => document.getElementById(id);
 
   function loadProgress() {
@@ -21,6 +37,11 @@ window.EVO_WORLD_UI = (() => {
     } catch {
       progress = {};
     }
+    // Optional URL preview helper (does NOT overwrite localStorage!)
+    const demoProg = new URLSearchParams(window.location.search).get('demo_progress');
+    if (demoProg === '1') progress = { jp_1: 3 };
+    else if (demoProg === '2') progress = { jp_1: 3, jp_2: 3 };
+    else if (demoProg === '3') progress = { jp_1: 3, jp_2: 3, jp_grand: 3 };
   }
 
   function saveProgress() {
@@ -29,476 +50,486 @@ window.EVO_WORLD_UI = (() => {
     } catch {}
   }
 
-  function getStars(id) {
-    return Math.max(0, Math.min(3, Number(progress[id]) || 0));
+  function isCleared(stageId) {
+    return (Number(progress[stageId]) || 0) > 0;
   }
 
-  function isActUnlocked(act) {
-    if (!act.playable) return false;
-    if (!act.isGrandFlow || !Array.isArray(act.requiresActs)) return true;
-    return act.requiresActs.every(reqId => getStars(reqId) > 0);
-  }
+  function getPlaceStatus(place, index) {
+    const prevPlace = index > 0 ? WORLD.PLACES[index - 1] : null;
+    const prevCleared = !prevPlace || isPlaceCleared(prevPlace);
 
-  function getNationStats(nation) {
-    const playable = nation.acts.filter(a => a.playable);
-    const earned = playable.reduce((sum, a) => sum + getStars(a.id), 0);
-    const max = playable.length * 3;
-    const grandAct = nation.acts.find(a => a.isGrandFlow);
-    const grandUnlocked = grandAct ? isActUnlocked(grandAct) : false;
-    return { earned, max, grandUnlocked };
-  }
-
-  function getTotalStars() {
-    let earned = 0;
-    let max = 0;
-    for (const n of WORLD.NATIONS) {
-      const st = getNationStats(n);
-      earned += st.earned;
-      max += st.max;
+    if (!place.implemented) {
+      return {
+        unlocked: prevCleared,
+        comingSoon: true,
+        clearedCount: 0,
+        totalStages: 2,
+        cleared: false,
+        grandUnlocked: false,
+        grandCleared: false,
+      };
     }
-    for (const w of WORLD.NEIGHBOR_WARS) {
-      if (w.playable) {
-        earned += getStars(w.id);
-        max += 3;
+
+    const clearedCount = place.stages.filter(s => isCleared(s.id)).length;
+    const totalStages = place.stages.length;
+    const cleared = clearedCount >= totalStages;
+    const grandUnlocked = cleared;
+    const grandCleared = place.grandStage ? isCleared(place.grandStage.id) : false;
+
+    return {
+      unlocked: prevCleared,
+      comingSoon: false,
+      clearedCount,
+      totalStages,
+      cleared,
+      grandUnlocked,
+      grandCleared,
+    };
+  }
+
+  function isPlaceCleared(place) {
+    if (!place.implemented || !place.stages) return false;
+    return place.stages.every(s => isCleared(s.id));
+  }
+
+  function isStageUnlocked(stage) {
+    if (!stage.requires || !stage.requires.length) return true;
+    return stage.requires.every(id => isCleared(id));
+  }
+
+  function getFrontierPlace() {
+    // Return the furthest unlocked implemented place (Japan right now!)
+    for (let i = WORLD.PLACES.length - 1; i >= 0; i--) {
+      const p = WORLD.PLACES[i];
+      const st = getPlaceStatus(p, i);
+      if (st.unlocked && !st.comingSoon) return p;
+    }
+    return WORLD.PLACES[0];
+  }
+
+  // ---- Camera Math & Smooth Drag/Zoom ----
+  function getViewportSize() {
+    const vp = $('atlas-viewport');
+    return {
+      w: vp ? vp.clientWidth || window.innerWidth : window.innerWidth,
+      h: vp ? vp.clientHeight || window.innerHeight : window.innerHeight,
+    };
+  }
+
+  function getMinZoom() {
+    const { w, h } = getViewportSize();
+    return Math.max(w / WORLD.MAP_SIZE.width, h / WORLD.MAP_SIZE.height);
+  }
+
+  function getMaxZoom() {
+    return Math.max(1.65, getMinZoom() * 2.5);
+  }
+
+  function clampCamera() {
+    const { w, h } = getViewportSize();
+    const minZ = getMinZoom();
+    cam.zoom = Math.max(minZ, Math.min(getMaxZoom(), cam.zoom));
+    const scaledW = WORLD.MAP_SIZE.width * cam.zoom;
+    const scaledH = WORLD.MAP_SIZE.height * cam.zoom;
+    const minX = Math.min(0, w - scaledW);
+    const minY = Math.min(0, h - scaledH);
+    cam.x = Math.max(minX, Math.min(0, cam.x));
+    cam.y = Math.max(minY, Math.min(0, cam.y));
+  }
+
+  function applyCameraTransform() {
+    const el = $('atlas-world');
+    if (!el) return;
+    clampCamera();
+    el.style.transform = `translate3d(${cam.x.toFixed(1)}px, ${cam.y.toFixed(1)}px, 0) scale(${cam.zoom.toFixed(4)})`;
+    // Keep pins & labels readable at any zoom level via counter-scale CSS variable!
+    const pinScale = Math.max(0.76, Math.min(1.18, 1 / Math.pow(cam.zoom, 0.55)));
+    el.style.setProperty('--pin-scale', pinScale.toFixed(3));
+  }
+
+  function focusPlace(place, desiredZoom = null, animate = true) {
+    if (!place) return;
+    const { w, h } = getViewportSize();
+    const minZ = getMinZoom();
+    const z = desiredZoom !== null
+      ? Math.max(minZ, Math.min(getMaxZoom(), desiredZoom))
+      : Math.max(minZ * 1.48, 0.88);
+    const worldPxX = (place.x / 100) * WORLD.MAP_SIZE.width;
+    const worldPxY = (place.y / 100) * WORLD.MAP_SIZE.height;
+    // Slightly offset left when Japan is on the far-right so it feels naturally balanced on screen!
+    const targetX = w * 0.52 - worldPxX * z;
+    const targetY = h * 0.48 - worldPxY * z;
+
+    if (!animate) {
+      cam.target = null;
+      cam.vx = 0;
+      cam.vy = 0;
+      cam.zoom = z;
+      cam.x = targetX;
+      cam.y = targetY;
+      applyCameraTransform();
+      return;
+    }
+    cam.vx = 0;
+    cam.vy = 0;
+    cam.target = { x: targetX, y: targetY, zoom: z };
+    startCamLoop();
+  }
+
+  function startCamLoop() {
+    if (cam.animId) return;
+    const tick = () => {
+      cam.animId = null;
+      if (cam.target) {
+        const dx = cam.target.x - cam.x;
+        const dy = cam.target.y - cam.y;
+        const dz = cam.target.zoom - cam.zoom;
+        cam.x += dx * 0.16;
+        cam.y += dy * 0.16;
+        cam.zoom += dz * 0.16;
+        applyCameraTransform();
+        if (Math.abs(dx) > 0.6 || Math.abs(dy) > 0.6 || Math.abs(dz) > 0.002) {
+          cam.animId = requestAnimationFrame(tick);
+        } else {
+          cam.x = cam.target.x;
+          cam.y = cam.target.y;
+          cam.zoom = cam.target.zoom;
+          cam.target = null;
+          applyCameraTransform();
+        }
+        return;
       }
-    }
-    return { earned, max };
+
+      if (!cam.dragging && (Math.abs(cam.vx) > 0.35 || Math.abs(cam.vy) > 0.35)) {
+        cam.x += cam.vx;
+        cam.y += cam.vy;
+        cam.vx *= 0.90;
+        cam.vy *= 0.90;
+        applyCameraTransform();
+        cam.animId = requestAnimationFrame(tick);
+      } else {
+        cam.vx = 0;
+        cam.vy = 0;
+      }
+    };
+    cam.animId = requestAnimationFrame(tick);
   }
 
-  function nationMatchesBand(nation, band) {
-    if (band === 'all') return true;
-    return nation.acts.some(a => a.band === band);
+  function showToast(msg) {
+    const el = $('atlas-toast');
+    if (!el) return;
+    el.textContent = msg;
+    el.hidden = false;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      el.classList.remove('show');
+      el.hidden = true;
+    }, 1900);
   }
 
-  function warMatchesBand(war, band) {
-    if (band === 'all') return true;
-    return war.band === band;
-  }
-
-  function findNation(id) {
-    return WORLD.NATIONS.find(n => n.id === id) || WORLD.NATIONS[0];
-  }
-
-  function findWar(id) {
-    return WORLD.NEIGHBOR_WARS.find(w => w.id === id) || null;
-  }
-
-  function defaultMissionForNation(nation) {
-    // Prefer first playable act matching activeBand, otherwise first incomplete playable act, otherwise first playable act
-    const playable = nation.acts.filter(a => isActUnlocked(a));
-    if (activeBand !== 'all') {
-      const inBand = playable.find(a => a.band === activeBand);
-      if (inBand) return { kind: 'act', nation, data: inBand };
-    }
-    const nextUnfinished = playable.find(a => !a.isGrandFlow && getStars(a.id) === 0);
-    if (nextUnfinished) return { kind: 'act', nation, data: nextUnfinished };
-    return playable[0] ? { kind: 'act', nation, data: playable[0] } : null;
-  }
-
-  function selectNation(nationId, tab = 'nation') {
-    const nation = findNation(nationId);
-    activeSelection = { kind: 'nation', id: nation.id };
-    activeTab = tab;
-    if (tab === 'neighbor') {
-      const relWar = WORLD.NEIGHBOR_WARS.find(w => w.playerNation === nation.id) || WORLD.NEIGHBOR_WARS[0];
-      selectedMission = relWar ? { kind: 'war', nation, data: relWar } : defaultMissionForNation(nation);
-    } else {
-      selectedMission = defaultMissionForNation(nation);
-    }
-    renderAll();
-  }
-
-  function selectWar(warId) {
-    const war = findWar(warId);
-    if (!war) return;
-    const nation = findNation(war.playerNation);
-    activeSelection = { kind: 'war', id: war.id };
-    activeTab = 'neighbor';
-    selectedMission = { kind: 'war', nation, data: war };
-    renderAll();
-  }
-
-  function closeDrawer() {
-    activeSelection = null;
-    selectedMission = null;
-    renderAll();
-  }
-
-  function renderTimelineBar() {
-    const host = $('atlas-timeline');
-    if (!host) return;
-    host.replaceChildren();
-    WORLD.TIMELINE_BANDS.forEach(b => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = `era-filter-btn${activeBand === b.id ? ' active' : ''}`;
-      btn.innerHTML = `<span>${b.label}</span><small>${b.span}</small>`;
-      btn.addEventListener('click', () => {
-        activeBand = b.id;
-        renderAll();
-      });
-      host.appendChild(btn);
-    });
-  }
-
-  function renderSvgRoutes() {
+  // ---- Rendering Map Routes, Places & Clean Popover ----
+  function renderRoutes() {
     const svg = $('atlas-routes-svg');
     if (!svg) return;
     const parts = [];
-
-    // Subtle hand-inked Eurasian expedition arc linking Japan -> China -> Italy -> Britain (1280x720 viewBox!)
-    parts.push(`
-      <path class="route-expedition"
-        d="M 1103 356 Q 760 296 410 341 Q 332 272 264 193"
-        fill="none" />
-    `);
-
-    // Curved Neighbor War clash routes!
-    WORLD.NEIGHBOR_WARS.forEach(war => {
-      const x1 = war.from[0] * 12.8;
-      const y1 = war.from[1] * 7.2;
-      const x2 = war.to[0] * 12.8;
-      const y2 = war.to[1] * 7.2;
-      const mx = (x1 + x2) / 2 + (war.id === 'war_punic' ? -26 : war.id === 'war_hundred' ? -18 : 0);
-      const my = (y1 + y2) / 2 + (war.id === 'war_east_sea' ? -28 : 0);
-      const isSelected = selectedMission && selectedMission.kind === 'war' && selectedMission.data.id === war.id;
-      const isMatch = warMatchesBand(war, activeBand);
-      const cls = `route-war${isSelected ? ' active' : ''}${!isMatch ? ' dimmed' : ''}`;
-      parts.push(`<path class="${cls}" d="M ${x1} ${y1} Q ${mx} ${my} ${x2} ${y2}" fill="none" />`);
-    });
-
+    for (let i = 0; i < WORLD.PLACES.length - 1; i++) {
+      const a = WORLD.PLACES[i];
+      const b = WORLD.PLACES[i + 1];
+      const x1 = (a.x / 100) * WORLD.MAP_SIZE.width;
+      const y1 = (a.y / 100) * WORLD.MAP_SIZE.height;
+      const x2 = (b.x / 100) * WORLD.MAP_SIZE.width;
+      const y2 = (b.y / 100) * WORLD.MAP_SIZE.height;
+      const mx = (x1 + x2) / 2;
+      const my = (y1 + y2) / 2 - Math.min(72, Math.hypot(x2 - x1, y2 - y1) * 0.14);
+      const lit = isPlaceCleared(a);
+      parts.push(`<path class="world-route${lit ? ' lit' : ''}" d="M ${x1.toFixed(1)} ${y1.toFixed(1)} Q ${mx.toFixed(1)} ${my.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}" fill="none" />`);
+    }
     svg.innerHTML = parts.join('');
   }
 
-  function renderMapPins() {
+  function renderPlaces() {
     const layer = $('atlas-pins-layer');
     if (!layer) return;
     layer.replaceChildren();
 
-    // 1. Subtle sepia cartographic labels for neighboring lands
-    WORLD.MAP_NEIGHBORS.forEach(nb => {
-      const el = document.createElement('div');
-      el.className = 'map-neighbor-label';
-      el.style.left = `${nb.x}%`;
-      el.style.top = `${nb.y}%`;
-      el.innerHTML = `<span>${nb.name}</span><small>${nb.en}</small>`;
-      layer.appendChild(el);
-    });
-
-    // 2. Playable Nation Wax-Seal Pins (01 Japan, 02 Britain, 03 Italy)
-    WORLD.NATIONS.forEach(nation => {
-      const st = getNationStats(nation);
-      const isActive = activeSelection && (
-        (activeSelection.kind === 'nation' && activeSelection.id === nation.id) ||
-        (activeSelection.kind === 'war' && selectedMission && selectedMission.nation.id === nation.id)
-      );
-      const isMatch = nationMatchesBand(nation, activeBand);
-
+    WORLD.PLACES.forEach((place, idx) => {
+      const st = getPlaceStatus(place, idx);
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = `nation-pin${isActive ? ' active' : ''}${!isMatch ? ' dimmed' : ''}`;
-      btn.style.left = `${nation.x}%`;
-      btn.style.top = `${nation.y}%`;
-      btn.dataset.nation = nation.id;
+
+      const classes = ['place-node'];
+      if (!st.unlocked) classes.push('locked');
+      else if (st.comingSoon) classes.push('reached-soon');
+      else if (st.grandCleared) classes.push('grand-cleared');
+      else if (st.cleared) classes.push('cleared');
+      else classes.push('active-frontier');
+      if (openPlaceId === place.id) classes.push('selected');
+
+      btn.className = classes.join(' ');
+      btn.style.left = `${place.x}%`;
+      btn.style.top = `${place.y}%`;
+      btn.dataset.place = place.id;
+
+      // Clean Emblem SVG (Lock / Active Crest / Conquered Flag / Golden Crown)
+      let emblemSvg = '';
+      if (!st.unlocked) {
+        emblemSvg = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>`;
+      } else if (st.comingSoon) {
+        emblemSvg = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg>`;
+      } else if (st.grandCleared) {
+        emblemSvg = `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 18h18l-1.5-10-4.5 4-3-6-3 6-4.5-4L3 18zm1 2h16v2H4v-2z"/></svg>`;
+      } else if (st.cleared) {
+        emblemSvg = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="6" y1="3" x2="6" y2="21"/><polygon points="6,4 20,7.5 6,13" fill="currentColor"/></svg>`;
+      } else {
+        emblemSvg = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19L19 5M14 5h5v5M5 5l14 14M10 5H5v5"/></svg>`;
+      }
+
+      // Ultra-clean progress indicator under place name: ONLY dots or clear/crown tag!
+      let statusHtml = '';
+      if (!st.unlocked) {
+        statusHtml = '';
+      } else if (st.comingSoon) {
+        statusHtml = `<span class="node-soon-tag">已解锁 · 筹备中</span>`;
+      } else if (st.grandCleared) {
+        statusHtml = `<span class="node-crown-tag">👑 全流程制霸</span>`;
+      } else if (st.cleared) {
+        statusHtml = `<span class="node-clear-tag">✓ 已通关 · 👑可挑战</span>`;
+      } else {
+        const dots = [];
+        for (let i = 0; i < st.totalStages; i++) {
+          dots.push(`<i class="prog-dot${i < st.clearedCount ? ' done' : ''}"></i>`);
+        }
+        statusHtml = `<span class="node-dots" aria-label="进度 ${st.clearedCount}/${st.totalStages}">${dots.join('')}<em>${st.clearedCount}/${st.totalStages}</em></span>`;
+      }
+
       btn.innerHTML = `
-        <span class="pin-pulse" aria-hidden="true"></span>
-        <span class="pin-seal">
-          <span class="pin-order">0${nation.order}</span>
-        </span>
-        <span class="pin-plaque">
-          <strong>${nation.name}</strong>
-          <small>${nation.en} · ★ ${st.earned}/${st.max}</small>
+        <span class="node-halo" aria-hidden="true"></span>
+        <span class="node-seal">${emblemSvg}</span>
+        <span class="node-label">
+          <strong>${place.name}</strong>
+          ${statusHtml}
         </span>
       `;
+
       btn.addEventListener('click', ev => {
         ev.stopPropagation();
-        selectNation(nation.id, 'nation');
+        if (cam.wasDragging) return;
+        if (!st.unlocked) {
+          const prev = WORLD.PLACES[idx - 1];
+          showToast(`通关「${prev ? prev.name : '前序地区'}」全部关卡后解锁 ${place.name}`);
+          return;
+        }
+        if (st.comingSoon) {
+          showToast(`已打通前往「${place.name}」的航线 · 后续版本开放`);
+          return;
+        }
+        openPlaceCard(place.id);
       });
-      layer.appendChild(btn);
-    });
 
-    // 3. Crossed-Swords Neighbor War Pins with crisp English BC / AD tags!
-    WORLD.NEIGHBOR_WARS.forEach(war => {
-      const stars = getStars(war.id);
-      const isActive = activeSelection && activeSelection.kind === 'war' && activeSelection.id === war.id;
-      const isMatch = warMatchesBand(war, activeBand);
-
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = `war-pin${isActive ? ' active' : ''}${!isMatch ? ' dimmed' : ''}${stars > 0 ? ' cleared' : ''}`;
-      btn.style.left = `${war.x}%`;
-      btn.style.top = `${war.y}%`;
-      btn.dataset.war = war.id;
-      btn.title = `${war.date} · ${war.playerLabel} vs ${war.enemyLabel}`;
-      btn.innerHTML = `
-        <span class="war-medallion" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M5 19L19 5M14 5h5v5M5 5l14 14M10 5H5v5"/>
-          </svg>
-        </span>
-        <span class="war-date-tag">${war.date}</span>
-      `;
-      btn.addEventListener('click', ev => {
-        ev.stopPropagation();
-        selectWar(war.id);
-      });
       layer.appendChild(btn);
     });
   }
 
-  function renderBottomDock() {
-    const dock = $('atlas-bottom-dock');
-    if (!dock) return;
-    dock.replaceChildren();
-
-    WORLD.NATIONS.forEach(nation => {
-      const st = getNationStats(nation);
-      const isSelected = activeSelection && (
-        (activeSelection.kind === 'nation' && activeSelection.id === nation.id) ||
-        (activeSelection.kind === 'war' && selectedMission && selectedMission.nation.id === nation.id)
-      );
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = `dock-nation-btn${isSelected ? ' active' : ''}`;
-      btn.innerHTML = `
-        <span class="dock-num">0${nation.order}</span>
-        <span class="dock-meta">
-          <strong>${nation.name} <em>${nation.en}</em></strong>
-          <small>★ ${st.earned}/${st.max}${st.grandUnlocked ? ' · 👑 全流程已解封' : ''}</small>
-        </span>
-      `;
-      btn.addEventListener('click', () => selectNation(nation.id, 'nation'));
-      dock.appendChild(btn);
-    });
-
-    // Quick button to jump straight to Neighbor Historical Wars
-    const warBtn = document.createElement('button');
-    warBtn.type = 'button';
-    const warActive = activeSelection && activeSelection.kind === 'war';
-    warBtn.className = `dock-nation-btn dock-war-btn${warActive ? ' active' : ''}`;
-    const clearedWars = WORLD.NEIGHBOR_WARS.filter(w => getStars(w.id) > 0).length;
-    warBtn.innerHTML = `
-      <span class="dock-num">⚔</span>
-      <span class="dock-meta">
-        <strong>邻国会战 <em>BC / AD</em></strong>
-        <small>已胜 ${clearedWars}/${WORLD.NEIGHBOR_WARS.length} 场史实战役</small>
-      </span>
-    `;
-    warBtn.addEventListener('click', () => {
-      const target = WORLD.NEIGHBOR_WARS.find(w => warMatchesBand(w, activeBand)) || WORLD.NEIGHBOR_WARS[0];
-      if (target) selectWar(target.id);
-    });
-    dock.appendChild(warBtn);
+  function openPlaceCard(placeId) {
+    openPlaceId = placeId;
+    renderPlaces();
+    renderPlaceCard();
   }
 
-  function renderDrawer() {
-    const drawer = $('atlas-drawer');
-    if (!drawer) return;
+  function closePlaceCard() {
+    if (!openPlaceId) return;
+    openPlaceId = null;
+    renderPlaces();
+    renderPlaceCard();
+  }
 
-    if (!activeSelection) {
-      drawer.hidden = true;
-      drawer.classList.remove('side-left', 'side-right');
+  function renderPlaceCard() {
+    const card = $('place-card');
+    if (!card) return;
+    if (!openPlaceId) {
+      card.hidden = true;
       return;
     }
 
-    const nation = activeSelection.kind === 'nation'
-      ? findNation(activeSelection.id)
-      : findNation(findWar(activeSelection.id).playerNation);
+    const idx = WORLD.PLACES.findIndex(p => p.id === openPlaceId);
+    const place = WORLD.PLACES[idx];
+    if (!place || !place.implemented) {
+      card.hidden = true;
+      return;
+    }
 
-    const side = activeSelection.kind === 'war'
-      ? (findWar(activeSelection.id).drawerSide || nation.drawerSide || 'right')
-      : (nation.drawerSide || 'right');
+    const st = getPlaceStatus(place, idx);
+    card.hidden = false;
 
-    drawer.hidden = false;
-    drawer.classList.toggle('side-left', side === 'left');
-    drawer.classList.toggle('side-right', side !== 'left');
+    $('card-place-name').textContent = place.name;
+    $('card-place-en').textContent = place.en;
 
-    $('drawer-nation-order').textContent = `CHAPTER 0${nation.order} · ${nation.en}`;
-    $('drawer-nation-name').textContent = `${nation.name}战史手札`;
-    $('drawer-nation-span').textContent = nation.span;
-    $('drawer-nation-summary').textContent = nation.summary;
-    $('drawer-relic-name').textContent = nation.relic.name;
-    $('drawer-relic-bonus').textContent = nation.relic.bonus;
+    const pill = $('card-status-pill');
+    if (st.grandCleared) {
+      pill.textContent = '👑 困难全流程制霸';
+      pill.className = 'card-status-pill crown';
+    } else if (st.cleared) {
+      pill.textContent = '✓ 已通关 · 解锁总关卡';
+      pill.className = 'card-status-pill cleared';
+    } else {
+      pill.textContent = `进度 ${st.clearedCount} / ${st.totalStages}`;
+      pill.className = 'card-status-pill';
+    }
 
-    // Tabs
-    const tabNation = $('drawer-tab-nation');
-    const tabNeighbor = $('drawer-tab-neighbor');
-    tabNation.classList.toggle('active', activeTab === 'nation');
-    tabNeighbor.classList.toggle('active', activeTab === 'neighbor');
-
-    const list = $('drawer-mission-list');
+    const list = $('card-stage-list');
     list.replaceChildren();
 
-    if (activeTab === 'nation') {
-      // Order: playable story acts first -> unlockable Grand Flow finale -> compact upcoming era roadmap chips!
-      const storyActs = nation.acts.filter(a => a.playable && !a.isGrandFlow);
-      const grandActs = nation.acts.filter(a => a.isGrandFlow);
-      const futureActs = nation.acts.filter(a => !a.playable);
-
-      const renderActCard = act => {
-        const unlocked = isActUnlocked(act);
-        const stars = getStars(act.id);
-        const isPicked = selectedMission && selectedMission.kind === 'act' && selectedMission.data.id === act.id;
-        const dimByFilter = activeBand !== 'all' && act.band !== activeBand && !act.isGrandFlow;
-
-        const card = document.createElement('button');
-        card.type = 'button';
-        card.className = [
-          'chronicle-card',
-          act.isGrandFlow ? 'grand-flow' : '',
-          !act.playable ? 'coming-soon' : '',
-          act.isGrandFlow && !unlocked ? 'sealed' : '',
-          isPicked ? 'selected' : '',
-          dimByFilter ? 'filtered-out' : '',
-        ].filter(Boolean).join(' ');
-
-        let statusHtml = '';
-        if (!act.playable) {
-          statusHtml = `<span class="card-badge soon">筹备中</span>`;
-        } else if (act.isGrandFlow && !unlocked) {
-          const doneCnt = (act.requiresActs || []).filter(r => getStars(r) > 0).length;
-          const totalReq = (act.requiresActs || []).length;
-          statusHtml = `<span class="card-badge sealed-tag">🔒 火漆封存 ${doneCnt}/${totalReq}</span>`;
-        } else {
-          const starText = '★'.repeat(stars) + '☆'.repeat(3 - stars);
-          statusHtml = `<span class="card-stars">${starText}</span>`;
-        }
-
-        card.innerHTML = `
-          <div class="card-top">
-            <span class="card-date">${act.date}</span>
-            <span class="card-era">${act.eraSpan}</span>
+    // 1. Two main stages (First Half -> Second Half)
+    place.stages.forEach(stage => {
+      const unlocked = isStageUnlocked(stage);
+      const done = isCleared(stage.id);
+      const row = document.createElement('div');
+      row.className = `stage-row${!unlocked ? ' locked' : ''}${done ? ' done' : ''}`;
+      row.innerHTML = `
+        <div class="stage-info">
+          <div class="stage-top">
+            <strong>${stage.label} · ${stage.subtitle}</strong>
+            <span class="stage-era-pill">${stage.eraTag}</span>
           </div>
-          <div class="card-title-row">
-            <strong><em>${act.actNo}</em> ${act.title}</strong>
-            ${statusHtml}
-          </div>
-          <p class="card-desc">${act.desc}</p>
-        `;
-
-        card.addEventListener('click', () => {
-          selectedMission = { kind: 'act', nation, data: act };
-          renderDrawer();
-          renderSvgRoutes();
+          <div class="stage-meta">${stage.date}</div>
+          <p class="stage-desc">${stage.desc}</p>
+        </div>
+        <button class="stage-go-btn${done ? ' replay' : ''}" type="button" ${!unlocked ? 'disabled' : ''}>
+          ${!unlocked ? '🔒 未解锁' : done ? '✓ 重玩' : '出征'}
+        </button>
+      `;
+      const goBtn = row.querySelector('.stage-go-btn');
+      if (unlocked && goBtn) {
+        goBtn.addEventListener('click', () => {
+          if (callbacks.onLaunch) callbacks.onLaunch({ place, stage });
         });
-        list.appendChild(card);
-      };
-
-      storyActs.forEach(renderActCard);
-      grandActs.forEach(renderActCard);
-
-      if (futureActs.length) {
-        const roadWrap = document.createElement('div');
-        roadWrap.className = 'future-roadmap-group';
-        roadWrap.innerHTML = `<div class="roadmap-heading">后续时代演进规划（筹备中）</div>`;
-        futureActs.forEach(act => {
-          const isPicked = selectedMission && selectedMission.kind === 'act' && selectedMission.data.id === act.id;
-          const dimByFilter = activeBand !== 'all' && act.band !== activeBand;
-          const row = document.createElement('button');
-          row.type = 'button';
-          row.className = `roadmap-row${isPicked ? ' selected' : ''}${dimByFilter ? ' filtered-out' : ''}`;
-          row.innerHTML = `<span class="rm-date">${act.date}</span><strong>${act.title}</strong><span class="rm-tag">${act.eraSpan}</span>`;
-          row.addEventListener('click', () => {
-            selectedMission = { kind: 'act', nation, data: act };
-            renderDrawer();
-            renderSvgRoutes();
-          });
-          roadWrap.appendChild(row);
-        });
-        list.appendChild(roadWrap);
       }
-    } else {
-      // Neighbor Country vs Country Wars (highlight this nation's wars first, then others)
-      const sortedWars = [...WORLD.NEIGHBOR_WARS].sort((a, b) => {
-        const aOwn = a.playerNation === nation.id ? 0 : 1;
-        const bOwn = b.playerNation === nation.id ? 0 : 1;
-        return aOwn - bOwn;
-      });
+      list.appendChild(row);
+    });
 
-      sortedWars.forEach(war => {
-        const stars = getStars(war.id);
-        const isPicked = selectedMission && selectedMission.kind === 'war' && selectedMission.data.id === war.id;
-        const dimByFilter = activeBand !== 'all' && war.band !== activeBand;
-        const starText = '★'.repeat(stars) + '☆'.repeat(3 - stars);
-
-        const card = document.createElement('button');
-        card.type = 'button';
-        card.className = [
-          'chronicle-card war-card',
-          isPicked ? 'selected' : '',
-          dimByFilter ? 'filtered-out' : '',
-        ].filter(Boolean).join(' ');
-
-        card.innerHTML = `
-          <div class="card-top">
-            <span class="card-date war-date">${war.date}</span>
-            <span class="card-era">${war.eraSpan}</span>
+    // 2. Hard Full-Run Grand Stage (unlocks after clearing both Stage 1 & Stage 2!)
+    if (place.grandStage) {
+      const g = place.grandStage;
+      const unlocked = isStageUnlocked(g);
+      const done = isCleared(g.id);
+      const row = document.createElement('div');
+      row.className = `stage-row grand-row${!unlocked ? ' locked' : ''}${done ? ' done' : ''}`;
+      row.innerHTML = `
+        <div class="stage-info">
+          <div class="stage-top">
+            <strong>👑 ${g.label}</strong>
+            <span class="stage-era-pill grand-pill">${g.eraTag}</span>
           </div>
-          <div class="card-title-row">
-            <strong>⚔ ${war.playerLabel} <span class="vs-sep">vs</span> ${war.enemyLabel}</strong>
-            <span class="card-stars">${starText}</span>
-          </div>
-          <div class="card-sub">${war.title}</div>
-          <p class="card-desc">${war.desc}</p>
-        `;
-
-        card.addEventListener('click', () => {
-          activeSelection = { kind: 'war', id: war.id };
-          selectedMission = { kind: 'war', nation: findNation(war.playerNation), data: war };
-          renderAll();
+          <div class="stage-meta">${g.date} · 困难模式</div>
+          <p class="stage-desc">${unlocked ? g.desc : '通关第一关与第二关后自动解锁！'}</p>
+        </div>
+        <button class="stage-go-btn grand-go${done ? ' replay' : ''}" type="button" ${!unlocked ? 'disabled' : ''}>
+          ${!unlocked ? '🔒 待解锁' : done ? '👑 重玩' : '挑战'}
+        </button>
+      `;
+      const goBtn = row.querySelector('.stage-go-btn');
+      if (unlocked && goBtn) {
+        goBtn.addEventListener('click', () => {
+          if (callbacks.onLaunch) callbacks.onLaunch({ place, stage: g });
         });
-        list.appendChild(card);
-      });
-    }
-
-    // Launch Footer & Crimson Wax Seal Button
-    const launchBtn = $('btn-atlas-launch');
-    const launchMeta = $('drawer-launch-meta');
-    if (!selectedMission) {
-      launchMeta.textContent = '请选择一场战役';
-      launchBtn.disabled = true;
-      launchBtn.querySelector('strong').textContent = '出征';
-      return;
-    }
-
-    const d = selectedMission.data;
-    if (selectedMission.kind === 'act') {
-      const unlocked = isActUnlocked(d);
-      if (!d.playable) {
-        launchMeta.textContent = `${d.date} · ${d.title}（后续时代玩法扩展）`;
-        launchBtn.disabled = true;
-        launchBtn.querySelector('strong').textContent = '待启';
-      } else if (!unlocked) {
-        const doneCnt = (d.requiresActs || []).filter(r => getStars(r) > 0).length;
-        const totalReq = (d.requiresActs || []).length;
-        launchMeta.textContent = `通关 ${nation.name} 前序 ${totalReq} 幕（当前 ${doneCnt}/${totalReq}）解锁全流程！`;
-        launchBtn.disabled = true;
-        launchBtn.querySelector('strong').textContent = '封存';
-      } else {
-        launchMeta.textContent = `${nation.name} · ${d.date} · ${d.title}`;
-        launchBtn.disabled = false;
-        launchBtn.querySelector('strong').textContent = '出征';
       }
-    } else {
-      launchMeta.textContent = `${d.date} · ${d.playerLabel} vs ${d.enemyLabel}`;
-      launchBtn.disabled = false;
-      launchBtn.querySelector('strong').textContent = '出征';
+      list.appendChild(row);
     }
   }
 
-  function renderHeaderStats() {
-    const tot = getTotalStars();
-    const el = $('atlas-total-stars');
-    if (el) el.textContent = `★ ${tot.earned} / ${tot.max}`;
+  function renderCornerHud() {
+    const clearedCountries = WORLD.PLACES.filter(p => isPlaceCleared(p)).length;
+    const badge = $('atlas-progress-text');
+    if (badge) {
+      const jp = WORLD.PLACES[0];
+      const st = getPlaceStatus(jp, 0);
+      if (st.grandCleared) badge.textContent = `已通关 ${clearedCountries} / ${WORLD.PLACES.length} · 👑 日本制霸`;
+      else if (st.cleared) badge.textContent = `已通关 ${clearedCountries} / ${WORLD.PLACES.length} · 👑 总关卡已开`;
+      else badge.textContent = `日本进度 ${st.clearedCount} / ${st.totalStages}`;
+    }
   }
 
   function renderAll() {
-    renderHeaderStats();
-    renderTimelineBar();
-    renderSvgRoutes();
-    renderMapPins();
-    renderBottomDock();
-    renderDrawer();
+    renderCornerHud();
+    renderRoutes();
+    renderPlaces();
+    renderPlaceCard();
+  }
+
+  function bindPanAndZoom() {
+    const vp = $('atlas-viewport');
+    if (!vp) return;
+
+    vp.addEventListener('pointerdown', ev => {
+      if (ev.button !== 0 && ev.pointerType === 'mouse') return;
+      if (ev.target.closest('#place-card, .atlas-corner-tl, .atlas-corner-br')) return;
+      cam.dragging = true;
+      cam.wasDragging = false;
+      cam.pointerId = ev.pointerId;
+      cam.target = null;
+      cam.vx = 0;
+      cam.vy = 0;
+      cam.downX = ev.clientX;
+      cam.downY = ev.clientY;
+      cam.lastX = ev.clientX;
+      cam.lastY = ev.clientY;
+      vp.classList.add('grabbing');
+      try { vp.setPointerCapture(ev.pointerId); } catch {}
+    });
+
+    vp.addEventListener('pointermove', ev => {
+      if (!cam.dragging || ev.pointerId !== cam.pointerId) return;
+      const dx = ev.clientX - cam.lastX;
+      const dy = ev.clientY - cam.lastY;
+      cam.lastX = ev.clientX;
+      cam.lastY = ev.clientY;
+      if (!cam.wasDragging && Math.hypot(ev.clientX - cam.downX, ev.clientY - cam.downY) > 6) {
+        cam.wasDragging = true;
+      }
+      cam.x += dx;
+      cam.y += dy;
+      cam.vx = dx * 0.85;
+      cam.vy = dy * 0.85;
+      applyCameraTransform();
+    });
+
+    const endDrag = ev => {
+      if (!cam.dragging || ev.pointerId !== cam.pointerId) return;
+      cam.dragging = false;
+      vp.classList.remove('grabbing');
+      try { vp.releasePointerCapture(ev.pointerId); } catch {}
+      if (cam.wasDragging) {
+        startCamLoop();
+        // Keep wasDragging true for the click microtask so pin click doesn't misfire!
+        setTimeout(() => { cam.wasDragging = false; }, 30);
+      } else if (!ev.target.closest('.place-node')) {
+        closePlaceCard();
+      }
+    };
+    vp.addEventListener('pointerup', endDrag);
+    vp.addEventListener('pointercancel', endDrag);
+
+    // Smooth cursor-anchored mouse wheel zoom!
+    vp.addEventListener('wheel', ev => {
+      if (ev.target.closest('#place-card')) return;
+      ev.preventDefault();
+      cam.target = null;
+      cam.vx = 0;
+      cam.vy = 0;
+      const rect = vp.getBoundingClientRect();
+      const mx = ev.clientX - rect.left;
+      const my = ev.clientY - rect.top;
+      const worldX = (mx - cam.x) / cam.zoom;
+      const worldY = (my - cam.y) / cam.zoom;
+      const factor = ev.deltaY < 0 ? 1.12 : 0.89;
+      cam.zoom = Math.max(getMinZoom(), Math.min(getMaxZoom(), cam.zoom * factor));
+      cam.x = mx - worldX * cam.zoom;
+      cam.y = my - worldY * cam.zoom;
+      applyCameraTransform();
+    }, { passive: false });
+
+    window.addEventListener('resize', applyCameraTransform);
   }
 
   function show() {
@@ -506,6 +537,7 @@ window.EVO_WORLD_UI = (() => {
     if (home) home.hidden = false;
     document.body.classList.add('in-atlas');
     renderAll();
+    requestAnimationFrame(() => applyCameraTransform());
   }
 
   function hide() {
@@ -515,14 +547,19 @@ window.EVO_WORLD_UI = (() => {
   }
 
   function recordVictory(mission, stars) {
-    if (!mission || !mission.data || !mission.data.id) return;
-    const id = mission.data.id;
+    if (!mission || !mission.stage || !mission.stage.id) return;
+    const id = mission.stage.id;
+    const prevPlaceCleared = mission.place ? isPlaceCleared(mission.place) : false;
     const clamped = Math.max(1, Math.min(3, Number(stars) || 1));
-    if (clamped > getStars(id)) {
+    if (clamped > (Number(progress[id]) || 0)) {
       progress[id] = clamped;
       saveProgress();
     }
+    const nowPlaceCleared = mission.place ? isPlaceCleared(mission.place) : false;
     renderAll();
+    if (!prevPlaceCleared && nowPlaceCleared) {
+      showToast(`🎉 ${mission.place.name}已通关！解锁👑困难全流程与下一站航线！`);
+    }
   }
 
   function syncMute(isMuted) {
@@ -535,51 +572,36 @@ window.EVO_WORLD_UI = (() => {
   function init(opts = {}) {
     callbacks = { ...callbacks, ...opts };
     loadProgress();
+    bindPanAndZoom();
 
-    $('drawer-close')?.addEventListener('click', closeDrawer);
-    $('drawer-tab-nation')?.addEventListener('click', () => {
-      if (!activeSelection) return;
-      const nation = activeSelection.kind === 'nation'
-        ? findNation(activeSelection.id)
-        : findNation(findWar(activeSelection.id).playerNation);
-      selectNation(nation.id, 'nation');
+    $('card-close-btn')?.addEventListener('click', closePlaceCard);
+    $('btn-atlas-locate')?.addEventListener('click', () => {
+      focusPlace(getFrontierPlace(), Math.max(getMinZoom() * 1.48, 0.92), true);
     });
-    $('drawer-tab-neighbor')?.addEventListener('click', () => {
-      if (!activeSelection) return;
-      const nation = activeSelection.kind === 'nation'
-        ? findNation(activeSelection.id)
-        : findNation(findWar(activeSelection.id).playerNation);
-      selectNation(nation.id, 'neighbor');
-    });
-
-    $('btn-atlas-launch')?.addEventListener('click', () => {
-      if (!selectedMission) return;
-      if (selectedMission.kind === 'act' && !isActUnlocked(selectedMission.data)) return;
-      if (callbacks.onLaunch) callbacks.onLaunch(selectedMission);
-    });
-
     $('btn-atlas-mute')?.addEventListener('click', () => {
       if (callbacks.onToggleMute) callbacks.onToggleMute();
     });
 
-    // Clicking empty parchment/sea closes the open chronicle drawer cleanly
-    $('atlas-stage')?.addEventListener('click', ev => {
-      if (ev.target.closest('.nation-pin, .war-pin, #atlas-drawer')) return;
-      if (activeSelection) closeDrawer();
-    });
-
-    // URL query helper for instant inspection/testing (?atlas=japan | britain | italy | war_punic | war_hundred | war_east_sea)
     const params = new URLSearchParams(window.location.search);
-    const atlasParam = params.get('atlas');
-    if (atlasParam) {
-      if (WORLD.NATIONS.some(n => n.id === atlasParam)) {
-        selectNation(atlasParam, 'nation');
-      } else if (WORLD.NEIGHBOR_WARS.some(w => w.id === atlasParam)) {
-        selectWar(atlasParam);
-      }
-    }
+    const viewParam = params.get('view');
+    const openParam = params.get('open');
 
     renderAll();
+
+    // Position initial camera cleanly!
+    requestAnimationFrame(() => {
+      if (viewParam === 'world') {
+        cam.zoom = getMinZoom();
+        cam.x = 0;
+        cam.y = 0;
+        applyCameraTransform();
+      } else {
+        focusPlace(getFrontierPlace(), Math.max(getMinZoom() * 1.45, 0.90), false);
+      }
+      if (openParam === 'japan') {
+        openPlaceCard('japan');
+      }
+    });
   }
 
   return {
@@ -588,8 +610,6 @@ window.EVO_WORLD_UI = (() => {
     hide,
     recordVictory,
     syncMute,
-    selectNation,
-    selectWar,
-    closeDrawer,
+    closeDrawer: closePlaceCard,
   };
 })();

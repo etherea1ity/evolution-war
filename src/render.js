@@ -1,49 +1,20 @@
-// Unified 1:1 3-Candidate-Style Renderer:
-//   'stickman' -> 01-火柴人 (Pure flat-vector geometric night battle)
-//   'anime'    -> 02-Q版二次元 (1:1 anime night stage + all 10 real chibi sprites & portraits!)
-//   'pen'      -> 03-钢笔线描 (1:1 antique parchment sketchbook spread + crosshatched warriors & portraits!)
+// Pure 03-钢笔线描 (Antique Fountain-Pen & Watercolor Parchment Sketchbook) Battlefield Renderer
 window.EVO_RENDER = (() => {
   'use strict';
 
   const { FIELD, ERAS } = window.EVO_DATA;
-  const STICKMAN = window.EVO_STICKMAN;
   const CHIBI = window.EVO_CHIBI;
   const INK = '#1e1620';
 
-  // Exact mapping of our 9 game units to the user's 10 anime character sheets in 02-Q版二次元/角色评审/
-  const ANIME_UNIT_CODE = {
-    clubman:   '01', // 01-元气木棒兵
-    slinger:   '02', // 02-软萌投石手
-    brute:     '03', // 03-御姐重锤兵
-    shieldman: '04', // 04-冷面方盾手
-    archer:    '05', // 05-沉静弓手
-    axeman:    '06', // 06-短发重斧兵
-    pikeman:   '10', // 10-圆盾守卫 (持矛+圆盾!)
-    musketeer: '07', // 07-慵懒火枪手
-    grenadier: '08', // 08-卷发掷弹兵
-  };
-
   const ASSET_LIST = [
-    // Anime 1:1 stage
-    ['anime_bg', 'assets/styles/anime/bg.jpg'],
-    // Pen 1:1 stage & transparent frameless unit cutouts!
+    // Pen 1:1 castle-free sketchbook battlefield & transparent frameless unit cutouts!
     ['pen_bg', 'assets/styles/pen/bg.jpg'],
     ['pen_unit_clubman', 'assets/styles/pen/unit_clubman.png'],
     ['pen_unit_slinger', 'assets/styles/pen/unit_slinger.png'],
     ['pen_unit_brute', 'assets/styles/pen/unit_brute.png'],
     ['pen_unit_archer', 'assets/styles/pen/unit_archer.png'],
     ['pen_unit_musketeer', 'assets/styles/pen/unit_musketeer.png'],
-    // Handink castles & turrets (used for anime evolutions & rooftop weapons)
-    ['castle_p_0', 'assets/handink/castle_p_0.png'],
-    ['castle_p_1', 'assets/handink/castle_p_1.png'],
-    ['castle_p_2', 'assets/handink/castle_p_2.png'],
-    ['castle_e_0', 'assets/handink/castle_e_0.png'],
-    ['castle_e_1', 'assets/handink/castle_e_1.png'],
-    ['castle_e_2', 'assets/handink/castle_e_2.png'],
-    ['turret_0', 'assets/handink/turret_0.png'],
-    ['turret_1', 'assets/handink/turret_1.png'],
-    ['turret_2', 'assets/handink/turret_2.png'],
-    // Pen-crosshatched castles (ALL 3 eras for both sides!) & turrets
+    // Pen-crosshatched castles (ALL 3 eras for both sides!) & rooftop turrets
     ['pen_castle_p_0', 'assets/styles/pen/castle_p_0.png'],
     ['pen_castle_p_1', 'assets/styles/pen/castle_p_1.png'],
     ['pen_castle_p_2', 'assets/styles/pen/castle_p_2.png'],
@@ -55,28 +26,10 @@ window.EVO_RENDER = (() => {
     ['pen_turret_2', 'assets/styles/pen/turret_2.png'],
   ];
 
-  // Add all 10 anime portraits + 10 player chibis + 10 enemy crimson chibis!
-  for (const code of ['01','02','03','04','05','06','07','08','09','10']) {
-    ASSET_LIST.push([`anime_port_${code}`, `assets/styles/anime/port_${code}.jpg`]);
-    ASSET_LIST.push([`anime_p_${code}`, `assets/styles/anime/chibi_${code}.png`]);
-    ASSET_LIST.push([`anime_e_${code}`, `assets/styles/anime/enemy_${code}.png`]);
-  }
-
   const sprites = {};
   const flashCache = {};
-  const moonCache = {};
   const readyCallbacks = [];
   let loadedCount = 0;
-  let currentStyle = 'pen'; // Default locked style: 03-钢笔线描 ('stickman' | 'anime' | 'pen')
-
-  function setStyle(style) {
-    if (style === 'stickman' || style === 'anime' || style === 'pen') {
-      currentStyle = style;
-    }
-  }
-  function getStyle() {
-    return currentStyle;
-  }
 
   function buildFlash(key, img) {
     const c = document.createElement('canvas');
@@ -88,29 +41,13 @@ window.EVO_RENDER = (() => {
     g.fillStyle = '#fff9e8';
     g.fillRect(0, 0, c.width, c.height);
     flashCache[key] = c;
-
-    if (key.startsWith('castle_') || key.startsWith('turret_')) {
-      const m = document.createElement('canvas');
-      m.width = img.naturalWidth;
-      m.height = img.naturalHeight;
-      const mg = m.getContext('2d');
-      mg.drawImage(img, 0, 0);
-      mg.globalCompositeOperation = 'source-atop';
-      const gr = mg.createLinearGradient(0, 0, 0, m.height);
-      gr.addColorStop(0, 'rgba(34, 42, 92, 0.34)');
-      gr.addColorStop(0.6, 'rgba(34, 38, 82, 0.22)');
-      gr.addColorStop(1, 'rgba(255, 148, 62, 0.10)');
-      mg.fillStyle = gr;
-      mg.fillRect(0, 0, m.width, m.height);
-      moonCache[key] = m;
-    }
   }
 
   for (const [key, src] of ASSET_LIST) {
     const img = new Image();
     img.onload = () => {
       sprites[key] = img;
-      if (key.startsWith('anime_p_') || key.startsWith('anime_e_') || key.startsWith('castle_') || key.startsWith('turret_') || key.startsWith('pen_castle_') || key.startsWith('pen_turret_')) {
+      if (key.startsWith('pen_castle_') || key.startsWith('pen_turret_')) {
         buildFlash(key, img);
       }
       loadedCount++;
@@ -159,53 +96,38 @@ window.EVO_RENDER = (() => {
   function drawStageCastleAndTurret(ctx, state, side, tNow) {
     const camp = state[side];
     const isPlayer = side === 'player';
-    const isPen = currentStyle === 'pen';
     const dir = isPlayer ? 1 : -1;
     const era = camp.era;
 
     // Pen stage (pen/bg.jpg) is 100% castle-free -> draw ALL 3 eras cleanly as transparent pen castles!
-    // Anime stage (anime/bg.jpg) has built-in Left Era 0 & Right Era 1 castles.
-    const drawSpriteCastle = isPen || (isPlayer ? era >= 1 : era !== 1);
     const baseX = isPlayer ? 124 : 1156;
     const baseY = 472;
     const roofSpec = CASTLE_ROOF[side][era] || CASTLE_ROOF[side][0];
-    const roofX = drawSpriteCastle ? (baseX + roofSpec.rx) : (isPlayer ? 92 : 1192);
-    const roofY = drawSpriteCastle ? (baseY + roofSpec.ry) : (isPlayer ? 250 : 212);
+    const roofX = baseX + roofSpec.rx;
+    const roofY = baseY + roofSpec.ry;
 
-    if (drawSpriteCastle) {
-      const cKey = (isPen ? 'pen_' : '') + `castle_${isPlayer ? 'p' : 'e'}_${era}`;
-      const cImg = (!isPen && moonCache[cKey]) ? moonCache[cKey] : sprites[cKey];
-      if (cImg) {
-        const pop = camp.castlePop;
-        const scY = 1 + Math.sin(pop * Math.PI * 2.6) * pop * 0.25;
-        const scX = 1 - Math.sin(pop * Math.PI * 2.6) * pop * 0.14;
-        ctx.save();
-        ctx.translate(baseX, baseY + 12);
-        // Grounded soft sepia/indigo contact shadow (ZERO purple circles or flat rectangles!)
-        ctx.fillStyle = isPen ? 'rgba(46, 32, 22, 0.28)' : 'rgba(18, 16, 36, 0.45)';
-        ctx.beginPath();
-        ctx.ellipse(isPlayer ? 6 : -6, -6, 108, 26, 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.scale(scX, scY);
-        if (camp.castleHitFlash > 0) ctx.translate((Math.random() - 0.5) * 6, 0);
-        const dh = 224;
-        const dw = (cImg.width / cImg.height) * dh;
-        ctx.drawImage(cImg, -dw * 0.5, -dh + 10, dw, dh);
-        if (camp.castleHitFlash > 0 && flashCache[cKey]) {
-          ctx.globalAlpha = 0.5;
-          ctx.drawImage(flashCache[cKey], -dw * 0.5, -dh + 10, dw, dh);
-        }
-        ctx.restore();
-      }
-    } else if (camp.castleHitFlash > 0) {
-      // Subtle impact flash pulse on built-in Anime Stone Cave / Bronze Keep
+    const cKey = `pen_castle_${isPlayer ? 'p' : 'e'}_${era}`;
+    const cImg = sprites[cKey];
+    if (cImg) {
+      const pop = camp.castlePop;
+      const scY = 1 + Math.sin(pop * Math.PI * 2.6) * pop * 0.25;
+      const scX = 1 - Math.sin(pop * Math.PI * 2.6) * pop * 0.14;
       ctx.save();
-      ctx.globalCompositeOperation = 'screen';
-      ctx.fillStyle = `rgba(255, 228, 175, ${Math.min(0.45, camp.castleHitFlash * 2.4)})`;
+      ctx.translate(baseX, baseY + 12);
+      ctx.fillStyle = 'rgba(46, 32, 22, 0.28)';
       ctx.beginPath();
-      ctx.ellipse(isPlayer ? 105 : 1172, baseY - 105, 118, 108, 0, 0, Math.PI * 2);
+      ctx.ellipse(isPlayer ? 6 : -6, -6, 108, 26, 0, 0, Math.PI * 2);
       ctx.fill();
+
+      ctx.scale(scX, scY);
+      if (camp.castleHitFlash > 0) ctx.translate((Math.random() - 0.5) * 6, 0);
+      const dh = 224;
+      const dw = (cImg.width / cImg.height) * dh;
+      ctx.drawImage(cImg, -dw * 0.5, -dh + 10, dw, dh);
+      if (camp.castleHitFlash > 0 && flashCache[cKey]) {
+        ctx.globalAlpha = 0.5;
+        ctx.drawImage(flashCache[cKey], -dw * 0.5, -dh + 10, dw, dh);
+      }
       ctx.restore();
     }
 
@@ -216,8 +138,8 @@ window.EVO_RENDER = (() => {
     const fx = isPlayer ? 196 : 1074;
     const fy = 408;
     const glow = ctx.createRadialGradient(fx, fy, 6, fx + dir * 55, fy + 6, 130 * fl);
-    glow.addColorStop(0, isPen ? 'rgba(255, 198, 102, 0.34)' : 'rgba(255, 192, 86, 0.44)');
-    glow.addColorStop(0.5, isPen ? 'rgba(255, 145, 58, 0.14)' : 'rgba(255, 132, 46, 0.18)');
+    glow.addColorStop(0, 'rgba(255, 198, 102, 0.34)');
+    glow.addColorStop(0.5, 'rgba(255, 145, 58, 0.14)');
     glow.addColorStop(1, 'rgba(255, 120, 30, 0)');
     ctx.fillStyle = glow;
     ctx.beginPath();
@@ -234,7 +156,7 @@ window.EVO_RENDER = (() => {
         vx: (Math.random() - 0.5) * 16,
         vy: -38 - Math.random() * 20,
         size: 12 + Math.random() * 11,
-        color: isPen ? '#6b6058' : '#463f54',
+        color: '#6b6058',
         life: 0.78,
         maxLife: 0.78,
       });
@@ -242,8 +164,8 @@ window.EVO_RENDER = (() => {
 
     // Live Animated Rooftop Defense Weapon (Catapult / Ballista / Cannon)!
     if (camp.turretEra >= 0) {
-      const tKey = (isPen ? 'pen_' : '') + `turret_${camp.turretEra}`;
-      const tImg = (!isPen && moonCache[tKey]) ? moonCache[tKey] : sprites[tKey];
+      const tKey = `pen_turret_${camp.turretEra}`;
+      const tImg = sprites[tKey];
       if (tImg) {
         const recoil = camp.turretRecoil;
         const lv2Boost = camp.turretLevel >= 2 ? 1.14 : 1.0;
@@ -275,7 +197,6 @@ window.EVO_RENDER = (() => {
         }
       }
     } else if (isPlayer && state.phase === 'playing') {
-      // Subtle golden roof spark when castle weapon is affordable (zero redundant English pill!)
       const cost = window.EVO_ENGINE.getTurretCost(state);
       if (cost !== null && camp.energy >= cost) {
         const pulse = 0.45 + Math.sin(tNow * 5.5) * 0.35;
@@ -296,77 +217,7 @@ window.EVO_RENDER = (() => {
     }
   }
 
-  // =========================================================================
-  // ANIME CHIBI SPRITE RENDERER (Style 02 — ALL 10 REAL CHARACTER SHEETS!)
-  // =========================================================================
-  function drawAnimeUnit(ctx, u) {
-    const isPlayer = u.side === 'player';
-    let code = ANIME_UNIT_CODE[u.def.id] || '01';
-    // Use 09-大小姐弓手 for Boss archers / variety!
-    if (u.def.id === 'archer' && (u.isBoss || (u.uid % 3 === 0))) code = '09';
-
-    const key = `anime_${isPlayer ? 'p' : 'e'}_${code}`;
-    const img = sprites[key];
-    if (!img) return;
-
-    const dir = isPlayer ? 1 : -1;
-    const roadT = Math.max(0, Math.min(1, (u.y - FIELD.roadTop) / (FIELD.roadBottom - FIELD.roadTop)));
-    const persp = 0.86 + roadT * 0.22;
-
-    // Lively anime chibi bounce-walk + windup + strike lunge + hit flash!
-    const walk = u.isMoving && !u.dead ? Math.abs(Math.sin(u.walkPhase || 0)) : 0;
-    const sway = u.isMoving && !u.dead ? Math.sin(u.walkPhase || 0) : Math.sin(u.idlePhase || 0) * 0.15;
-    const wind = u.windup > 0 && u.windupMax > 0 ? Math.max(0, Math.min(1, 1 - u.windup / u.windupMax)) : 0;
-    const strike = u.attackAnim > 0 && u.attackAnimMax > 0 ? Math.max(0, Math.min(1, u.attackAnim / u.attackAnimMax)) : 0;
-    const fall = u.dead ? Math.max(0, Math.min(1, 1 - (u.deadTimer || 0) / 0.65)) : 0;
-    const alpha = u.dead ? Math.max(0, Math.min(1, (u.deadTimer || 0) / 0.38)) : 1;
-
-    const hopY = walk * 7.5;
-    const lungeX = (-wind * 8 + strike * 16) * dir;
-    const tilt = sway * 0.08 - wind * 0.18 + strike * 0.22;
-
-    // Target sprite display height (~82..108px, matching Panel 03 scale in user's character sheets!)
-    const targetH = (84 * u.def.scale + (u.def.id === 'brute' ? 14 : 0)) * persp * (u.isBoss ? 1.24 : 1.0);
-    const drawW = (img.naturalWidth / img.naturalHeight) * targetH;
-    const drawH = targetH;
-
-    // Elastic squash-and-stretch on hop landing & attack impact!
-    const sqX = 1 + strike * 0.12 - walk * 0.05;
-    const sqY = 1 - strike * 0.09 + walk * 0.06;
-
-    ctx.save();
-    ctx.globalAlpha = alpha;
-    ctx.translate(u.x + lungeX, u.y - (u.z || 0) - hopY);
-    ctx.scale(dir * sqX, sqY);
-    ctx.rotate(tilt - fall * 1.45);
-
-    ctx.drawImage(img, -drawW * 0.5, -drawH + 6, drawW, drawH);
-
-    if (u.hitFlash > 0 && flashCache[key]) {
-      ctx.globalAlpha = alpha * 0.72;
-      ctx.drawImage(flashCache[key], -drawW * 0.5, -drawH + 6, drawW, drawH);
-    }
-
-    // Golden Crown above Boss chibis
-    if (u.isBoss && !u.dead) {
-      ctx.save();
-      ctx.translate(0, -drawH + 2);
-      ctx.fillStyle = '#f4c552';
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = 2.4;
-      ctx.beginPath();
-      ctx.moveTo(-12, 0); ctx.lineTo(-14, -14); ctx.lineTo(-4, -7);
-      ctx.lineTo(0, -18); ctx.lineTo(5, -7); ctx.lineTo(14, -14); ctx.lineTo(12, 0);
-      ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.restore();
-    }
-
-    ctx.restore();
-  }
-
   function drawUnitGroundShadows(ctx, state) {
-    const isStick = currentStyle === 'stickman';
-    const isPen = currentStyle === 'pen';
     for (const u of state.units) {
       const roadT = Math.max(0, Math.min(1, (u.y - FIELD.roadTop) / (FIELD.roadBottom - FIELD.roadTop)));
       const persp = 0.86 + roadT * 0.22;
@@ -387,11 +238,7 @@ window.EVO_RENDER = (() => {
         ctx.stroke();
       }
 
-      ctx.fillStyle = isStick
-        ? 'rgba(18, 28, 42, 0.22)'
-        : isPen
-          ? 'rgba(46, 34, 28, 0.28)'
-          : 'rgba(24, 18, 42, 0.38)';
+      ctx.fillStyle = 'rgba(46, 34, 28, 0.28)';
       ctx.beginPath();
       ctx.ellipse(2, 2, 24 * scale * airScale, 7 * scale * airScale, 0, 0, Math.PI * 2);
       ctx.fill();
@@ -406,7 +253,7 @@ window.EVO_RENDER = (() => {
       const persp = 0.86 + roadT * 0.22;
       const w = (u.isBoss ? 68 : 36) * Math.min(1.2, u.def.scale);
       const h = u.isBoss ? 6.5 : 4.5;
-      const barY = u.y - (u.z || 0) - (currentStyle === 'stickman' ? 68 : 88) * u.def.scale * persp - (u.isBoss ? 18 : 6);
+      const barY = u.y - (u.z || 0) - 88 * u.def.scale * persp - (u.isBoss ? 18 : 6);
       if (u.isBoss) {
         ctx.save();
         ctx.font = '900 12px system-ui, sans-serif';
@@ -446,7 +293,7 @@ window.EVO_RENDER = (() => {
         ctx.beginPath(); ctx.arc(-pr.dir * 4, -8, 4.5, 0, Math.PI * 2); ctx.fill();
       } else if (pr.weapon === 'catapult' || pr.weapon === 'sling') {
         const r = pr.weapon === 'catapult' ? 10 : 5.5;
-        ctx.fillStyle = currentStyle === 'stickman' ? '#dce4ec' : '#8e95a3';
+        ctx.fillStyle = '#8e95a3';
         ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       } else if (pr.weapon === 'ballista') {
         ctx.strokeStyle = INK; ctx.lineWidth = 7.5;
@@ -504,7 +351,7 @@ window.EVO_RENDER = (() => {
       ctx.translate(v.x, v.y);
       if (v.kind === 'slash') {
         ctx.scale(v.dir || 1, 1); ctx.globalAlpha = 1 - t;
-        ctx.strokeStyle = currentStyle === 'stickman' ? '#ffffff' : INK;
+        ctx.strokeStyle = INK;
         ctx.lineWidth = 8.5 * (1 - t);
         ctx.beginPath(); ctx.arc(-8, 0, v.radius, -1.0, 0.9); ctx.stroke();
         ctx.strokeStyle = v.color; ctx.lineWidth = 4.5 * (1 - t); ctx.stroke();
@@ -580,25 +427,17 @@ window.EVO_RENDER = (() => {
       ctx.translate((Math.random() - 0.5) * state.shake, (Math.random() - 0.5) * state.shake);
     }
 
-    // 1. Render Selected 1:1 Candidate Stage + Castles!
-    if (currentStyle === 'stickman' && STICKMAN) {
-      STICKMAN.drawStage(ctx, tNow);
-      STICKMAN.drawCastle(ctx, state, 'player', tNow);
-      STICKMAN.drawCastle(ctx, state, 'enemy', tNow);
-      if (STICKMAN.drawForeground) STICKMAN.drawForeground(ctx);
+    // 1. Render Pure Pen Sketchbook Stage + Castles!
+    const bgImg = sprites.pen_bg;
+    if (bgImg) {
+      ctx.drawImage(bgImg, 0, 0, FIELD.width, FIELD.height);
     } else {
-      const bgKey = currentStyle === 'pen' ? 'pen_bg' : 'anime_bg';
-      const bgImg = sprites[bgKey];
-      if (bgImg) {
-        ctx.drawImage(bgImg, 0, 0, FIELD.width, FIELD.height);
-      } else {
-        ctx.fillStyle = currentStyle === 'pen' ? '#e8d7b8' : '#161b34';
-        ctx.fillRect(0, 0, FIELD.width, FIELD.height);
-      }
-      drawLanternShimmer(ctx, tNow);
-      drawStageCastleAndTurret(ctx, state, 'player', tNow);
-      drawStageCastleAndTurret(ctx, state, 'enemy', tNow);
+      ctx.fillStyle = '#e8d7b8';
+      ctx.fillRect(0, 0, FIELD.width, FIELD.height);
     }
+    drawLanternShimmer(ctx, tNow);
+    drawStageCastleAndTurret(ctx, state, 'player', tNow);
+    drawStageCastleAndTurret(ctx, state, 'enemy', tNow);
 
     // Turret Range Arc Preview on Hover
     if (state.hoverTurretRange && state.phase === 'playing') {
@@ -620,16 +459,10 @@ window.EVO_RENDER = (() => {
 
     // 2. Ground Shadows + Depth-Sorted Units!
     drawUnitGroundShadows(ctx, state);
-    if (state.units.length > 0) {
+    if (state.units.length > 0 && CHIBI) {
       const sorted = state.units.slice().sort((a, b) => a.y - b.y);
       for (const u of sorted) {
-        if (currentStyle === 'stickman' && STICKMAN) {
-          STICKMAN.drawUnit(ctx, u, state);
-        } else if (currentStyle === 'anime') {
-          drawAnimeUnit(ctx, u);
-        } else if (CHIBI) {
-          CHIBI.drawUnit(ctx, u, state, 'pen');
-        }
+        CHIBI.drawUnit(ctx, u, state, 'pen');
       }
     }
 
@@ -657,8 +490,8 @@ window.EVO_RENDER = (() => {
       ctx.translate(FIELD.width / 2, 114 - (1 - enter) * 18);
       ctx.font = '900 24px system-ui, sans-serif';
       const w = Math.max(320, ctx.measureText(b.text).width + 64);
-      ctx.fillStyle = currentStyle === 'pen' ? '#2c2420' : 'rgba(14, 22, 38, 0.90)';
-      ctx.strokeStyle = currentStyle === 'pen' ? '#e5c998' : 'rgba(255, 224, 130, 0.58)';
+      ctx.fillStyle = '#2c2420';
+      ctx.strokeStyle = '#e5c998';
       ctx.lineWidth = 2.6;
       rr(ctx, -w / 2, -24, w, 48, 15); ctx.fill(); ctx.stroke();
       ctx.fillStyle = b.color; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -675,40 +508,19 @@ window.EVO_RENDER = (() => {
     const h = canvas.height;
     ctx.clearRect(0, 0, w, h);
 
-    if (currentStyle === 'stickman' && STICKMAN) {
-      return STICKMAN.drawPortrait(canvas, unitId);
+    // Frameless transparent Pen-drawn warrior standing directly on the slanted parchment ribbon!
+    const penCut = sprites[`pen_unit_${unitId}`];
+    if (penCut) {
+      const pad = 4;
+      const sc = Math.min((w - pad * 2) / penCut.naturalWidth, (h - pad) / penCut.naturalHeight);
+      const dw = penCut.naturalWidth * sc;
+      const dh = penCut.naturalHeight * sc;
+      ctx.drawImage(penCut, (w - dw) * 0.5, h - dh - 1, dw, dh);
+      return true;
     }
-
-    if (currentStyle === 'anime') {
-      // Frameless transparent full-body Chibi Anime girl standing directly on the slanted ribbon!
-      const code = ANIME_UNIT_CODE[unitId] || '01';
-      const img = sprites[`anime_p_${code}`];
-      if (img) {
-        const pad = 4;
-        const sc = Math.min((w - pad * 2) / img.naturalWidth, (h - pad) / img.naturalHeight);
-        const dw = img.naturalWidth * sc;
-        const dh = img.naturalHeight * sc;
-        ctx.drawImage(img, (w - dw) * 0.5, h - dh - 1, dw, dh);
-        return true;
-      }
-    }
-
-    if (currentStyle === 'pen') {
-      // Frameless transparent Pen-drawn warrior standing directly on the slanted parchment ribbon!
-      const penCut = sprites[`pen_unit_${unitId}`];
-      if (penCut) {
-        const pad = 4;
-        const sc = Math.min((w - pad * 2) / penCut.naturalWidth, (h - pad) / penCut.naturalHeight);
-        const dw = penCut.naturalWidth * sc;
-        const dh = penCut.naturalHeight * sc;
-        ctx.drawImage(penCut, (w - dw) * 0.5, h - dh - 1, dw, dh);
-        return true;
-      }
-      if (CHIBI) return CHIBI.drawPortrait(canvas, unitId, side, 'pen');
-    }
-
+    if (CHIBI) return CHIBI.drawPortrait(canvas, unitId, side, 'pen');
     return false;
   }
 
-  return { render, drawPortrait, onReady, setStyle, getStyle };
+  return { render, drawPortrait, onReady };
 })();
