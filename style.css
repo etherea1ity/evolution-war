@@ -818,8 +818,9 @@ body[data-style="pen"] .key-hints b { background: #2b211a; color: #f6e7c8; }
 }
 
 
+
 /* =====================================================================
-   ULTRA-CLEAN FULL-SCREEN DRAGGABLE ANTIQUE WORLD MAP (03-钢笔线描)
+   LIVING FULL-SCREEN WORLD MAP (Battle Cats UX + 03-钢笔线描 Aesthetic)
    ===================================================================== */
 body.in-atlas .top-bar,
 body.in-atlas .hud-bar,
@@ -831,7 +832,7 @@ body.in-atlas #overlay {
   position: fixed;
   inset: 0;
   z-index: 40;
-  background: #d8ccb4;
+  background: #a9b8bd;
   overflow: hidden;
   font-family: "Georgia", "Songti SC", "SimSun", "Microsoft YaHei", serif;
   color: #2b1e15;
@@ -846,65 +847,67 @@ body.in-atlas #overlay {
   cursor: grab;
   touch-action: none;
 }
-.atlas-viewport.grabbing {
-  cursor: grabbing;
-}
+.atlas-viewport.grabbing { cursor: grabbing; }
 
 .atlas-world {
   position: absolute;
   top: 0;
   left: 0;
-  width: 2560px;
-  height: 1440px;
+  width: 2800px;
+  height: 1400px;
   transform-origin: 0 0;
   will-change: transform;
   --pin-scale: 1;
 }
 
-.atlas-map-img {
+.atlas-map-img,
+.atlas-fx-canvas,
+.atlas-routes-svg,
+.atlas-pins-layer {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
+}
+
+.atlas-map-img {
   display: block;
   pointer-events: none;
   user-select: none;
 }
 
-.atlas-routes-svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
+.atlas-fx-canvas {
   z-index: 2;
+  pointer-events: none;
 }
 
-.world-route {
-  stroke: rgba(76, 54, 36, 0.34);
-  stroke-width: 3;
-  stroke-dasharray: 9 9;
-  stroke-linecap: round;
-  transition: stroke 0.25s ease, stroke-width 0.25s ease;
+.atlas-routes-svg {
+  z-index: 3;
+  pointer-events: none;
 }
+
 .world-route.lit {
-  stroke: #9e271f;
-  stroke-width: 4.5;
-  stroke-dasharray: 10 6;
-  filter: drop-shadow(0 0 6px rgba(158, 39, 31, 0.45));
+  stroke: #a6261d;
+  stroke-width: 5;
+  stroke-dasharray: 12 8;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 6px rgba(166, 38, 29, 0.5));
+  animation: marchRoute 1.3s linear infinite;
+}
+@keyframes marchRoute {
+  from { stroke-dashoffset: 40; }
+  to   { stroke-dashoffset: 0; }
 }
 
 .atlas-pins-layer {
-  position: absolute;
-  inset: 0;
-  z-index: 4;
+  z-index: 5;
   pointer-events: none;
 }
 
-/* ---- Minimalist Place Nodes (ONLY Place + Clear State!) ---- */
-.place-node {
+/* ---- Living Hand-Inked Architectural Landmark Nodes ---- */
+.place-landmark {
   position: absolute;
-  transform: translate(-50%, -50%) scale(var(--pin-scale, 1));
+  transform: translate(-50%, -62%) scale(var(--pin-scale, 1));
   pointer-events: auto;
   background: transparent;
   border: none;
@@ -913,140 +916,93 @@ body.in-atlas #overlay {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 5px;
-  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
-  z-index: 6;
+  gap: 1px;
+  z-index: 8;
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
 }
-.place-node:hover {
-  transform: translate(-50%, -54%) scale(calc(var(--pin-scale, 1) * 1.08));
+.place-landmark:hover {
+  transform: translate(-50%, -66%) scale(calc(var(--pin-scale, 1) * 1.07));
   z-index: 12;
 }
-.place-node.selected {
-  transform: translate(-50%, -54%) scale(calc(var(--pin-scale, 1) * 1.10));
+.place-landmark.selected {
+  transform: translate(-50%, -65%) scale(calc(var(--pin-scale, 1) * 1.08));
   z-index: 14;
 }
 
-.node-halo {
+.lm-ring {
   position: absolute;
-  top: 22px;
+  top: 56px;
   left: 50%;
-  width: 48px;
-  height: 48px;
+  width: 52px;
+  height: 22px;
   transform: translate(-50%, -50%);
   border-radius: 50%;
-  border: 2.5px solid rgba(164, 40, 32, 0.72);
+  border: 2.5px solid rgba(176, 42, 32, 0.78);
   opacity: 0;
   pointer-events: none;
 }
-.place-node.active-frontier .node-halo,
-.place-node.selected .node-halo {
-  animation: mapNodePulse 1.75s ease-out infinite;
+.place-landmark.active-frontier .lm-ring,
+.place-landmark.selected .lm-ring {
+  animation: landmarkPulse 1.9s ease-out infinite;
 }
-@keyframes mapNodePulse {
-  0%   { transform: translate(-50%, -50%) scale(0.95); opacity: 0.85; }
-  100% { transform: translate(-50%, -50%) scale(2.0); opacity: 0; }
+.place-landmark.cleared .lm-ring { border-color: rgba(34, 134, 122, 0.72); }
+.place-landmark.grand-cleared .lm-ring { border-color: rgba(226, 168, 34, 0.85); }
+
+@keyframes landmarkPulse {
+  0%   { transform: translate(-50%, -50%) scale(0.85); opacity: 0.9; }
+  100% { transform: translate(-50%, -50%) scale(1.95); opacity: 0; }
 }
 
-.node-seal {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  border: 2.5px solid #f7ebd2;
-  box-shadow: 0 5px 14px rgba(34, 20, 10, 0.42), inset 0 0 0 1.5px rgba(252, 238, 206, 0.42);
-  color: #fdf2da;
-  transition: background 0.2s ease, box-shadow 0.2s ease;
-}
-.node-seal svg {
-  width: 20px;
-  height: 20px;
+.landmark-svg {
+  width: 74px;
+  height: 74px;
+  filter: drop-shadow(0 5px 8px rgba(32, 20, 10, 0.38));
 }
 
-/* State 1: Locked Future Places (Clean, quiet sepia silhouette) */
-.place-node.locked {
-  opacity: 0.68;
+.waving-flag {
+  transform-origin: 36px 10px;
+  animation: flagWave 1.6s ease-in-out infinite alternate;
 }
-.place-node.locked .node-seal {
-  width: 30px;
-  height: 30px;
-  background: rgba(96, 76, 56, 0.76);
-  border-width: 1.8px;
-  box-shadow: 0 2px 6px rgba(34, 20, 10, 0.25);
-}
-.place-node.locked .node-seal svg { width: 13px; height: 13px; }
-.place-node.locked .node-label {
-  background: rgba(246, 236, 214, 0.78);
-  border-color: rgba(88, 66, 46, 0.42);
-  padding: 2px 8px;
-  box-shadow: 0 2px 6px rgba(32, 20, 10, 0.16);
-}
-.place-node.locked .node-label strong {
-  font-size: 13px;
-  color: #4a3727;
+@keyframes flagWave {
+  0%   { transform: skewY(-4deg) scaleX(0.96); }
+  100% { transform: skewY(5deg) scaleX(1.04); }
 }
 
-/* State 2: Reached Next Stop (Coming Soon Preview after Japan Cleared!) */
-.place-node.reached-soon .node-seal {
-  width: 36px;
-  height: 36px;
-  background: radial-gradient(circle at 35% 30%, #a57d4c, #6e4e2a 75%);
-  box-shadow: 0 0 0 3px rgba(226, 184, 96, 0.55), 0 4px 10px rgba(34, 20, 10, 0.35);
-}
-.place-node.reached-soon .node-seal svg { width: 17px; height: 17px; }
-
-/* State 3: Active Frontier (Japan 0/2 or 1/2!) */
-.place-node.active-frontier .node-seal {
-  background: radial-gradient(circle at 35% 30%, #cf463a, #96221c 74%, #6a1410);
-  box-shadow: 0 0 0 3px rgba(242, 200, 102, 0.62), 0 6px 16px rgba(34, 16, 10, 0.48);
-}
-
-/* State 4: Cleared (2/2 Conquered Flag!) */
-.place-node.cleared .node-seal {
-  background: radial-gradient(circle at 35% 30%, #3ca194, #1e6c63 74%, #134a44);
-  box-shadow: 0 0 0 3px rgba(74, 212, 192, 0.45), 0 6px 14px rgba(24, 34, 28, 0.42);
-}
-
-/* State 5: Hard Full-Run Grand Cleared (Golden Crown!) */
-.place-node.grand-cleared .node-seal {
-  background: radial-gradient(circle at 35% 30%, #f3c852, #b87b16 74%, #7c4d08);
-  box-shadow: 0 0 0 4px rgba(255, 220, 110, 0.65), 0 6px 18px rgba(72, 42, 8, 0.48);
-}
-
-.node-label {
+.lm-plaque {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 2px;
-  background: rgba(248, 238, 214, 0.94);
-  border: 1.5px solid #443020;
+  margin-top: -6px;
+  background: rgba(250, 240, 217, 0.95);
+  border: 1.6px solid #443020;
   border-radius: 4px;
-  padding: 3px 11px 4px;
-  box-shadow: 0 4px 10px rgba(30, 18, 8, 0.28);
+  padding: 3px 12px 4px;
+  box-shadow: 0 4px 12px rgba(28, 18, 8, 0.34);
   white-space: nowrap;
 }
-.place-node.active-frontier .node-label,
-.place-node.selected .node-label {
+.place-landmark.active-frontier .lm-plaque,
+.place-landmark.selected .lm-plaque {
   border-color: #96221c;
-  background: #fdf4df;
+  background: #fff7e4;
 }
-.place-node.cleared .node-label {
-  border-color: #1f6b62;
-}
-.place-node.grand-cleared .node-label {
-  border-color: #a87114;
-  background: #fff6dc;
+.place-landmark.cleared .lm-plaque { border-color: #1f6b62; }
+.place-landmark.grand-cleared .lm-plaque { border-color: #a87114; background: #fff6dc; }
+.place-landmark.frontier-soon .lm-plaque {
+  border-style: dashed;
+  border-color: #7c5c3b;
+  background: rgba(248, 238, 216, 0.88);
 }
 
-.node-label strong {
+.lm-plaque strong {
   font-size: 16px;
   font-weight: 900;
   color: #241810;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.08em;
   line-height: 1.15;
 }
 
-.node-dots {
+.lm-dots {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -1054,7 +1010,7 @@ body.in-atlas #overlay {
   font-weight: 800;
   color: #6b4e34;
 }
-.node-dots em { font-style: normal; margin-left: 2px; }
+.lm-dots em { font-style: normal; margin-left: 2px; }
 .prog-dot {
   width: 8px;
   height: 8px;
@@ -1063,294 +1019,361 @@ body.in-atlas #overlay {
   background: transparent;
   display: inline-block;
 }
-.prog-dot.done {
-  background: #96221c;
-}
+.prog-dot.done { background: #96221c; }
 
-.node-clear-tag {
-  font-size: 11px;
-  font-weight: 800;
-  color: #1c6a61;
-}
-.node-crown-tag {
-  font-size: 11px;
-  font-weight: 900;
-  color: #9e650d;
-}
-.node-soon-tag {
-  font-size: 10.5px;
-  font-weight: 700;
-  color: #7c5632;
-}
+.lm-tag { font-size: 11px; font-weight: 800; }
+.lm-tag.cleared { color: #1c6a61; }
+.lm-tag.crown   { color: #9c620a; }
+.lm-tag.soon    { color: #7c5834; font-size: 10.5px; }
 
-/* ---- Minimal Floating Corner Controls (95%+ Screen = Pure Map!) ---- */
-.atlas-corner-tl {
+/* ---- Top Battle-Cats-Inspired Campaign Header ---- */
+.atlas-top-header {
   position: fixed;
-  top: 18px;
-  left: 20px;
-  z-index: 20;
-  display: inline-flex;
+  top: 14px;
+  left: 18px;
+  right: 18px;
+  z-index: 22;
+  display: flex;
   align-items: center;
-  gap: 12px;
-  background: linear-gradient(90deg, rgba(248, 237, 210, 0.94), rgba(243, 228, 194, 0.85));
-  padding: 7px 18px 8px 14px;
-  clip-path: polygon(0% 0%, 100% 0%, 95% 100%, 0% 96%);
-  border-left: 3.5px solid #96221c;
-  filter: drop-shadow(0 4px 10px rgba(32, 20, 10, 0.25));
-  pointer-events: auto;
+  justify-content: space-between;
+  gap: 14px;
+  pointer-events: none;
 }
-.atlas-corner-tl h1 {
-  margin: 0;
+
+.atlas-brand-tag {
+  pointer-events: auto;
+  background: linear-gradient(90deg, rgba(249, 238, 212, 0.95), rgba(243, 228, 194, 0.86));
+  padding: 5px 18px 6px 13px;
+  clip-path: polygon(0% 0%, 100% 0%, 94% 100%, 0% 96%);
+  border-left: 3.5px solid #96221c;
+  filter: drop-shadow(0 3px 8px rgba(28, 18, 8, 0.28));
+  flex-shrink: 0;
+}
+.brand-en {
+  display: block;
+  font-size: 8.5px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  color: #8c2a21;
+  line-height: 1.1;
+}
+.atlas-brand-tag h1 {
+  margin: 1px 0 0;
   font-size: 20px;
   font-weight: 900;
   color: #241810;
   letter-spacing: 0.08em;
-}
-.atlas-prog-pill {
-  font-size: 12px;
-  font-weight: 800;
-  color: #7d251d;
-  padding-left: 10px;
-  border-left: 1.5px solid rgba(84, 58, 36, 0.28);
+  line-height: 1.15;
 }
 
-.atlas-corner-br {
-  position: fixed;
-  right: 20px;
-  bottom: 20px;
-  z-index: 20;
+.atlas-campaign-tabs {
+  pointer-events: auto;
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 6px;
+  background: rgba(248, 237, 210, 0.92);
+  border: 1.5px solid rgba(68, 48, 30, 0.45);
+  border-radius: 5px;
+  padding: 4px 6px;
+  box-shadow: 0 5px 16px rgba(26, 16, 8, 0.24);
 }
 
-.atlas-fab {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
+.camp-tab {
+  background: transparent;
+  border: 1.5px solid transparent;
+  border-radius: 3px;
+  padding: 4px 14px 5px;
+  cursor: pointer;
+  font-family: inherit;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  color: #463324;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+.camp-tab strong {
+  font-size: 13px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+.camp-tab small {
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #775c43;
+  white-space: nowrap;
+}
+.camp-tab:hover {
+  background: rgba(164, 126, 74, 0.14);
+}
+.camp-tab.active {
+  background: #302218;
+  border-color: #302218;
+  color: #fbf0d8;
+}
+.camp-tab.active small {
+  color: #e6c580;
+}
+.camp-tab.locked {
+  opacity: 0.62;
+}
+
+.atlas-header-right {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.atlas-mastery-badge {
   background: rgba(248, 237, 210, 0.94);
-  border: 1.5px solid #473322;
+  border: 1.5px solid rgba(68, 48, 30, 0.46);
+  border-radius: 4px;
+  padding: 6px 12px;
+  font-size: 12.5px;
+  font-weight: 900;
+  color: #7a4b10;
+  box-shadow: 0 3px 10px rgba(28, 18, 8, 0.22);
+  white-space: nowrap;
+}
+
+.atlas-top-fab {
+  width: 34px;
+  height: 34px;
+  border-radius: 4px;
+  background: rgba(248, 237, 210, 0.94);
+  border: 1.5px solid rgba(68, 48, 30, 0.46);
   color: #2b1e15;
   display: grid;
   place-items: center;
   cursor: pointer;
-  box-shadow: 0 4px 12px rgba(30, 18, 8, 0.28);
-  transition: transform 0.13s ease, background 0.14s ease, opacity 0.15s ease;
+  box-shadow: 0 3px 10px rgba(28, 18, 8, 0.22);
+  transition: transform 0.12s ease, background 0.14s ease, opacity 0.15s ease;
 }
-.atlas-fab svg { width: 19px; height: 19px; }
-.atlas-fab:hover {
-  transform: scale(1.08);
-  background: #fff7e4;
-}
-.atlas-fab.muted { opacity: 0.48; }
+.atlas-top-fab svg { width: 17px; height: 17px; }
+.atlas-top-fab:hover { transform: scale(1.07); background: #fff7e4; }
+.atlas-top-fab.muted { opacity: 0.48; }
 
-/* ---- Compact Clean Floating Place Card (3 Stages Only!) ---- */
-.place-card {
+/* ---- Bottom Battle-Cats-Style Stage Ribbon + Tactile Crimson Attack Seal ---- */
+.battle-dock {
   position: fixed;
-  left: 26px;
-  top: 50%;
-  transform: translateY(-50%);
-  width: min(390px, calc(100vw - 40px));
-  z-index: 24;
-  background: linear-gradient(168deg, #f9efd9 0%, #f1e1be 68%, #e6d1a6 100%);
-  border: 2px solid #422e1f;
-  box-shadow: inset 0 0 0 3px rgba(176, 140, 92, 0.42), 0 18px 46px rgba(24, 14, 7, 0.42);
-  border-radius: 5px;
-  padding: 15px 16px 16px;
-  animation: cardPopIn 0.2s cubic-bezier(0.22, 1, 0.36, 1);
-}
-.place-card[hidden] { display: none; }
-
-@keyframes cardPopIn {
-  from { opacity: 0; transform: translateY(-46%) scale(0.97); }
-  to   { opacity: 1; transform: translateY(-50%) scale(1); }
-}
-
-.place-card-head {
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 22;
+  width: min(920px, calc(100vw - 32px));
+  background: linear-gradient(180deg, rgba(250, 240, 216, 0.95), rgba(238, 221, 184, 0.94));
+  border: 2px solid #443020;
+  box-shadow: inset 0 0 0 2.5px rgba(178, 142, 92, 0.42), 0 14px 36px rgba(22, 14, 7, 0.40);
+  border-radius: 6px;
+  padding: 10px 16px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding-bottom: 10px;
-  margin-bottom: 11px;
-  border-bottom: 1.5px dashed rgba(82, 58, 38, 0.36);
+  gap: 16px;
+  animation: dockSlideUp 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
-.place-card-head h2 {
-  margin: 0;
-  font-size: 23px;
-  font-weight: 900;
-  color: #241810;
-  line-height: 1.1;
-}
-.place-card-en {
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.16em;
-  color: #7c5c40;
+.battle-dock[hidden] { display: none; }
+
+@keyframes dockSlideUp {
+  from { opacity: 0; transform: translate(-50%, 14px); }
+  to   { opacity: 1; transform: translate(-50%, 0); }
 }
 
-.card-status-pill {
-  margin-left: auto;
-  font-size: 11px;
-  font-weight: 800;
-  padding: 3px 9px;
-  border-radius: 3px;
-  background: rgba(154, 42, 34, 0.12);
-  color: #8c231b;
-  white-space: nowrap;
-}
-.card-status-pill.cleared {
-  background: rgba(34, 110, 100, 0.14);
-  color: #1c6a61;
-}
-.card-status-pill.crown {
-  background: rgba(204, 140, 24, 0.20);
-  color: #915c08;
-}
-
-.card-close-btn {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  border: 1px solid rgba(74, 52, 34, 0.35);
-  background: rgba(255, 248, 232, 0.7);
-  color: #3d2a1c;
-  font-size: 18px;
-  line-height: 1;
-  cursor: pointer;
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-}
-.card-close-btn:hover { background: #e8d2a7; }
-
-.card-stage-list {
+.dock-left {
   display: flex;
   flex-direction: column;
-  gap: 9px;
+  align-items: flex-start;
+  padding-right: 14px;
+  border-right: 1.5px dashed rgba(82, 58, 38, 0.36);
+  flex-shrink: 0;
+}
+.dock-left h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 900;
+  color: #241810;
+  letter-spacing: 0.06em;
+  line-height: 1.1;
+}
+.dock-place-status {
+  margin-top: 3px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #8a261d;
+  white-space: nowrap;
 }
 
-.stage-row {
+.dock-center {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.dock-stages {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.dock-stage-pill {
+  text-align: left;
+  background: rgba(255, 250, 239, 0.80);
+  border: 1.5px solid rgba(90, 64, 42, 0.36);
+  border-radius: 4px;
+  padding: 6px 10px;
+  cursor: pointer;
+  font-family: inherit;
+  color: #2b1e15;
+  transition: transform 0.12s ease, border-color 0.14s ease, background 0.14s ease;
+}
+.dock-stage-pill:hover {
+  background: #fffcf4;
+  border-color: #7c4d24;
+}
+.dock-stage-pill.selected {
+  background: #fff9ea;
+  border-color: #96221c;
+  box-shadow: inset 3px 0 0 #96221c, 0 3px 10px rgba(130, 32, 22, 0.16);
+}
+.dock-stage-pill.done {
+  border-color: rgba(34, 110, 100, 0.55);
+}
+.dock-stage-pill.grand {
+  background: linear-gradient(135deg, rgba(252, 234, 186, 0.85), rgba(242, 212, 146, 0.65));
+  border-color: #aa731a;
+}
+.dock-stage-pill.locked {
+  background: rgba(226, 212, 184, 0.56);
+  border-style: dashed;
+  opacity: 0.68;
+}
+
+.dsp-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  background: rgba(255, 250, 239, 0.85);
-  border: 1.5px solid rgba(90, 64, 42, 0.38);
-  border-radius: 4px;
-  padding: 10px 11px;
-  transition: border-color 0.14s ease, background 0.14s ease;
+  gap: 5px;
 }
-.stage-row.done {
-  border-color: rgba(34, 110, 100, 0.55);
-  background: rgba(244, 251, 248, 0.88);
-}
-.stage-row.locked {
-  background: rgba(232, 218, 190, 0.52);
-  border-style: dashed;
-  opacity: 0.72;
-}
-.stage-row.grand-row {
-  background: linear-gradient(135deg, rgba(252, 234, 186, 0.88), rgba(241, 211, 146, 0.68));
-  border-color: #a97118;
-}
-.stage-row.grand-row.locked {
-  background: rgba(235, 220, 188, 0.58);
-  border-color: rgba(136, 94, 44, 0.45);
-}
-
-.stage-info {
-  flex: 1;
-  min-width: 0;
-}
-.stage-top {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.stage-top strong {
-  font-size: 13.5px;
+.dsp-head strong {
+  font-size: 12.5px;
   font-weight: 900;
   color: #241810;
+  white-space: nowrap;
 }
-.stage-era-pill {
-  font-size: 10px;
+.dsp-badge {
+  font-size: 9.5px;
   font-weight: 800;
-  color: #216b62;
-  background: rgba(33, 107, 98, 0.12);
-  padding: 1px 6px;
+  color: #1f6b62;
+  background: rgba(31, 107, 98, 0.12);
+  padding: 1px 5px;
   border-radius: 2px;
+  white-space: nowrap;
 }
-.stage-era-pill.grand-pill {
+.dock-stage-pill.locked .dsp-badge {
+  color: #6b523b;
+  background: rgba(94, 72, 52, 0.14);
+}
+.dock-stage-pill.grand:not(.locked) .dsp-badge {
   color: #8c231b;
   background: rgba(154, 42, 34, 0.14);
 }
-.stage-meta {
-  font-size: 10.5px;
+.dsp-date {
+  display: block;
+  margin-top: 2px;
+  font-size: 10px;
   font-weight: 800;
   color: #8c2a21;
-  margin-top: 2px;
-}
-.stage-desc {
-  margin: 3px 0 0;
-  font-size: 11px;
-  line-height: 1.4;
-  color: #534031;
 }
 
-.stage-go-btn {
-  flex-shrink: 0;
-  min-width: 68px;
-  padding: 8px 12px;
-  border-radius: 999px;
-  border: 1.5px solid #f7ebd2;
-  background: radial-gradient(circle at 35% 30%, #cf463a, #96221c 74%, #6a1410);
-  color: #fdf2da;
-  font-family: inherit;
-  font-size: 12.5px;
-  font-weight: 900;
-  letter-spacing: 0.05em;
-  cursor: pointer;
-  box-shadow: 0 3px 9px rgba(68, 18, 12, 0.34);
-  transition: transform 0.12s ease, filter 0.14s ease;
+.dock-stage-desc {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #4a3728;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.stage-go-btn:not(:disabled):hover {
-  transform: scale(1.06);
+
+/* Tactile Battle-Cats-Inspired Crimson Wax Seal ATTACK Button! */
+.dock-attack-btn {
+  width: 78px;
+  height: 78px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 2.5px solid #f7ebd2;
+  padding: 4px;
+  background: radial-gradient(circle at 35% 30%, #d94a3c, #9a221b 68%, #68120e);
+  box-shadow: 0 6px 18px rgba(72, 16, 10, 0.45), 0 0 0 3px rgba(242, 200, 100, 0.35);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: transform 0.13s ease, filter 0.15s ease;
+  animation: attackBreathe 2.1s ease-in-out infinite alternate;
+}
+.dock-attack-btn.grand-attack {
+  background: radial-gradient(circle at 35% 30%, #ecb238, #a9690d 72%, #6e4105);
+}
+@keyframes attackBreathe {
+  from { transform: scale(1.0); }
+  to   { transform: scale(1.045); }
+}
+.dock-attack-btn:not(:disabled):hover {
+  animation: none;
+  transform: scale(1.09);
   filter: brightness(1.08);
 }
-.stage-go-btn.replay {
-  background: radial-gradient(circle at 35% 30%, #3ca194, #1e6c63 78%);
+.dock-attack-btn:not(:disabled):active {
+  transform: scale(0.95);
 }
-.stage-go-btn.grand-go:not(:disabled) {
-  background: radial-gradient(circle at 35% 30%, #df9d26, #9c5f0b 78%);
-}
-.stage-go-btn:disabled {
-  background: #8a7a68;
-  border-color: rgba(248, 236, 210, 0.5);
-  color: #efe4ce;
-  font-size: 11px;
-  padding: 6px 9px;
-  box-shadow: none;
+.dock-attack-btn:disabled {
+  animation: none;
+  opacity: 0.55;
   cursor: not-allowed;
 }
 
-/* Gentle Floating Toast */
+.attack-seal-inner {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  border: 1.5px dashed rgba(252, 236, 200, 0.72);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #fdf2da;
+  line-height: 1.05;
+}
+.attack-seal-inner strong {
+  font-size: 18px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  margin-left: 3px;
+}
+.attack-seal-inner small {
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  opacity: 0.88;
+}
+
 .atlas-toast {
   position: fixed;
   left: 50%;
-  bottom: 26px;
+  top: 78px;
   transform: translateX(-50%);
   z-index: 30;
-  background: rgba(44, 28, 18, 0.92);
+  background: rgba(44, 28, 18, 0.93);
   color: #fbf0d8;
   border: 1.5px solid rgba(242, 206, 136, 0.65);
   border-radius: 999px;
-  padding: 8px 18px;
-  font-size: 13px;
+  padding: 7px 18px;
+  font-size: 12.5px;
   font-weight: 800;
   letter-spacing: 0.04em;
-  box-shadow: 0 8px 24px rgba(18, 10, 6, 0.45);
+  box-shadow: 0 8px 24px rgba(18, 10, 6, 0.42);
   pointer-events: none;
 }
 .atlas-toast[hidden] { display: none; }
