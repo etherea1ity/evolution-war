@@ -459,22 +459,22 @@ window.EVO_STICKMAN = (() => {
     ctx.save();
     if (weapon === 'club') {
       ctx.translate(hand.x, hand.y); ctx.rotate(armAng);
-      poly(ctx, [pt(-2, -2), pt(22, -7), pt(28, 0), pt(22, 7), pt(-2, 2)], outlineWhite ? '#f4f7fa' : '#8a5836', outlineWhite ? null : BLK, 2.2);
+      poly(ctx, [pt(-2, -2), pt(22, -7), pt(28, 0), pt(22, 7), pt(-2, 2)], outlineWhite ? '#dda064' : '#8a5836', BLK, 2.0);
     } else if (weapon === 'maul') {
-      ctx.translate(hand.x, hand.y); ctx.rotate(armAng - 0.15);
-      ctx.strokeStyle = bodyCol; ctx.lineWidth = 4.5;
-      ctx.beginPath(); ctx.moveTo(-10, 0); ctx.lineTo(26, 0); ctx.stroke();
-      poly(ctx, [pt(18, -13), pt(36, -11), pt(38, 10), pt(18, 12)], '#dce4ec', BLK, 2.4);
-      poly(ctx, [pt(24, -12), pt(36, -11), pt(38, 10), pt(24, 11)], '#96a5b4');
+      ctx.translate(hand.x, hand.y); ctx.rotate(armAng - 0.08);
+      ctx.strokeStyle = outlineWhite ? '#cfa06e' : bodyCol; ctx.lineWidth = 4.5;
+      ctx.beginPath(); ctx.moveTo(-10, 0); ctx.lineTo(24, 0); ctx.stroke();
+      poly(ctx, [pt(16, -12), pt(34, -10), pt(36, 9), pt(16, 11)], '#dce4ec', BLK, 2.2);
+      poly(ctx, [pt(22, -11), pt(34, -10), pt(36, 9), pt(22, 10)], '#96a5b4');
     } else if (weapon === 'sling') {
       const spin = time * 12 + wind * 8;
-      ctx.strokeStyle = outlineWhite ? '#f4f7fa' : '#26384c';
+      ctx.strokeStyle = outlineWhite ? '#f4c652' : '#26384c';
       ctx.lineWidth = 2.6;
       ctx.beginPath();
-      ctx.ellipse(hand.x + 12, hand.y - 10, 18, 8, -0.35, 0, Math.PI * 1.65);
+      ctx.ellipse(hand.x + 8, hand.y - 6, 17, 7, -0.25, 0, Math.PI * 1.72);
       ctx.stroke();
-      ctx.fillStyle = '#dce4ec';
-      ctx.beginPath(); ctx.arc(hand.x + 12 + Math.cos(spin) * 16, hand.y - 10 + Math.sin(spin) * 8, 4.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#e8eff7';
+      ctx.beginPath(); ctx.arc(hand.x + 8 + Math.cos(spin) * 15, hand.y - 6 + Math.sin(spin) * 7, 4.5, 0, Math.PI * 2); ctx.fill();
     } else if (weapon === 'sword') {
       // Square Crimson/Teal Shield with white diamond dot (1:1!)
       poly(ctx, [pt(sh.x + 4, sh.y - 2), pt(sh.x + 26, sh.y - 6), pt(sh.x + 28, sh.y + 18), pt(sh.x + 6, sh.y + 22)], teamCol, BLK, 2.6);
@@ -566,8 +566,10 @@ window.EVO_STICKMAN = (() => {
     const h = canvas.height;
     ctx.clearRect(0, 0, w, h);
     ctx.save();
-    ctx.translate(w * 0.44, h * 0.90);
-    ctx.scale(h / 78, h / 78);
+    // Generous headroom so Club, Sling loop, and Stone Maul NEVER clip at top edge!
+    const sc = h / 102;
+    ctx.translate(w * 0.40, h * 0.96);
+    ctx.scale(sc, sc);
     drawStickmanCore(ctx, {
       unitId: def.id,
       side: 'player',
@@ -576,9 +578,9 @@ window.EVO_STICKMAN = (() => {
       isBoss: false,
       moving: true,
       walkPhase: 0.72,
-      wind: 0.42,
+      wind: def.weapon === 'maul' ? 0.14 : 0.18,
       strike: 0,
-      time: 1.0,
+      time: 0.25,
       uid: 2,
       outlineWhite: true,
     });

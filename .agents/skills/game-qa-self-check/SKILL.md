@@ -86,4 +86,5 @@ Never trust a sprite-processing script without inspecting both its alpha statist
 Before saying a build is ready, complete and briefly summarize:
 1. **Bot Matrix Results** (AFK / Rush / Economy / Balanced across chapters — time, win/loss, era reached, kills).
 2. **Asset & Alpha Audit** (all PNG alpha checks + visual inspection of any newly edited/cut sprites or stages).
-3. **Known Limitations / Polish Items** (be honest if something still needs tuning rather than hiding it!).
+3. **Live Rendered Frontend Screenshot Inspection** (capture real `1280×720` + mobile-landscape screenshots via headless Edge/Chrome against `http://127.0.0.1:8765/` and visually inspect them with `read_file` to catch clipped icons, text overlap, ghost artifacts, and contrast issues BEFORE delivery!).
+4. **Known Limitations / Polish Items** (be honest if something still needs tuning rather than hiding it!).

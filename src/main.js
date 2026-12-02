@@ -14,11 +14,16 @@
   const $ = id => document.getElementById(id);
 
   const styleBtns = [...document.querySelectorAll('.style-btn')];
-  let activeStyle = 'anime'; // 'stickman' | 'anime' | 'pen'
+  const urlParams = new URLSearchParams(window.location.search);
+  let activeStyle = 'stickman'; // 'stickman' | 'anime' | 'pen'
   try {
     const saved = localStorage.getItem(STYLE_KEY);
     if (saved === 'stickman' || saved === 'anime' || saved === 'pen') activeStyle = saved;
   } catch {}
+  const paramStyle = urlParams.get('style');
+  if (paramStyle === 'stickman' || paramStyle === 'anime' || paramStyle === 'pen') {
+    activeStyle = paramStyle;
+  }
 
   let lastEraDrawn = -1;
 
@@ -155,16 +160,16 @@
     if (state.phase === 'title') {
       picker.hidden = false;
       tag.textContent = ch.tag;
-      title.textContent = ch.title;
-      subtitle.textContent = ch.subtitle;
-      desc.textContent = ch.desc;
-      startBtn.textContent = 'PLAY · 开始战斗';
+      title.textContent = ch.cnTitle;
+      subtitle.textContent = '石器时代 → 青铜时代 → 火药时代';
+      desc.textContent = ch.cnDesc || ch.desc;
+      startBtn.textContent = '开始战斗';
     } else if (state.phase === 'paused') {
-      tag.textContent = `PAUSED · ${ch.cnTitle}`;
-      title.textContent = 'TAKE A BREATHER';
-      subtitle.textContent = `Elapsed ${formatTime(state.time)}`;
-      desc.textContent = 'Your pop-up army is waiting for your command.';
-      startBtn.textContent = 'RESUME · 继续';
+      tag.textContent = `已暂停 · ${ch.cnTitle}`;
+      title.textContent = '暂歇片刻';
+      subtitle.textContent = `已战斗 ${formatTime(state.time)}`;
+      desc.textContent = '大军正在原地待命，随时继续推进。';
+      startBtn.textContent = '继续战斗';
       restartBtn.hidden = false;
     } else if (state.phase === 'victory') {
       const stars = ENGINE.computeStars(state);
@@ -173,34 +178,34 @@
         persistStars();
       }
       const era = ERAS[state.player.era];
-      tag.textContent = `VICTORY · ${ch.cnTitle} 通关！`;
-      title.textContent = 'FORTRESS SMASHED!';
-      subtitle.textContent = `Finished in ${era.name} (${era.cn})`;
-      desc.textContent = 'Your evolved army crushed the crimson fortress!';
+      tag.textContent = `胜利 · ${ch.cnTitle} 通关！`;
+      title.textContent = '攻破敌方要塞！';
+      subtitle.textContent = `通关时代：${era.cn}`;
+      desc.textContent = '你的进化军团彻底击溃了绯红防线！';
       starsBox.hidden = false;
       starsBox.textContent = '★'.repeat(stars) + '☆'.repeat(3 - stars);
       stats.hidden = false;
       stats.innerHTML = `
-        <div class="stat-chip">⏱ Time: ${formatTime(state.time)}</div>
-        <div class="stat-chip">⚔ Kills: ${state.stats.kills}</div>
-        <div class="stat-chip">✨ Evolutions: ${state.stats.evolutions}</div>
+        <div class="stat-chip">⏱ 用时 ${formatTime(state.time)}</div>
+        <div class="stat-chip">⚔ 击杀 ${state.stats.kills}</div>
+        <div class="stat-chip">✨ 进化 ${state.stats.evolutions} 次</div>
       `;
-      startBtn.textContent = 'REPLAY · 再来一局';
+      startBtn.textContent = '再来一局';
       if (selectedChapter + 1 < CHAPTERS.length) {
         nextBtn.hidden = false;
       }
       renderChapterPicker();
     } else if (state.phase === 'defeat') {
-      tag.textContent = 'DEFEAT · 城堡陷落';
-      title.textContent = 'TRY AGAIN!';
-      subtitle.textContent = 'Tip: Fortify your Castle Weapon (Lv.2) to crush heavy pushes!';
-      desc.textContent = 'Upgrade income early, mount an era-matched weapon on your castle roof, and save your Evolution shockwave for clutch saves.';
+      tag.textContent = '战败 · 城堡陷落';
+      title.textContent = '再试一次！';
+      subtitle.textContent = '提示：前期升产能、屋顶架城防，关键时刻用进化冲击波翻盘！';
+      desc.textContent = '不要只出单一低费兵，合理搭配前排与远程并及时进化时代。';
       stats.hidden = false;
       stats.innerHTML = `
-        <div class="stat-chip">⏱ Survived: ${formatTime(state.time)}</div>
-        <div class="stat-chip">⚔ Kills: ${state.stats.kills}</div>
+        <div class="stat-chip">⏱ 坚持 ${formatTime(state.time)}</div>
+        <div class="stat-chip">⚔ 击杀 ${state.stats.kills}</div>
       `;
-      startBtn.textContent = 'RETRY · 重新挑战';
+      startBtn.textContent = '重新挑战';
       picker.hidden = false;
     }
   }
@@ -342,9 +347,11 @@
   });
   $('btn-restart').addEventListener('click', () => startNewBattle(selectedChapter));
   $('btn-pause').addEventListener('click', togglePause);
+  const SVG_SOUND_ON = `<svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="4,8 8.5,8 13,4 13,18 8.5,14 4,14" fill="currentColor" stroke="none"/><path d="M16 7.5a5 5 0 0 1 0 7"/><path d="M18.6 5a8.5 8.5 0 0 1 0 12"/></svg>`;
+  const SVG_SOUND_OFF = `<svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="4,8 8.5,8 13,4 13,18 8.5,14 4,14" fill="currentColor" stroke="none"/><line x1="16" y1="8" x2="21" y2="14"/><line x1="21" y1="8" x2="16" y2="14"/></svg>`;
   $('btn-mute').addEventListener('click', () => {
     const muted = AUDIO.toggleMute();
-    $('btn-mute').textContent = muted ? '🔇' : '🔊';
+    $('btn-mute').innerHTML = muted ? SVG_SOUND_OFF : SVG_SOUND_ON;
   });
 
   unitButtons.forEach((btn, idx) => {
@@ -441,6 +448,17 @@
   }
 
   setupTitleShowcase();
+  if (urlParams.get('demo') === '1') {
+    startNewBattle(Number(urlParams.get('ch')) || 0);
+    // Fast-forward a few seconds of lively battle so screenshots capture real combat!
+    for (let i = 0; i < 240; i++) {
+      if (i === 10 || i === 80) ENGINE.deployUnit(state, 0);
+      if (i === 40 || i === 130) ENGINE.deployUnit(state, 1);
+      if (i === 180) ENGINE.deployUnit(state, 2);
+      ENGINE.step(state, 0.05);
+    }
+    updateHud();
+  }
   RENDER.onReady(() => {
     lastEraDrawn = -1;
     updateHud();
