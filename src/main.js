@@ -6,6 +6,7 @@
   const ENGINE = window.EVO_ENGINE;
   const RENDER = window.EVO_RENDER;
   const AUDIO = window.EVO_AUDIO;
+  const WORLD_UI = window.EVO_WORLD_UI;
 
   const STORAGE_KEY = 'evolution-war.storybook.stars.v1';
   const STYLE_KEY = 'evolution-war.candidate.style.v1';
@@ -54,10 +55,27 @@
   }
 
   let selectedChapter = 0;
+  let activeMission = null;
   let state = ENGINE.createState(selectedChapter);
   let lastFrame = performance.now();
 
   const unitButtons = [...document.querySelectorAll('.unit-btn')];
+
+  function openWorldAtlas() {
+    AUDIO.stopBgm();
+    setupTitleShowcase();
+    $('overlay').hidden = true;
+    if (WORLD_UI) WORLD_UI.show();
+  }
+
+  function launchFromWorld(mission) {
+    activeMission = mission || null;
+    if (WORLD_UI) WORLD_UI.hide();
+    const chIdx = (mission && mission.data && typeof mission.data.chapterIndex === 'number')
+      ? mission.data.chapterIndex
+      : 0;
+    startNewBattle(chIdx, mission);
+  }
 
   function renderChapterPicker() {
     const picker = $('chapter-picker');
@@ -102,10 +120,21 @@
     updateHud();
   }
 
-  function startNewBattle(chIdx = selectedChapter) {
+  function startNewBattle(chIdx = selectedChapter, mission = activeMission) {
     selectedChapter = chIdx;
+    activeMission = mission || activeMission;
     AUDIO.unlock();
+    if (WORLD_UI) WORLD_UI.hide();
     state = ENGINE.createState(selectedChapter);
+    // Apply subtle national relic flavor when launching from the World Atlas!
+    if (activeMission && activeMission.nation) {
+      if (activeMission.nation.id === 'japan') {
+        state.player.energy += 20;
+      } else if (activeMission.nation.id === 'italy') {
+        state.player.maxHp = Math.round(state.player.maxHp * 1.12);
+        state.player.hp = state.player.maxHp;
+      }
+    }
     state.phase = 'playing';
     lastEraDrawn = -1;
     syncOverlay();
@@ -158,6 +187,10 @@
     restartBtn.hidden = true;
 
     if (state.phase === 'title') {
+      if (WORLD_UI && !$('world-home').hidden) {
+        overlay.hidden = true;
+        return;
+      }
       picker.hidden = false;
       tag.textContent = ch.tag;
       title.textContent = ch.cnTitle;
@@ -165,10 +198,11 @@
       desc.textContent = ch.cnDesc || ch.desc;
       startBtn.textContent = '开始战斗';
     } else if (state.phase === 'paused') {
-      tag.textContent = `已暂停 · ${ch.cnTitle}`;
+      const mLabel = activeMission ? `${activeMission.data.date} · ${activeMission.data.title}` : ch.cnTitle;
+      tag.textContent = `已暂停 · ${mLabel}`;
       title.textContent = '暂歇片刻';
       subtitle.textContent = `已战斗 ${formatTime(state.time)}`;
-      desc.textContent = '大军正在原地待命，随时继续推进。';
+      desc.textContent = '大军正在原地待命，随时继续推进或返回世界地图。';
       startBtn.textContent = '继续战斗';
       restartBtn.hidden = false;
     } else if (state.phase === 'victory') {
@@ -177,11 +211,15 @@
         savedStars[selectedChapter] = stars;
         persistStars();
       }
+      if (WORLD_UI && activeMission) {
+        WORLD_UI.recordVictory(activeMission, stars);
+      }
       const era = ERAS[state.player.era];
-      tag.textContent = `胜利 · ${ch.cnTitle} 通关！`;
+      const mLabel = activeMission ? `${activeMission.data.date} · ${activeMission.data.title}` : ch.cnTitle;
+      tag.textContent = `胜利 · ${mLabel} 通关！`;
       title.textContent = '攻破敌方要塞！';
       subtitle.textContent = `通关时代：${era.cn}`;
-      desc.textContent = '你的进化军团彻底击溃了绯红防线！';
+      desc.textContent = '你的进化军团彻底击溃了绯红防线，战果已铭刻进世界战史图册！';
       starsBox.hidden = false;
       starsBox.textContent = '★'.repeat(stars) + '☆'.repeat(3 - stars);
       stats.hidden = false;
@@ -191,7 +229,7 @@
         <div class="stat-chip">✨ 进化 ${state.stats.evolutions} 次</div>
       `;
       startBtn.textContent = '再来一局';
-      if (selectedChapter + 1 < CHAPTERS.length) {
+      if (!activeMission && selectedChapter + 1 < CHAPTERS.length) {
         nextBtn.hidden = false;
       }
       renderChapterPicker();
@@ -206,7 +244,7 @@
         <div class="stat-chip">⚔ 击杀 ${state.stats.kills}</div>
       `;
       startBtn.textContent = '重新挑战';
-      picker.hidden = false;
+      picker.hidden = Boolean(activeMission);
     }
   }
 
@@ -346,13 +384,17 @@
     startNewBattle(Math.min(CHAPTERS.length - 1, selectedChapter + 1));
   });
   $('btn-restart').addEventListener('click', () => startNewBattle(selectedChapter));
+  $('btn-world-map')?.addEventListener('click', openWorldAtlas);
+  $('btn-top-map')?.addEventListener('click', openWorldAtlas);
   $('btn-pause').addEventListener('click', togglePause);
   const SVG_SOUND_ON = `<svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="4,8 8.5,8 13,4 13,18 8.5,14 4,14" fill="currentColor" stroke="none"/><path d="M16 7.5a5 5 0 0 1 0 7"/><path d="M18.6 5a8.5 8.5 0 0 1 0 12"/></svg>`;
   const SVG_SOUND_OFF = `<svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="4,8 8.5,8 13,4 13,18 8.5,14 4,14" fill="currentColor" stroke="none"/><line x1="16" y1="8" x2="21" y2="14"/><line x1="21" y1="8" x2="16" y2="14"/></svg>`;
-  $('btn-mute').addEventListener('click', () => {
+  function handleToggleMute() {
     const muted = AUDIO.toggleMute();
     $('btn-mute').innerHTML = muted ? SVG_SOUND_OFF : SVG_SOUND_ON;
-  });
+    if (WORLD_UI) WORLD_UI.syncMute(muted);
+  }
+  $('btn-mute').addEventListener('click', handleToggleMute);
 
   unitButtons.forEach((btn, idx) => {
     btn.addEventListener('click', () => {
@@ -401,6 +443,10 @@
 
   window.addEventListener('keydown', (ev) => {
     if (ev.repeat) return;
+    if (document.body.classList.contains('in-atlas')) {
+      if (ev.key === 'Escape' && WORLD_UI) WORLD_UI.closeDrawer();
+      return;
+    }
     const k = ev.key.toLowerCase();
     if (k === ' ') {
       ev.preventDefault();
@@ -447,8 +493,15 @@
     requestAnimationFrame(frame);
   }
 
-  setupTitleShowcase();
+  if (WORLD_UI) {
+    WORLD_UI.init({
+      onLaunch: launchFromWorld,
+      onToggleMute: handleToggleMute,
+    });
+  }
+
   if (urlParams.get('demo') === '1') {
+    setupTitleShowcase();
     startNewBattle(Number(urlParams.get('ch')) || 0);
     const forcedEra = urlParams.get('era');
     if (forcedEra !== null) {
@@ -468,6 +521,8 @@
       ENGINE.step(state, 0.05);
     }
     updateHud();
+  } else {
+    openWorldAtlas();
   }
   RENDER.onReady(() => {
     lastEraDrawn = -1;
