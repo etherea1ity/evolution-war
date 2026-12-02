@@ -1,22 +1,30 @@
-// Living Full-Screen Draggable World Map (Battle Cats UX + 60fps Pen-Ink Ambient Canvas + Progressive Reveal)
+// Pure Hand-Inked World Map Renderer — Native Retina Canvas + Seamless Horizontal Wrapping + 1:1 Screen-Space Landmarks
 window.EVO_WORLD_UI = (() => {
   'use strict';
 
   const WORLD = window.EVO_WORLD;
   const PROGRESS_KEY = 'evolution-war.world.japan.v2';
+  const MAP_W = WORLD.MAP_SIZE.width;   // 1726 lossless PNG
+  const MAP_H = WORLD.MAP_SIZE.height;  // 887  lossless PNG
 
-  let progress = {}; // { [stageId]: stars (1..3) }
-  let activeCampaign = 'main'; // 'main' | 'hard'
+  let progress = {};
+  let activeCampaign = 'main';
   let selectedPlaceId = 'japan';
   let selectedStageId = 'jp_1';
-  let dockOpen = true;
+  let dispatchOpen = true;
   let callbacks = { onLaunch: null, onToggleMute: null };
 
-  // Camera state (world coords: 2800 x 1400)
+  // Preload lossless seamless map image
+  const mapImg = new Image();
+  let mapReady = false;
+  mapImg.onload = () => { mapReady = true; };
+  mapImg.src = 'assets/styles/pen/world_map.png';
+
+  // Camera state (world coords in 1726x887, horizontal infinite seamless wrap!)
   const cam = {
     x: 0,
     y: 0,
-    zoom: 0.92,
+    zoom: 1.08,
     vx: 0,
     vy: 0,
     dragging: false,
@@ -26,56 +34,51 @@ window.EVO_WORLD_UI = (() => {
     lastY: 0,
     downX: 0,
     downY: 0,
-    animId: null,
     target: null,
   };
 
-  // Living 60fps Ambient World Entities (coords in 1400x700 FX canvas -> 2x maps to 2800x1400!)
-  const FX_W = 1400;
-  const FX_H = 700;
-  let fxRaf = null;
-  let fxLast = 0;
-  let fxTime = 0;
-  let fxVisible = false;
+  let rafId = null;
+  let lastNow = 0;
+  let elapsed = 0;
+  let isVisible = false;
+  let toastTimer = null;
 
-  const clouds = Array.from({ length: 15 }, (_, i) => ({
-    x: (i * 103 + 45) % FX_W,
-    y: 55 + ((i * 89) % (FX_H - 130)),
-    w: 58 + (i % 4) * 26,
-    h: 19 + (i % 3) * 7,
-    speed: 4.5 + (i % 5) * 2.1,
-    alpha: 0.16 + (i % 3) * 0.055,
-    puffs: 3 + (i % 2),
+  // Crisp subtle hand-inked ambient life (world coords in 1726x887!)
+  const clouds = Array.from({ length: 11 }, (_, i) => ({
+    x: (i * 167 + 90) % MAP_W,
+    y: 75 + ((i * 109) % (MAP_H - 180)),
+    w: 72 + (i % 3) * 34,
+    h: 22 + (i % 3) * 8,
+    speed: 6.5 + (i % 4) * 2.4,
+    alpha: 0.14 + (i % 3) * 0.04,
   }));
 
   const ships = [
-    { x: 1185, y: 295, vx: 6.2,  vy: 0.6,  dir: 1,  phase: 0.4,  minX: 1090, maxX: 1345 }, // Pacific East of Japan
-    { x: 1140, y: 385, vx: -5.4, vy: 0.3,  dir: -1, phase: 2.1,  minX: 1060, maxX: 1275 }, // East China / Philippine Sea
-    { x: 920,  y: 445, vx: 5.0,  vy: -0.2, dir: 1,  phase: 4.0,  minX: 835,  maxX: 1030 }, // Indian Ocean
-    { x: 465,  y: 295, vx: 5.8,  vy: 0.4,  dir: 1,  phase: 1.3,  minX: 390,  maxX: 555  }, // North Atlantic
-    { x: 545,  y: 505, vx: -4.8, vy: -0.3, dir: -1, phase: 3.5,  minX: 465,  maxX: 610  }, // South Atlantic
+    { x: 1465, y: 385, vx: 6.2,  phase: 0.5, minX: 1350, maxX: 1650 }, // East of Japan / Pacific
+    { x: 1385, y: 495, vx: -5.4, phase: 2.2, minX: 1280, maxX: 1490 }, // Philippine / South China Sea
+    { x: 1125, y: 540, vx: 4.8,  phase: 4.1, minX: 1010, maxX: 1245 }, // Indian Ocean
+    { x: 565,  y: 365, vx: 5.5,  phase: 1.4, minX: 470,  maxX: 675  }, // North Atlantic
+    { x: 660,  y: 625, vx: -4.6, phase: 3.3, minX: 560,  maxX: 745  }, // South Atlantic
   ];
 
-  const birds = Array.from({ length: 6 }, (_, i) => ({
-    x: 180 + i * 215,
-    y: 120 + (i % 3) * 145,
-    speed: 14 + (i % 3) * 4,
-    phase: i * 1.4,
+  const birds = Array.from({ length: 5 }, (_, i) => ({
+    x: (i * 340 + 180) % MAP_W,
+    y: 165 + (i % 3) * 165,
+    speed: 17 + (i % 3) * 4,
+    phase: i * 1.5,
     count: 3 + (i % 2),
   }));
 
-  const waveGlints = Array.from({ length: 34 }, (_, i) => ({
-    x: (i * 197 + 60) % FX_W,
-    y: 80 + ((i * 131) % (FX_H - 160)),
-    phase: i * 0.9,
-    len: 10 + (i % 3) * 6,
-  }));
-
   const smokePuffs = [];
-  let smokeSpawnAccum = 0;
+  let smokeAccum = 0;
 
-  let toastTimer = null;
+  // Monochrome antique sepia-ink SVGs (ZERO Windows emojis!)
+  const ICO_LOCK = `<svg class="ink-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="7.2" width="9" height="6.8" rx="1"/><path d="M5.5 7.2V5.2a2.5 2.5 0 0 1 5 0v2"/></svg>`;
+  const ICO_CHECK = `<svg class="ink-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="3,8.5 6.5,12 13,4.5"/></svg>`;
+  const ICO_CROWN = `<svg class="ink-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M2.2 12L3.2 5.2L6.2 8.2L8 3.6L9.8 8.2L12.8 5.2L13.8 12Z"/></svg>`;
+
   const $ = id => document.getElementById(id);
+  const landmarkEls = new Map();
 
   function loadProgress() {
     try {
@@ -119,8 +122,10 @@ window.EVO_WORLD_UI = (() => {
     const prevPlace = index > 0 ? WORLD.PLACES[index - 1] : null;
     const prevCleared = !prevPlace || isPlaceCleared(prevPlace);
     if (!place.implemented) {
+      // Show immediate next stop (China) quietly along the dotted horizon arc right from Japan, matching 03-日本起点-选关预览.png!
+      const showAsNextHorizon = index === 1;
       return {
-        visible: prevCleared, // Progressive reveal: ONLY show next stop after previous is conquered!
+        visible: prevCleared || showAsNextHorizon,
         unlocked: prevCleared,
         comingSoon: true,
         clearedCount: 0,
@@ -143,15 +148,6 @@ window.EVO_WORLD_UI = (() => {
       grandUnlocked: cleared,
       grandCleared: place.grandStage ? isCleared(place.grandStage.id) : false,
     };
-  }
-
-  function getFrontierPlace() {
-    for (let i = WORLD.PLACES.length - 1; i >= 0; i--) {
-      const p = WORLD.PLACES[i];
-      const st = getPlaceStatus(p, i);
-      if (st.unlocked && !st.comingSoon) return p;
-    }
-    return WORLD.PLACES[0];
   }
 
   function findPlace(id) {
@@ -177,8 +173,8 @@ window.EVO_WORLD_UI = (() => {
     return pick;
   }
 
-  // ---- Camera Pan & Cursor-Anchored Zoom ----
-  function getViewportSize() {
+  // ---- Crisp Native Camera Math (Horizontal Seamless Wrap + Vertical Clamp) ----
+  function getViewport() {
     const vp = $('atlas-viewport');
     return {
       w: vp ? vp.clientWidth || window.innerWidth : window.innerWidth,
@@ -187,45 +183,50 @@ window.EVO_WORLD_UI = (() => {
   }
 
   function getMinZoom() {
-    const { w, h } = getViewportSize();
-    return Math.max(w / WORLD.MAP_SIZE.width, h / WORLD.MAP_SIZE.height);
+    const { h } = getViewport();
+    // Fit vertical height cleanly; horizontal wraps seamlessly forever!
+    return Math.max(0.76, h / MAP_H);
   }
 
   function getMaxZoom() {
-    return Math.max(1.55, getMinZoom() * 2.4);
+    // Cap safely at 1.48x native pixels so lossless 1726x887 PNG NEVER blurs into mosaic!
+    return Math.max(1.48, getMinZoom() * 1.65);
   }
 
   function clampCamera() {
-    const { w, h } = getViewportSize();
-    const minZ = getMinZoom();
-    cam.zoom = Math.max(minZ, Math.min(getMaxZoom(), cam.zoom));
-    const scaledW = WORLD.MAP_SIZE.width * cam.zoom;
-    const scaledH = WORLD.MAP_SIZE.height * cam.zoom;
-    cam.x = Math.max(Math.min(0, w - scaledW), Math.min(0, cam.x));
-    cam.y = Math.max(Math.min(0, h - scaledH), Math.min(0, cam.y));
+    const { h } = getViewport();
+    cam.zoom = Math.max(getMinZoom(), Math.min(getMaxZoom(), cam.zoom));
+    const scaledW = MAP_W * cam.zoom;
+    const scaledH = MAP_H * cam.zoom;
+    // Wrap cam.x seamlessly into (-scaledW, 0]
+    cam.x = ((cam.x % scaledW) + scaledW) % scaledW;
+    if (cam.x > 0) cam.x -= scaledW;
+    // Clamp vertical cleanly to poles
+    const minY = Math.min(0, h - scaledH);
+    cam.y = Math.max(minY, Math.min(0, cam.y));
   }
 
-  function applyCameraTransform() {
-    const el = $('atlas-world');
-    if (!el) return;
-    clampCamera();
-    el.style.transform = `translate3d(${cam.x.toFixed(1)}px, ${cam.y.toFixed(1)}px, 0) scale(${cam.zoom.toFixed(4)})`;
-    const pinScale = Math.max(0.76, Math.min(1.16, 1 / Math.pow(cam.zoom, 0.52)));
-    el.style.setProperty('--pin-scale', pinScale.toFixed(3));
+  function worldToScreenX(wx) {
+    const { w } = getViewport();
+    const scaledW = MAP_W * cam.zoom;
+    let sx = cam.x + wx * cam.zoom;
+    // Pick the wrapped tile copy closest to the viewport center
+    while (sx < w * 0.5 - scaledW * 0.5) sx += scaledW;
+    while (sx > w * 0.5 + scaledW * 0.5) sx -= scaledW;
+    return sx;
   }
 
   function focusPlace(place, desiredZoom = null, animate = true) {
     if (!place) return;
-    const { w, h } = getViewportSize();
-    const minZ = getMinZoom();
+    const { w, h } = getViewport();
     const z = desiredZoom !== null
-      ? Math.max(minZ, Math.min(getMaxZoom(), desiredZoom))
-      : Math.max(minZ * 1.55, 0.90);
-    const worldPxX = (place.x / 100) * WORLD.MAP_SIZE.width;
-    const worldPxY = (place.y / 100) * WORLD.MAP_SIZE.height;
-    // Frame Japan slightly above center so the bottom Battle-Cats stage bar never crowds it!
-    const targetX = w * 0.56 - worldPxX * z;
-    const targetY = h * 0.42 - worldPxY * z;
+      ? Math.max(getMinZoom(), Math.min(getMaxZoom(), desiredZoom))
+      : Math.max(getMinZoom() * 1.15, 1.06);
+    const wx = (place.x / 100) * MAP_W;
+    const wy = (place.y / 100) * MAP_H;
+    // Frame Japan cleanly in upper-right-center (just like 03-日本起点-选关预览.png!)
+    const targetX = w * 0.66 - wx * z;
+    const targetY = h * 0.44 - wy * z;
 
     if (!animate) {
       cam.target = null;
@@ -234,251 +235,310 @@ window.EVO_WORLD_UI = (() => {
       cam.zoom = z;
       cam.x = targetX;
       cam.y = targetY;
-      applyCameraTransform();
+      clampCamera();
       return;
     }
     cam.vx = 0;
     cam.vy = 0;
     cam.target = { x: targetX, y: targetY, zoom: z };
-    startCamLoop();
   }
 
-  function startCamLoop() {
-    if (cam.animId) return;
-    const tick = () => {
-      cam.animId = null;
-      if (cam.target) {
-        const dx = cam.target.x - cam.x;
-        const dy = cam.target.y - cam.y;
-        const dz = cam.target.zoom - cam.zoom;
-        cam.x += dx * 0.15;
-        cam.y += dy * 0.15;
-        cam.zoom += dz * 0.15;
-        applyCameraTransform();
-        if (Math.abs(dx) > 0.6 || Math.abs(dy) > 0.6 || Math.abs(dz) > 0.002) {
-          cam.animId = requestAnimationFrame(tick);
-        } else {
-          cam.x = cam.target.x;
-          cam.y = cam.target.y;
-          cam.zoom = cam.target.zoom;
-          cam.target = null;
-          applyCameraTransform();
-        }
-        return;
-      }
+  // ---- Crisp Native-DPR Canvas Rendering (Map + Living Ink Ambient FX + Dotted Route) ----
+  function syncCanvasSize() {
+    const canvas = $('atlas-canvas');
+    if (!canvas) return null;
+    const { w, h } = getViewport();
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const pw = Math.max(1, Math.round(w * dpr));
+    const ph = Math.max(1, Math.round(h * dpr));
+    if (canvas.width !== pw || canvas.height !== ph) {
+      canvas.width = pw;
+      canvas.height = ph;
+    }
+    return { canvas, ctx: canvas.getContext('2d'), w, h, dpr };
+  }
 
-      if (!cam.dragging && (Math.abs(cam.vx) > 0.35 || Math.abs(cam.vy) > 0.35)) {
-        cam.x += cam.vx;
-        cam.y += cam.vy;
-        cam.vx *= 0.90;
-        cam.vy *= 0.90;
-        applyCameraTransform();
-        cam.animId = requestAnimationFrame(tick);
-      } else {
-        cam.vx = 0;
-        cam.vy = 0;
+  function renderCanvasFrame(dt) {
+    const info = syncCanvasSize();
+    if (!info) return;
+    const { ctx, w, h, dpr } = info;
+
+    ctx.save();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+
+    // Fill antique ocean parchment base
+    ctx.fillStyle = '#8fa4aa';
+    ctx.fillRect(0, 0, w, h);
+
+    const scaledW = MAP_W * cam.zoom;
+    const scaledH = MAP_H * cam.zoom;
+
+    // 1. Draw lossless 1726x887 seamless world map (tiled horizontally for infinite globe drag!)
+    if (mapReady) {
+      for (let tile = -1; tile <= 2; tile++) {
+        const dx = cam.x + tile * scaledW;
+        if (dx + scaledW < -2 || dx > w + 2) continue;
+        ctx.drawImage(mapImg, dx, cam.y, scaledW, scaledH);
+      }
+    }
+
+    // Helper: draw something at all visible wrapped tile offsets
+    const forEachVisibleX = (wx, pad, fn) => {
+      for (let tile = -1; tile <= 2; tile++) {
+        const sx = cam.x + tile * scaledW + wx * cam.zoom;
+        if (sx >= -pad && sx <= w + pad) fn(sx);
       }
     };
-    cam.animId = requestAnimationFrame(tick);
-  }
 
-  // ---- Living 60fps Hand-Inked Ambient World Canvas ----
-  function drawLivingFx(now) {
-    if (!fxVisible) {
-      fxRaf = null;
-      return;
-    }
-    const dt = Math.min(0.05, (now - (fxLast || now)) / 1000);
-    fxLast = now;
-    fxTime += dt;
-
-    const canvas = $('atlas-fx-canvas');
-    if (canvas) {
-      const ctx = canvas.getContext('2d');
-      ctx.clearRect(0, 0, FX_W, FX_H);
-
-      // 1. Subtle shimmer glints on open watercolor oceans
-      ctx.strokeStyle = 'rgba(255, 248, 232, 0.42)';
-      ctx.lineWidth = 1.2;
-      ctx.lineCap = 'round';
-      for (const wg of waveGlints) {
-        const pulse = Math.sin(fxTime * 1.4 + wg.phase);
-        if (pulse <= 0.15) continue;
-        ctx.globalAlpha = (pulse - 0.15) * 0.52;
-        ctx.beginPath();
-        ctx.moveTo(wg.x - wg.len * 0.5, wg.y);
-        ctx.quadraticCurveTo(wg.x, wg.y - 2.4, wg.x + wg.len * 0.5, wg.y);
-        ctx.stroke();
-      }
-      ctx.globalAlpha = 1;
-
-      // 2. Animated Hand-Inked Sailing Ships cruising with subtle wakes!
-      for (const sh of ships) {
-        sh.x += sh.vx * dt;
-        sh.y += sh.vy * dt;
-        if (sh.x > sh.maxX) { sh.vx = -Math.abs(sh.vx); sh.dir = -1; }
-        if (sh.x < sh.minX) { sh.vx = Math.abs(sh.vx); sh.dir = 1; }
-        const bob = Math.sin(fxTime * 2.4 + sh.phase) * 1.6;
-        const tilt = Math.sin(fxTime * 2.0 + sh.phase) * 0.06;
-
-        // Soft trailing wake ripples behind the hull
+    // 2. Dotted hand-inked journey arc from Japan -> China (exact look of 03-日本起点-选关预览.png!)
+    const jp = WORLD.PLACES[0];
+    const cn = WORLD.PLACES[1];
+    if (jp && cn) {
+      const jpCleared = isPlaceCleared(jp);
+      const ax = (jp.x / 100) * MAP_W;
+      const ay = (jp.y / 100) * MAP_H;
+      const bx = (cn.x / 100) * MAP_W;
+      const by = (cn.y / 100) * MAP_H;
+      for (let tile = -1; tile <= 2; tile++) {
+        const x1 = cam.x + tile * scaledW + ax * cam.zoom;
+        const y1 = cam.y + ay * cam.zoom;
+        const x2 = cam.x + tile * scaledW + bx * cam.zoom;
+        const y2 = cam.y + by * cam.zoom;
+        if (Math.max(x1, x2) < -40 || Math.min(x1, x2) > w + 40) continue;
+        const mx = (x1 + x2) * 0.5;
+        const my = (y1 + y2) * 0.5 - 26 * cam.zoom;
         ctx.save();
-        ctx.translate(sh.x, sh.y + bob);
-        ctx.strokeStyle = 'rgba(252, 244, 224, 0.55)';
-        ctx.lineWidth = 1.1;
-        for (let k = 1; k <= 3; k++) {
-          ctx.globalAlpha = 0.5 - k * 0.13;
-          ctx.beginPath();
-          ctx.moveTo(-sh.dir * (7 + k * 5), 4 + k * 0.6);
-          ctx.lineTo(-sh.dir * (12 + k * 7), 5 + k * 0.9);
-          ctx.stroke();
-        }
-        ctx.globalAlpha = 0.88;
-        ctx.rotate(tilt);
-        ctx.scale(sh.dir, 1);
-
-        // Tiny fountain-pen sailing galleon silhouette
-        ctx.fillStyle = '#4a3525';
+        ctx.strokeStyle = jpCleared ? '#9e261d' : 'rgba(116, 86, 62, 0.72)';
+        ctx.lineWidth = jpCleared ? 3.2 : 2.6;
+        ctx.lineCap = 'round';
+        ctx.setLineDash([1.5, 9.5]);
+        if (jpCleared) ctx.lineDashOffset = -(elapsed * 18);
         ctx.beginPath();
-        ctx.moveTo(-8, 1); ctx.lineTo(9, 1); ctx.lineTo(6, 5); ctx.lineTo(-6, 5);
-        ctx.closePath(); ctx.fill();
-
-        ctx.strokeStyle = '#3b281a';
-        ctx.lineWidth = 1.2;
-        ctx.beginPath();
-        ctx.moveTo(-1, 1); ctx.lineTo(-1, -11);
-        ctx.moveTo(4, 1); ctx.lineTo(4, -8);
+        ctx.moveTo(x1, y1);
+        ctx.quadraticCurveTo(mx, my, x2, y2);
         ctx.stroke();
-
-        // Cream billowing watercolor sails
-        ctx.fillStyle = '#faf0d7';
-        ctx.strokeStyle = '#4a3525';
-        ctx.lineWidth = 0.9;
-        ctx.beginPath();
-        ctx.moveTo(-1, -10); ctx.quadraticCurveTo(5, -6, -1, -2); ctx.closePath();
-        ctx.fill(); ctx.stroke();
-        ctx.beginPath();
-        ctx.moveTo(4, -7.5); ctx.quadraticCurveTo(8.5, -4.5, 4, -1.5); ctx.closePath();
-        ctx.fill(); ctx.stroke();
         ctx.restore();
       }
+    }
 
-      // 3. Flocks of tiny sepia ink birds gliding gently over continents & seas
-      ctx.strokeStyle = 'rgba(58, 40, 26, 0.55)';
-      ctx.lineWidth = 1.15;
-      for (const b of birds) {
-        b.x = (b.x + b.speed * dt) % (FX_W + 60);
-        const by = b.y + Math.sin(fxTime * 0.7 + b.phase) * 14;
-        for (let k = 0; k < b.count; k++) {
-          const bx = b.x - 30 - k * 8.5;
-          const oy = by + (k % 2 === 0 ? -k * 3.2 : k * 3.4);
-          const flap = Math.sin(fxTime * 7.5 + b.phase + k * 0.8) * 3.0;
+    // 3. Warm subtle watercolor beacon aura + curling smoke wisps behind Japan's real castle!
+    smokeAccum += dt;
+    const spawnSmoke = smokeAccum >= 0.48;
+    if (spawnSmoke) smokeAccum = 0;
+
+    const jpx = (jp.x / 100) * MAP_W;
+    const jpy = (jp.y / 100) * MAP_H;
+    const jpCleared = isPlaceCleared(jp);
+    const jpGrand = jp.grandStage && isCleared(jp.grandStage.id);
+    const glowR = (52 + Math.sin(elapsed * 2.8) * 6) * cam.zoom;
+    forEachVisibleX(jpx, 90, sx => {
+      const sy = cam.y + jpy * cam.zoom - 16 * cam.zoom;
+      const g = ctx.createRadialGradient(sx, sy, 4, sx, sy, glowR);
+      if (jpGrand) {
+        g.addColorStop(0, 'rgba(232, 178, 56, 0.34)');
+        g.addColorStop(1, 'rgba(232, 178, 56, 0)');
+      } else if (jpCleared) {
+        g.addColorStop(0, 'rgba(46, 148, 134, 0.28)');
+        g.addColorStop(1, 'rgba(46, 148, 134, 0)');
+      } else {
+        g.addColorStop(0, 'rgba(196, 74, 52, 0.26)');
+        g.addColorStop(1, 'rgba(196, 74, 52, 0)');
+      }
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(sx, sy, glowR, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    if (spawnSmoke) {
+      smokePuffs.push({
+        wx: jpx - 8 + (Math.random() - 0.5) * 6,
+        wy: jpy - 28,
+        vx: 4 + Math.random() * 3.5,
+        vy: -10 - Math.random() * 5,
+        r: 2.2 + Math.random() * 1.8,
+        life: 2.1,
+        maxLife: 2.1,
+      });
+    }
+    for (let i = smokePuffs.length - 1; i >= 0; i--) {
+      const sp = smokePuffs[i];
+      sp.life -= dt;
+      if (sp.life <= 0) { smokePuffs.splice(i, 1); continue; }
+      sp.wx += sp.vx * dt;
+      sp.wy += sp.vy * dt;
+      sp.r += dt * 2.8;
+      const alpha = (sp.life / sp.maxLife) * 0.34;
+      forEachVisibleX(sp.wx, 30, sx => {
+        const sy = cam.y + sp.wy * cam.zoom;
+        ctx.fillStyle = `rgba(248, 240, 224, ${alpha.toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(sx, sy, sp.r * cam.zoom, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+
+    // 4. Crisp hand-inked tiny sailing ships cruising on ocean lanes!
+    for (const sh of ships) {
+      sh.x += sh.vx * dt;
+      if (sh.x > sh.maxX) sh.vx = -Math.abs(sh.vx);
+      if (sh.x < sh.minX) sh.vx = Math.abs(sh.vx);
+      const dir = sh.vx >= 0 ? 1 : -1;
+      const bob = Math.sin(elapsed * 2.5 + sh.phase) * 1.5;
+      const tilt = Math.sin(elapsed * 2.0 + sh.phase) * 0.05;
+      forEachVisibleX(sh.x, 40, sx => {
+        const sy = cam.y + sh.y * cam.zoom + bob;
+        ctx.save();
+        ctx.translate(sx, sy);
+        // Subtle foam wakes
+        ctx.strokeStyle = 'rgba(252, 246, 232, 0.55)';
+        ctx.lineWidth = 1.1;
+        for (let k = 1; k <= 2; k++) {
+          ctx.globalAlpha = 0.52 - k * 0.16;
           ctx.beginPath();
-          ctx.moveTo(bx - 3.6, oy - flap);
-          ctx.quadraticCurveTo(bx - 1.5, oy - 2, bx, oy);
-          ctx.quadraticCurveTo(bx + 1.5, oy - 2, bx + 3.6, oy - flap);
+          ctx.moveTo(-dir * (8 + k * 5), 5 + k * 0.7);
+          ctx.lineTo(-dir * (13 + k * 7), 5.6 + k * 0.8);
           ctx.stroke();
         }
-      }
-
-      // 4. Warm flickering hearth glow & tiny curling smoke wisps rising from unlocked places (Japan!)
-      smokeSpawnAccum += dt;
-      const shouldSpawnSmoke = smokeSpawnAccum >= 0.42;
-      if (shouldSpawnSmoke) smokeSpawnAccum = 0;
-
-      WORLD.PLACES.forEach((p, idx) => {
-        const st = getPlaceStatus(p, idx);
-        if (!st.visible || st.comingSoon) return;
-        const px = (p.x / 100) * FX_W;
-        const py = (p.y / 100) * FX_H;
-        const glowPulse = 0.82 + Math.sin(fxTime * 3.6 + idx) * 0.18;
-        const grad = ctx.createRadialGradient(px, py, 4, px, py, 46 * glowPulse);
-        if (st.grandCleared) {
-          grad.addColorStop(0, 'rgba(255, 212, 92, 0.36)');
-          grad.addColorStop(1, 'rgba(255, 212, 92, 0)');
-        } else if (st.cleared) {
-          grad.addColorStop(0, 'rgba(54, 178, 160, 0.28)');
-          grad.addColorStop(1, 'rgba(54, 178, 160, 0)');
-        } else {
-          grad.addColorStop(0, 'rgba(220, 74, 52, 0.30)');
-          grad.addColorStop(1, 'rgba(220, 74, 52, 0)');
-        }
-        ctx.fillStyle = grad;
+        ctx.globalAlpha = 0.90;
+        ctx.rotate(tilt);
+        ctx.scale(dir, 1);
+        ctx.fillStyle = '#4a3525';
         ctx.beginPath();
-        ctx.arc(px, py, 46 * glowPulse, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.moveTo(-7.5, 1.5); ctx.lineTo(8.5, 1.5); ctx.lineTo(5.5, 5); ctx.lineTo(-5.5, 5);
+        ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = '#332216';
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.moveTo(-1, 1.5); ctx.lineTo(-1, -10.5);
+        ctx.moveTo(3.5, 1.5); ctx.lineTo(3.5, -7.5);
+        ctx.stroke();
+        ctx.fillStyle = '#f8eed8';
+        ctx.beginPath();
+        ctx.moveTo(-1, -9.8); ctx.quadraticCurveTo(4.8, -6, -1, -2); ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(3.5, -7); ctx.quadraticCurveTo(7.8, -4.5, 3.5, -1.5); ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        ctx.restore();
+      });
+    }
 
-        if (shouldSpawnSmoke) {
-          smokePuffs.push({
-            x: px + (Math.random() - 0.5) * 6,
-            y: py - 14,
-            vx: 5 + Math.random() * 4,
-            vy: -11 - Math.random() * 6,
-            r: 2.5 + Math.random() * 2.5,
-            life: 2.0,
-            maxLife: 2.0,
-          });
+    // 5. Crisp tiny migrating sepia ink birds
+    ctx.strokeStyle = 'rgba(62, 44, 28, 0.58)';
+    ctx.lineWidth = 1.2;
+    ctx.lineCap = 'round';
+    for (const b of birds) {
+      b.x = (b.x + b.speed * dt) % MAP_W;
+      const wy = b.y + Math.sin(elapsed * 0.8 + b.phase) * 12;
+      forEachVisibleX(b.x, 60, sx => {
+        const sy = cam.y + wy * cam.zoom;
+        for (let k = 0; k < b.count; k++) {
+          const bx = sx - k * 9.5;
+          const by = sy + (k % 2 === 0 ? -k * 3.5 : k * 3.6);
+          const flap = Math.sin(elapsed * 7.8 + b.phase + k * 0.85) * 3.0;
+          ctx.beginPath();
+          ctx.moveTo(bx - 3.8, by - flap);
+          ctx.quadraticCurveTo(bx - 1.6, by - 2.2, bx, by);
+          ctx.quadraticCurveTo(bx + 1.6, by - 2.2, bx + 3.8, by - flap);
+          ctx.stroke();
         }
       });
-
-      for (let i = smokePuffs.length - 1; i >= 0; i--) {
-        const sp = smokePuffs[i];
-        sp.life -= dt;
-        if (sp.life <= 0) {
-          smokePuffs.splice(i, 1);
-          continue;
-        }
-        sp.x += sp.vx * dt;
-        sp.y += sp.vy * dt;
-        sp.r += dt * 3.2;
-        const t = sp.life / sp.maxLife;
-        ctx.fillStyle = `rgba(246, 236, 214, ${(t * 0.38).toFixed(3)})`;
-        ctx.beginPath();
-        ctx.arc(sp.x, sp.y, sp.r, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      // 5. Drifting translucent hand-painted parchment clouds & soft ground shadows!
-      for (const cl of clouds) {
-        cl.x += cl.speed * dt;
-        if (cl.x - cl.w > FX_W + 40) cl.x = -cl.w - 30;
-
-        // Soft warm sepia cloud shadow slightly below-right
-        ctx.fillStyle = `rgba(68, 52, 36, ${(cl.alpha * 0.28).toFixed(3)})`;
-        ctx.beginPath();
-        ctx.ellipse(cl.x + 12, cl.y + 15, cl.w * 0.52, cl.h * 0.45, 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Layered cream cloud puffs
-        ctx.fillStyle = `rgba(255, 250, 238, ${cl.alpha.toFixed(3)})`;
-        for (let k = 0; k < cl.puffs; k++) {
-          const ox = (k - (cl.puffs - 1) / 2) * (cl.w * 0.28);
-          const oy = k % 2 === 0 ? -2 : 3;
-          const rx = cl.w * (k === 1 ? 0.44 : 0.34);
-          const ry = cl.h * (k === 1 ? 0.56 : 0.44);
-          ctx.beginPath();
-          ctx.ellipse(cl.x + ox, cl.y + oy, rx, ry, 0, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
     }
 
-    fxRaf = requestAnimationFrame(drawLivingFx);
+    // 6. Delicate watercolor cloud wisps (subtle & feathery, zero muddy white ovals!)
+    for (const cl of clouds) {
+      cl.x = (cl.x + cl.speed * dt) % MAP_W;
+      forEachVisibleX(cl.x, 140, sx => {
+        const sy = cam.y + cl.y * cam.zoom;
+        const cw = cl.w * cam.zoom;
+        const ch = cl.h * cam.zoom;
+        const grad = ctx.createRadialGradient(sx, sy, cw * 0.08, sx, sy, cw * 0.56);
+        grad.addColorStop(0, `rgba(255, 250, 238, ${cl.alpha.toFixed(3)})`);
+        grad.addColorStop(0.65, `rgba(255, 248, 234, ${(cl.alpha * 0.45).toFixed(3)})`);
+        grad.addColorStop(1, 'rgba(255, 248, 234, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.ellipse(sx, sy, cw * 0.58, ch * 0.62, 0, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+
+    ctx.restore();
   }
 
-  function startLivingFx() {
-    fxVisible = true;
-    if (!fxRaf) {
-      fxLast = performance.now();
-      fxRaf = requestAnimationFrame(drawLivingFx);
+  // ---- Position 1:1 Screen-Space Crisp Landmarks (ZERO CSS scale blur!) ----
+  function updateLandmarkScreenPositions() {
+    WORLD.PLACES.forEach((place, idx) => {
+      const el = landmarkEls.get(place.id);
+      if (!el) return;
+      const st = getPlaceStatus(place, idx);
+      if (!st.visible) {
+        el.hidden = true;
+        return;
+      }
+      el.hidden = false;
+      const wx = (place.x / 100) * MAP_W;
+      const wy = (place.y / 100) * MAP_H;
+      const sx = Math.round(worldToScreenX(wx));
+      const sy = Math.round(cam.y + wy * cam.zoom);
+      el.style.transform = `translate3d(${sx}px, ${sy}px, 0)`;
+    });
+  }
+
+  function tick(now) {
+    if (!isVisible) {
+      rafId = null;
+      return;
+    }
+    const dt = Math.min(0.05, (now - (lastNow || now)) / 1000);
+    lastNow = now;
+    elapsed += dt;
+
+    // Update smooth focus or inertia glide
+    if (cam.target) {
+      const scaledW = MAP_W * cam.zoom;
+      let dx = cam.target.x - cam.x;
+      // Take shortest horizontal path across seamless seam!
+      if (dx > scaledW * 0.5) dx -= scaledW;
+      if (dx < -scaledW * 0.5) dx += scaledW;
+      const dy = cam.target.y - cam.y;
+      const dz = cam.target.zoom - cam.zoom;
+      cam.x += dx * 0.16;
+      cam.y += dy * 0.16;
+      cam.zoom += dz * 0.16;
+      clampCamera();
+      if (Math.abs(dx) < 0.7 && Math.abs(dy) < 0.7 && Math.abs(dz) < 0.002) {
+        cam.target = null;
+      }
+    } else if (!cam.dragging && (Math.abs(cam.vx) > 0.25 || Math.abs(cam.vy) > 0.25)) {
+      cam.x += cam.vx;
+      cam.y += cam.vy;
+      cam.vx *= 0.90;
+      cam.vy *= 0.90;
+      clampCamera();
+    }
+
+    renderCanvasFrame(dt);
+    updateLandmarkScreenPositions();
+    rafId = requestAnimationFrame(tick);
+  }
+
+  function startLoop() {
+    isVisible = true;
+    if (!rafId) {
+      lastNow = performance.now();
+      rafId = requestAnimationFrame(tick);
     }
   }
 
-  function stopLivingFx() {
-    fxVisible = false;
-    if (fxRaf) {
-      cancelAnimationFrame(fxRaf);
-      fxRaf = null;
+  function stopLoop() {
+    isVisible = false;
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
     }
   }
 
@@ -488,215 +548,159 @@ window.EVO_WORLD_UI = (() => {
     el.textContent = msg;
     el.hidden = false;
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => {
-      el.hidden = true;
-    }, 2100);
+    toastTimer = setTimeout(() => { el.hidden = true; }, 2200);
   }
 
-  // ---- Top Campaign Bar (Battle Cats Style) ----
-  function renderTopCampaignBar() {
-    const tabsHost = $('atlas-campaign-tabs');
-    if (tabsHost) {
-      tabsHost.replaceChildren();
-      WORLD.CAMPAIGNS.forEach(camp => {
+  // ---- Build Crisp 1:1 Screen-Space Real Illustrated Landmarks ----
+  function renderLandmarks() {
+    const layer = $('atlas-landmarks');
+    if (!layer) return;
+    layer.replaceChildren();
+    landmarkEls.clear();
+
+    WORLD.PLACES.forEach((place, idx) => {
+      const st = getPlaceStatus(place, idx);
+      if (!st.visible) return;
+
+      const wrap = document.createElement('div');
+      wrap.className = 'landmark-anchor';
+
+      if (st.comingSoon) {
+        // Exact 03-日本起点-选关预览.png quiet sepia horizon dot + bare ink name!
         const btn = document.createElement('button');
         btn.type = 'button';
-        let unlocked = Boolean(camp.unlocked);
-        if (camp.unlockedByPlace) {
-          unlocked = isPlaceCleared(findPlace(camp.unlockedByPlace));
-        }
-        const isActive = activeCampaign === camp.id;
-        btn.className = `camp-tab${isActive ? ' active' : ''}${!unlocked ? ' locked' : ''}`;
+        btn.className = `horizon-node${st.unlocked ? ' unlocked' : ''}`;
         btn.innerHTML = `
-          <strong>${!unlocked ? '🔒 ' : ''}${camp.label}</strong>
-          <small>${camp.id === 'main' ? `主线 · ${findPlace(selectedPlaceId).name}篇` : camp.sub}</small>
+          <span class="horizon-dot" aria-hidden="true"></span>
+          <span class="horizon-name">${place.name}</span>
         `;
+        btn.addEventListener('click', ev => {
+          ev.stopPropagation();
+          if (cam.wasDragging) return;
+          if (st.unlocked) {
+            showToast(`前往「${place.name}」的航线已打通 · 后续章节筹备中`);
+          } else {
+            showToast(`通关「日本」两关后开启前往「${place.name}」的航线`);
+          }
+        });
+        wrap.appendChild(btn);
+      } else {
+        // Exact 03-日本起点-选关预览.png REAL pen-drawn Castle + Warrior + tilted parchment ribbon!
+        const castleImg = st.cleared
+          ? 'assets/styles/pen/castle_p_2.png'
+          : st.clearedCount >= 1
+            ? 'assets/styles/pen/castle_p_1.png'
+            : 'assets/styles/pen/castle_p_0.png';
+        const warriorImg = st.cleared
+          ? 'assets/styles/pen/unit_musketeer.png'
+          : st.clearedCount >= 1
+            ? 'assets/styles/pen/unit_archer.png'
+            : 'assets/styles/pen/unit_slinger.png';
+
+        let tagMain = `${place.name} · 第一关`;
+        let tagSub = `${st.clearedCount}/${st.totalStages}`;
+        if (st.grandCleared) {
+          tagMain = `${place.name} · 全流程制霸`;
+          tagSub = '';
+        } else if (st.cleared) {
+          tagMain = `${place.name} · 已通关`;
+          tagSub = '困难已开';
+        } else if (st.clearedCount === 1) {
+          tagMain = `${place.name} · 第二关`;
+        }
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `diorama-node${st.cleared ? ' cleared' : ''}${st.grandCleared ? ' grand' : ''}`;
+        btn.innerHTML = `
+          <div class="diorama-art">
+            <img class="diorama-castle" src="${castleImg}" alt="${place.name}堡垒" draggable="false">
+            <img class="diorama-warrior" src="${warriorImg}" alt="先锋战士" draggable="false">
+          </div>
+          <span class="diorama-ribbon">
+            <strong>${tagMain}</strong>
+            ${tagSub ? `<em>${tagSub}</em>` : ''}
+          </span>
+        `;
+        btn.addEventListener('click', ev => {
+          ev.stopPropagation();
+          if (cam.wasDragging) return;
+          selectedPlaceId = place.id;
+          dispatchOpen = true;
+          ensureValidStageSelection(place);
+          focusPlace(place, Math.max(getMinZoom() * 1.15, 1.06), true);
+          renderHud();
+        });
+        wrap.appendChild(btn);
+      }
+
+      layer.appendChild(wrap);
+      landmarkEls.set(place.id, wrap);
+    });
+
+    updateLandmarkScreenPositions();
+  }
+
+  // ---- Frameless Diegetic Top Ribbon + Bottom-Right Angled Parchment Stage Strips ----
+  function renderHud() {
+    // 1. Top-Left bare campaign index (zero SaaS box!)
+    const nav = $('atlas-campaign-links');
+    if (nav) {
+      nav.replaceChildren();
+      WORLD.CAMPAIGNS.forEach((camp, idx) => {
+        if (idx > 0) {
+          const sep = document.createElement('span');
+          sep.className = 'camp-sep';
+          sep.textContent = '·';
+          nav.appendChild(sep);
+        }
+        let unlocked = Boolean(camp.unlocked);
+        if (camp.unlockedByPlace) unlocked = isPlaceCleared(findPlace(camp.unlockedByPlace));
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `camp-ink-link${activeCampaign === camp.id ? ' active' : ''}${!unlocked ? ' locked' : ''}`;
+        btn.innerHTML = `${!unlocked ? ICO_LOCK : (camp.id === 'hard' ? ICO_CROWN : '')}<span>${camp.label}</span>`;
         btn.addEventListener('click', () => {
           if (camp.comingSoon) {
-            showToast('邻国会战（BC / AD 史实跨国大战）将在后续国家解锁后开启！');
+            showToast('邻国会战（BC / AD 史实跨国战役）将在后续国家开放');
             return;
           }
           if (!unlocked) {
-            showToast('先通关「日本」前两关，即可开启 👑 困难全流程战役！');
+            showToast('通关「日本」两关后解封困难全流程');
             return;
           }
           activeCampaign = camp.id;
           const place = findPlace(selectedPlaceId);
           if (camp.id === 'hard' && place.grandStage) {
             selectedStageId = place.grandStage.id;
-            dockOpen = true;
-          } else if (camp.id === 'main') {
-            const firstNormal = place.stages.find(s => isStageUnlocked(s) && !isCleared(s.id)) || place.stages[0];
-            if (firstNormal) selectedStageId = firstNormal.id;
-            dockOpen = true;
+            dispatchOpen = true;
+          } else {
+            const normal = place.stages.find(s => isStageUnlocked(s) && !isCleared(s.id)) || place.stages[0];
+            if (normal) selectedStageId = normal.id;
+            dispatchOpen = true;
           }
-          renderAll();
+          renderHud();
         });
-        tabsHost.appendChild(btn);
+        nav.appendChild(btn);
       });
     }
 
-    // Top-right mastery summary
-    const jp = WORLD.PLACES[0];
-    const clearedCountries = WORLD.PLACES.filter(p => isPlaceCleared(p)).length;
-    const totalStars = getAllStagesOfPlace(jp).reduce((s, st) => s + getStars(st.id), 0);
-    const statEl = $('atlas-mastery-badge');
-    if (statEl) {
-      statEl.textContent = `已制霸 ${clearedCountries} 国 · ★ ${totalStars}`;
-    }
-  }
-
-  // ---- Progressive Routes (ONLY draw routes between revealed/visible places!) ----
-  function renderRoutes() {
-    const svg = $('atlas-routes-svg');
-    if (!svg) return;
-    const parts = [];
-    for (let i = 0; i < WORLD.PLACES.length - 1; i++) {
-      const a = WORLD.PLACES[i];
-      const b = WORLD.PLACES[i + 1];
-      const stB = getPlaceStatus(b, i + 1);
-      if (!stB.visible) continue; // Progressive reveal: hide future routes until unlocked!
-
-      const x1 = (a.x / 100) * WORLD.MAP_SIZE.width;
-      const y1 = (a.y / 100) * WORLD.MAP_SIZE.height;
-      const x2 = (b.x / 100) * WORLD.MAP_SIZE.width;
-      const y2 = (b.y / 100) * WORLD.MAP_SIZE.height;
-      const mx = (x1 + x2) / 2;
-      const my = (y1 + y2) / 2 - 48;
-      parts.push(`<path class="world-route lit" d="M ${x1.toFixed(1)} ${y1.toFixed(1)} Q ${mx.toFixed(1)} ${my.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}" fill="none" />`);
-    }
-    svg.innerHTML = parts.join('');
-  }
-
-  // ---- Progressive Living Map Landmarks (ONLY visible countries — NO full-world lock spam!) ----
-  function renderPlaces() {
-    const layer = $('atlas-pins-layer');
-    if (!layer) return;
-    layer.replaceChildren();
-
-    WORLD.PLACES.forEach((place, idx) => {
-      const st = getPlaceStatus(place, idx);
-      if (!st.visible) return; // Progressive discovery!
-
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      const classes = ['place-landmark'];
-      if (st.comingSoon) classes.push('frontier-soon');
-      else if (st.grandCleared) classes.push('grand-cleared');
-      else if (st.cleared) classes.push('cleared');
-      else classes.push('active-frontier');
-      if (selectedPlaceId === place.id && dockOpen) classes.push('selected');
-
-      btn.className = classes.join(' ');
-      btn.style.left = `${place.x}%`;
-      btn.style.top = `${place.y}%`;
-      btn.dataset.place = place.id;
-
-      // Hand-inked living fortress/torii landmark SVG with animated waving pennant flag!
-      let landmarkSvg = '';
-      if (st.comingSoon) {
-        landmarkSvg = `
-          <svg class="landmark-svg" viewBox="0 0 64 64" fill="none">
-            <circle cx="32" cy="34" r="18" fill="rgba(248,236,208,0.88)" stroke="#6d5034" stroke-width="2.2" stroke-dasharray="4 3"/>
-            <path d="M32 22v24M20 34h24" stroke="#7d5c3b" stroke-width="2" stroke-linecap="round"/>
-            <circle cx="32" cy="34" r="5" fill="#8b653c"/>
-          </svg>
-        `;
-      } else {
-        const flagColor = st.grandCleared ? '#e6a825' : st.cleared ? '#28897e' : '#b22c22';
-        landmarkSvg = `
-          <svg class="landmark-svg" viewBox="0 0 72 72" fill="none">
-            <!-- Ground Contact Shadow -->
-            <ellipse cx="36" cy="58" rx="22" ry="6" fill="rgba(42,26,14,0.28)"/>
-            <!-- Hand-Inked Japanese Keep / Torii Silhouette -->
-            <path d="M18 54L22 39H50L54 54Z" fill="#efe0bc" stroke="#302016" stroke-width="2.2" stroke-linejoin="round"/>
-            <path d="M14 40Q36 33 58 40L54 33Q36 27 18 33Z" fill="#5e4330" stroke="#2c1d13" stroke-width="2.2" stroke-linejoin="round"/>
-            <path d="M23 31L26 23H46L49 31Z" fill="#f5e7c6" stroke="#302016" stroke-width="2"/>
-            <path d="M19 24Q36 17 53 24L49 18Q36 12 23 18Z" fill="#473224" stroke="#2c1d13" stroke-width="2" stroke-linejoin="round"/>
-            <rect x="32" y="44" width="8" height="10" rx="1" fill="#3a2518"/>
-            <!-- Animated Fluttering Pennant Flag on Rooftop -->
-            <g class="waving-flag">
-              <line x1="36" y1="15" x2="36" y2="3" stroke="#2c1d13" stroke-width="2.2" stroke-linecap="round"/>
-              <path d="M36 4Q46 2 55 7Q46 11 36 12Z" fill="${flagColor}" stroke="#2c1d13" stroke-width="1.5"/>
-            </g>
-          </svg>
-        `;
-      }
-
-      let statusHtml = '';
-      if (st.comingSoon) {
-        statusHtml = `<span class="lm-tag soon">新航线已开辟 · 筹备中</span>`;
-      } else if (st.grandCleared) {
-        statusHtml = `<span class="lm-tag crown">👑 全流程制霸</span>`;
-      } else if (st.cleared) {
-        statusHtml = `<span class="lm-tag cleared">✓ 已通关 · 👑可挑战</span>`;
-      } else {
-        const dots = [];
-        for (let i = 0; i < st.totalStages; i++) {
-          dots.push(`<i class="prog-dot${i < st.clearedCount ? ' done' : ''}"></i>`);
-        }
-        statusHtml = `<span class="lm-dots">${dots.join('')}<em>${st.clearedCount}/${st.totalStages}</em></span>`;
-      }
-
-      btn.innerHTML = `
-        <span class="lm-ring" aria-hidden="true"></span>
-        ${landmarkSvg}
-        <span class="lm-plaque">
-          <strong>${place.name}</strong>
-          ${statusHtml}
-        </span>
-      `;
-
-      btn.addEventListener('click', ev => {
-        ev.stopPropagation();
-        if (cam.wasDragging) return;
-        if (st.comingSoon) {
-          showToast(`已打通前往「${place.name}」的航线，该国家战役制作中！`);
-          return;
-        }
-        selectedPlaceId = place.id;
-        dockOpen = true;
-        ensureValidStageSelection(place);
-        focusPlace(place, Math.max(getMinZoom() * 1.55, 0.92), true);
-        renderAll();
-      });
-
-      layer.appendChild(btn);
-    });
-  }
-
-  // ---- Battle-Cats-Style Bottom Stage Selector Ribbon + Big Crimson Attack Button ----
-  function renderBattleDock() {
-    const dock = $('battle-dock');
-    if (!dock) return;
-    if (!dockOpen) {
-      dock.hidden = true;
+    // 2. Bottom-Right Frameless Torn-Parchment Stage Ribbons + Organic Crimson Wax Seal
+    const dispatch = $('atlas-dispatch');
+    if (!dispatch) return;
+    const place = findPlace(selectedPlaceId);
+    if (!dispatchOpen || !place || !place.implemented) {
+      dispatch.hidden = true;
       return;
     }
+    dispatch.hidden = false;
 
-    const idx = WORLD.PLACES.findIndex(p => p.id === selectedPlaceId);
-    const place = WORLD.PLACES[idx];
-    if (!place || !place.implemented) {
-      dock.hidden = true;
-      return;
-    }
-
-    dock.hidden = false;
-    const st = getPlaceStatus(place, idx);
     const picked = ensureValidStageSelection(place);
+    const list = $('dispatch-ribbons');
+    list.replaceChildren();
 
-    $('dock-place-name').textContent = place.name;
-    $('dock-place-status').textContent = st.grandCleared
-      ? '👑 全流程制霸'
-      : st.cleared
-        ? '✓ 已通关 · 困难已解封'
-        : `攻略中 ${st.clearedCount} / ${st.totalStages}`;
-
-    const strip = $('dock-stages');
-    strip.replaceChildren();
-
-    const allStages = getAllStagesOfPlace(place);
-    allStages.forEach(stage => {
+    getAllStagesOfPlace(place).forEach(stage => {
       const unlocked = isStageUnlocked(stage);
       const done = isCleared(stage.id);
       const isSelected = picked && picked.id === stage.id;
@@ -705,56 +709,51 @@ window.EVO_WORLD_UI = (() => {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = [
-        'dock-stage-pill',
+        'stage-ribbon',
         isGrand ? 'grand' : '',
         isSelected ? 'selected' : '',
         done ? 'done' : '',
         !unlocked ? 'locked' : '',
       ].filter(Boolean).join(' ');
 
-      const badge = !unlocked
-        ? '🔒 未解锁'
-        : done
-          ? (isGrand ? '👑 已制霸' : '✓ 已过')
-          : stage.eraTag;
+      const iconHtml = !unlocked ? ICO_LOCK : (done ? ICO_CHECK : (isGrand ? ICO_CROWN : ''));
+      const rightMeta = !unlocked ? '未解锁' : (done ? '已通关' : stage.eraTag);
 
       btn.innerHTML = `
-        <div class="dsp-head">
-          <strong>${isGrand ? '👑 ' : ''}${stage.label} · ${stage.shortLabel}</strong>
-          <span class="dsp-badge">${badge}</span>
-        </div>
-        <small class="dsp-date">${stage.date}</small>
+        <span class="sr-left">
+          ${iconHtml}
+          <strong>${stage.label}</strong>
+          <em>${stage.shortLabel}</em>
+        </span>
+        <span class="sr-right">
+          <small class="sr-date">${stage.date}</small>
+          <span class="sr-era">${rightMeta}</span>
+        </span>
       `;
 
       btn.addEventListener('click', () => {
         if (!unlocked) {
-          showToast(isGrand ? '通关第一关与第二关后解锁 👑 困难全流程！' : '请先通关第一关！');
+          showToast(isGrand ? '通关第一关与第二关后解封困难全流程' : '请先通关第一关');
           return;
         }
         selectedStageId = stage.id;
         activeCampaign = isGrand ? 'hard' : 'main';
-        renderTopCampaignBar();
-        renderBattleDock();
+        renderHud();
       });
-
-      strip.appendChild(btn);
+      list.appendChild(btn);
     });
 
-    const descEl = $('dock-stage-desc');
-    const launchBtn = $('btn-dock-attack');
-    if (picked) {
-      descEl.textContent = `${picked.subtitle}（${picked.eraTag}）· ${picked.desc}`;
-      launchBtn.disabled = !isStageUnlocked(picked);
-      launchBtn.classList.toggle('grand-attack', Boolean(picked.hardMode));
-      launchBtn.querySelector('strong').textContent = picked.hardMode ? '挑战！' : '出征！';
+    const sealBtn = $('btn-wax-launch');
+    if (sealBtn && picked) {
+      sealBtn.disabled = !isStageUnlocked(picked);
+      sealBtn.classList.toggle('gold-seal', Boolean(picked.hardMode));
+      sealBtn.querySelector('.seal-cn').textContent = picked.hardMode ? '挑战' : '出征';
     }
   }
 
   function renderAll() {
-    renderTopCampaignBar();
-    renderRoutes();
-    renderPlaces();
-    renderBattleDock();
+    renderLandmarks();
+    renderHud();
   }
 
   function bindPanAndZoom() {
@@ -763,7 +762,7 @@ window.EVO_WORLD_UI = (() => {
 
     vp.addEventListener('pointerdown', ev => {
       if (ev.button !== 0 && ev.pointerType === 'mouse') return;
-      if (ev.target.closest('#atlas-top-header, #battle-dock')) return;
+      if (ev.target.closest('.atlas-title-corner, .atlas-tools-tr, #atlas-dispatch')) return;
       cam.dragging = true;
       cam.wasDragging = false;
       cam.pointerId = ev.pointerId;
@@ -791,7 +790,7 @@ window.EVO_WORLD_UI = (() => {
       cam.y += dy;
       cam.vx = dx * 0.86;
       cam.vy = dy * 0.86;
-      applyCameraTransform();
+      clampCamera();
     });
 
     const endDrag = ev => {
@@ -800,14 +799,11 @@ window.EVO_WORLD_UI = (() => {
       vp.classList.remove('grabbing');
       try { vp.releasePointerCapture(ev.pointerId); } catch {}
       if (cam.wasDragging) {
-        startCamLoop();
         setTimeout(() => { cam.wasDragging = false; }, 30);
-      } else if (!ev.target.closest('.place-landmark')) {
-        // Tapping empty ocean gently toggles bottom dock away for pure sightseeing
-        if (dockOpen) {
-          dockOpen = false;
-          renderPlaces();
-          renderBattleDock();
+      } else if (!ev.target.closest('.diorama-node, .horizon-node')) {
+        if (dispatchOpen) {
+          dispatchOpen = false;
+          renderHud();
         }
       }
     };
@@ -815,7 +811,6 @@ window.EVO_WORLD_UI = (() => {
     vp.addEventListener('pointercancel', endDrag);
 
     vp.addEventListener('wheel', ev => {
-      if (ev.target.closest('#battle-dock')) return;
       ev.preventDefault();
       cam.target = null;
       cam.vx = 0;
@@ -823,33 +818,31 @@ window.EVO_WORLD_UI = (() => {
       const rect = vp.getBoundingClientRect();
       const mx = ev.clientX - rect.left;
       const my = ev.clientY - rect.top;
-      const worldX = (mx - cam.x) / cam.zoom;
-      const worldY = (my - cam.y) / cam.zoom;
-      const factor = ev.deltaY < 0 ? 1.12 : 0.89;
+      const wx = (mx - cam.x) / cam.zoom;
+      const wy = (my - cam.y) / cam.zoom;
+      const factor = ev.deltaY < 0 ? 1.10 : 0.91;
       cam.zoom = Math.max(getMinZoom(), Math.min(getMaxZoom(), cam.zoom * factor));
-      cam.x = mx - worldX * cam.zoom;
-      cam.y = my - worldY * cam.zoom;
-      applyCameraTransform();
+      cam.x = mx - wx * cam.zoom;
+      cam.y = my - wy * cam.zoom;
+      clampCamera();
     }, { passive: false });
 
-    window.addEventListener('resize', applyCameraTransform);
+    window.addEventListener('resize', clampCamera);
   }
 
   function show() {
     const home = $('world-home');
     if (home) home.hidden = false;
     document.body.classList.add('in-atlas');
-    dockOpen = true;
     renderAll();
-    startLivingFx();
-    requestAnimationFrame(() => applyCameraTransform());
+    startLoop();
   }
 
   function hide() {
     const home = $('world-home');
     if (home) home.hidden = true;
     document.body.classList.remove('in-atlas');
-    stopLivingFx();
+    stopLoop();
   }
 
   function recordVictory(mission, stars) {
@@ -865,7 +858,7 @@ window.EVO_WORLD_UI = (() => {
     ensureValidStageSelection(mission.place || WORLD.PLACES[0], true);
     renderAll();
     if (!prevCleared && nowCleared) {
-      showToast(`🎉 日本已通关！解锁 👑 困难全流程 与前往「华夏」的新航线！`);
+      showToast('日本已通关 · 困难全流程与华夏航线已解锁');
     }
   }
 
@@ -882,18 +875,18 @@ window.EVO_WORLD_UI = (() => {
     bindPanAndZoom();
 
     $('btn-atlas-locate')?.addEventListener('click', () => {
-      const target = getFrontierPlace();
+      const target = WORLD.PLACES[0];
       selectedPlaceId = target.id;
-      dockOpen = true;
-      renderAll();
-      focusPlace(target, Math.max(getMinZoom() * 1.55, 0.92), true);
+      dispatchOpen = true;
+      renderHud();
+      focusPlace(target, Math.max(getMinZoom() * 1.15, 1.06), true);
     });
 
     $('btn-atlas-mute')?.addEventListener('click', () => {
       if (callbacks.onToggleMute) callbacks.onToggleMute();
     });
 
-    $('btn-dock-attack')?.addEventListener('click', () => {
+    $('btn-wax-launch')?.addEventListener('click', () => {
       const place = findPlace(selectedPlaceId);
       const stage = ensureValidStageSelection(place);
       if (stage && isStageUnlocked(stage) && callbacks.onLaunch) {
@@ -902,21 +895,20 @@ window.EVO_WORLD_UI = (() => {
     });
 
     const params = new URLSearchParams(window.location.search);
-    const viewParam = params.get('view');
-    if (params.get('dock') === '0') dockOpen = false;
-
+    if (params.get('dock') === '0') dispatchOpen = false;
     ensureValidStageSelection(findPlace(selectedPlaceId), true);
     renderAll();
 
     requestAnimationFrame(() => {
-      if (viewParam === 'world') {
+      if (params.get('view') === 'world') {
         cam.zoom = getMinZoom();
         cam.x = 0;
         cam.y = 0;
-        applyCameraTransform();
+        clampCamera();
       } else {
-        focusPlace(getFrontierPlace(), Math.max(getMinZoom() * 1.55, 0.92), false);
+        focusPlace(WORLD.PLACES[0], Math.max(getMinZoom() * 1.15, 1.06), false);
       }
+      updateLandmarkScreenPositions();
     });
   }
 
@@ -927,9 +919,8 @@ window.EVO_WORLD_UI = (() => {
     recordVictory,
     syncMute,
     closeDrawer: () => {
-      dockOpen = false;
-      renderPlaces();
-      renderBattleDock();
+      dispatchOpen = false;
+      renderHud();
     },
   };
 })();
