@@ -26,15 +26,13 @@ window.EVO_RENDER = (() => {
   const ASSET_LIST = [
     // Anime 1:1 stage
     ['anime_bg', 'assets/styles/anime/bg.jpg'],
-    // Pen 1:1 stage & portraits (Stone + Bronze + Gunpowder!)
+    // Pen 1:1 stage & transparent frameless unit cutouts!
     ['pen_bg', 'assets/styles/pen/bg.jpg'],
-    ['pen_port_clubman', 'assets/styles/pen/port_clubman.jpg'],
-    ['pen_port_slinger', 'assets/styles/pen/port_slinger.jpg'],
-    ['pen_port_brute', 'assets/styles/pen/port_brute.jpg'],
-    ['pen_port_shieldman', 'assets/styles/pen/port_shieldman.jpg'],
-    ['pen_port_archer', 'assets/styles/pen/port_archer.jpg'],
-    ['pen_port_axeman', 'assets/styles/pen/port_axeman.jpg'],
-    ['pen_port_musketeer', 'assets/styles/pen/port_musketeer.jpg'],
+    ['pen_unit_clubman', 'assets/styles/pen/unit_clubman.png'],
+    ['pen_unit_slinger', 'assets/styles/pen/unit_slinger.png'],
+    ['pen_unit_brute', 'assets/styles/pen/unit_brute.png'],
+    ['pen_unit_archer', 'assets/styles/pen/unit_archer.png'],
+    ['pen_unit_musketeer', 'assets/styles/pen/unit_musketeer.png'],
     // Handink castles & turrets (used for anime evolutions & rooftop weapons)
     ['castle_p_0', 'assets/handink/castle_p_0.png'],
     ['castle_p_1', 'assets/handink/castle_p_1.png'],
@@ -274,20 +272,22 @@ window.EVO_RENDER = (() => {
         }
       }
     } else if (isPlayer && state.phase === 'playing') {
+      // Subtle golden roof spark when castle weapon is affordable (zero redundant English pill!)
       const cost = window.EVO_ENGINE.getTurretCost(state);
       if (cost !== null && camp.energy >= cost) {
-        const pulse = 0.82 + Math.sin(tNow * 6) * 0.18;
+        const pulse = 0.45 + Math.sin(tNow * 5.5) * 0.35;
         ctx.save();
-        ctx.translate(roofX, roofY - 18);
+        ctx.translate(roofX, roofY - 12);
         ctx.globalAlpha = pulse;
-        ctx.fillStyle = '#f7d560';
-        ctx.strokeStyle = INK;
-        ctx.lineWidth = 2.5;
-        rr(ctx, -46, -13, 92, 26, 13); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = INK;
-        ctx.font = '900 12px system-ui, sans-serif';
-        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText(`+ ${ERAS[era].turret.name}`, 0, 0);
+        ctx.fillStyle = '#ffe588';
+        ctx.beginPath();
+        for (let i = 0; i < 8; i++) {
+          const a = (i * Math.PI) / 4;
+          const rad = i % 2 === 0 ? 11 : 4.2;
+          if (i) ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+          else ctx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+        }
+        ctx.closePath(); ctx.fill();
         ctx.restore();
       }
     }
@@ -582,6 +582,7 @@ window.EVO_RENDER = (() => {
       STICKMAN.drawStage(ctx, tNow);
       STICKMAN.drawCastle(ctx, state, 'player', tNow);
       STICKMAN.drawCastle(ctx, state, 'enemy', tNow);
+      if (STICKMAN.drawForeground) STICKMAN.drawForeground(ctx);
     } else {
       const bgKey = currentStyle === 'pen' ? 'pen_bg' : 'anime_bg';
       const bgImg = sprites[bgKey];
@@ -676,41 +677,28 @@ window.EVO_RENDER = (() => {
     }
 
     if (currentStyle === 'anime') {
+      // Frameless transparent full-body Chibi Anime girl standing directly on the slanted ribbon!
       const code = ANIME_UNIT_CODE[unitId] || '01';
-      const img = sprites[`anime_port_${code}`];
+      const img = sprites[`anime_p_${code}`];
       if (img) {
-        ctx.save();
-        ctx.beginPath();
-        ctx.roundRect(2, 2, w - 4, h - 4, 10);
-        ctx.clip();
-        // Cover-fit high-res anime portrait cleanly!
-        const sc = Math.max((w - 4) / img.naturalWidth, (h - 4) / img.naturalHeight);
+        const pad = 4;
+        const sc = Math.min((w - pad * 2) / img.naturalWidth, (h - pad) / img.naturalHeight);
         const dw = img.naturalWidth * sc;
         const dh = img.naturalHeight * sc;
-        ctx.drawImage(img, (w - dw) * 0.5, (h - dh) * 0.35, dw, dh);
-        ctx.restore();
-        ctx.strokeStyle = 'rgba(255, 232, 175, 0.42)';
-        ctx.lineWidth = 1.6;
-        ctx.beginPath(); ctx.roundRect(2, 2, w - 4, h - 4, 10); ctx.stroke();
+        ctx.drawImage(img, (w - dw) * 0.5, h - dh - 1, dw, dh);
         return true;
       }
     }
 
     if (currentStyle === 'pen') {
-      const penPort = sprites[`pen_port_${unitId}`];
-      if (penPort) {
-        ctx.save();
-        ctx.beginPath();
-        ctx.roundRect(2, 2, w - 4, h - 4, 9);
-        ctx.clip();
-        const sc = Math.max((w - 4) / penPort.naturalWidth, (h - 4) / penPort.naturalHeight);
-        const dw = penPort.naturalWidth * sc;
-        const dh = penPort.naturalHeight * sc;
-        ctx.drawImage(penPort, (w - dw) * 0.5, (h - dh) * 0.5, dw, dh);
-        ctx.restore();
-        ctx.strokeStyle = '#d4b582';
-        ctx.lineWidth = 1.8;
-        ctx.beginPath(); ctx.roundRect(2, 2, w - 4, h - 4, 9); ctx.stroke();
+      // Frameless transparent Pen-drawn warrior standing directly on the slanted parchment ribbon!
+      const penCut = sprites[`pen_unit_${unitId}`];
+      if (penCut) {
+        const pad = 4;
+        const sc = Math.min((w - pad * 2) / penCut.naturalWidth, (h - pad) / penCut.naturalHeight);
+        const dw = penCut.naturalWidth * sc;
+        const dh = penCut.naturalHeight * sc;
+        ctx.drawImage(penCut, (w - dw) * 0.5, h - dh - 1, dw, dh);
         return true;
       }
       if (CHIBI) return CHIBI.drawPortrait(canvas, unitId, side, 'pen');

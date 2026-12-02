@@ -146,15 +146,17 @@ window.EVO_STICKMAN = (() => {
       poly(ctx, [pt(rx - 26, 536), pt(rx + 26, 534), pt(rx + 18, 550), pt(rx - 18, 550)], '#314c63');
     }
 
-    // Faceted foreground rocks framing bottom HUD
+    // Faceted foreground rocks framing bottom foreground (leave bottom-left & right pines for drawForeground so they sit IN FRONT of castle edges, never like green pedestals!)
     poly(ctx, [pt(0, 560), pt(96, 538), pt(220, 575), pt(260, 620), pt(0, 620)], '#132e47');
     poly(ctx, [pt(130, 590), pt(210, 550), pt(315, 588), pt(265, 645), pt(120, 645)], '#1f4564');
     poly(ctx, [pt(690, 595), pt(760, 548), pt(870, 585), pt(840, 645), pt(660, 645)], '#1c405e');
     poly(ctx, [pt(1020, 580), pt(1155, 542), pt(1280, 568), pt(1280, 650), pt(985, 650)], '#132e47');
+  }
 
-    // 2 bright teal-emerald foreground corner pine trees (1:1 matching 01-火柴人!)
-    pine(ctx, 84, 542, 68, 128, '#159182', '#0b5e57');
-    pine(ctx, 1196, 546, 72, 134, '#159182', '#0b5e57');
+  function drawForeground(ctx) {
+    // 2 bright teal-emerald foreground corner pine trees framing the outer corners IN FRONT of castle bases!
+    pine(ctx, 44, 540, 64, 122, '#159182', '#0b5e57');
+    pine(ctx, 1236, 544, 68, 128, '#159182', '#0b5e57');
   }
 
   function drawCastle(ctx, state, side, tNow) {
@@ -283,20 +285,22 @@ window.EVO_STICKMAN = (() => {
       drawVectorTurret(ctx, camp.turretEra);
       ctx.restore();
     } else if (isPlayer && state.phase === 'playing') {
+      // Subtle silent golden spark shimmer on empty roof pad when turret is affordable (no cluttered English pill!)
       const cost = window.EVO_ENGINE.getTurretCost(state);
       if (cost !== null && camp.energy >= cost) {
-        const pulse = 0.8 + Math.sin(tNow * 6) * 0.2;
+        const pulse = 0.45 + Math.sin(tNow * 5.5) * 0.35;
         ctx.save();
-        ctx.translate(-32, -196);
+        ctx.translate(-32, era === 0 ? -158 : -190);
         ctx.globalAlpha = pulse;
-        ctx.fillStyle = GOLD;
-        ctx.strokeStyle = BLK;
-        ctx.lineWidth = 2.5;
-        ctx.beginPath(); ctx.roundRect(-48, -13, 96, 26, 13); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = BLK;
-        ctx.font = '900 12px system-ui, sans-serif';
-        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText(`+ ${ERAS[era].turret.name}`, 0, 0);
+        ctx.fillStyle = '#ffe588';
+        ctx.beginPath();
+        for (let i = 0; i < 8; i++) {
+          const a = (i * Math.PI) / 4;
+          const rad = i % 2 === 0 ? 11 : 4.2;
+          if (i) ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+          else ctx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+        }
+        ctx.closePath(); ctx.fill();
         ctx.restore();
       }
     }
@@ -415,14 +419,11 @@ window.EVO_STICKMAN = (() => {
       pt(hip.x - 10, hip.y + 5),
     ], teamCol, outlineWhite ? null : BLK, 1.8);
 
-    // 4. Crisp solid round Stickman head (+ era helmet / boss crown)
+    // Crisp warm-cream silhouette head for 07 frameless bottom bar (outlineWhite=true) or matte-black in battle!
     const headX = neck.x + 2;
     const headY = neck.y - 10;
-    ctx.fillStyle = outlineWhite ? '#162436' : BLK;
-    ctx.strokeStyle = bodyCol;
-    ctx.lineWidth = outlineWhite ? 3.2 : 0;
+    ctx.fillStyle = outlineWhite ? '#f7ebd1' : BLK;
     ctx.beginPath(); ctx.arc(headX, headY, isHeavy ? 11.5 : 10.2, 0, Math.PI * 2); ctx.fill();
-    if (outlineWhite) ctx.stroke();
 
     if (eraIndex === 0 && !outlineWhite) {
       // Spiky tribal ponytail + tiny bone hair-tie (04-剪影对照!)
@@ -565,8 +566,8 @@ window.EVO_STICKMAN = (() => {
     const h = canvas.height;
     ctx.clearRect(0, 0, w, h);
     ctx.save();
-    ctx.translate(w * 0.44, h * 0.88);
-    ctx.scale(h / 82, h / 82);
+    ctx.translate(w * 0.44, h * 0.90);
+    ctx.scale(h / 78, h / 78);
     drawStickmanCore(ctx, {
       unitId: def.id,
       side: 'player',
@@ -574,8 +575,8 @@ window.EVO_STICKMAN = (() => {
       weapon: def.weapon,
       isBoss: false,
       moving: true,
-      walkPhase: 0.7,
-      wind: 0.45,
+      walkPhase: 0.72,
+      wind: 0.42,
       strike: 0,
       time: 1.0,
       uid: 2,
@@ -585,5 +586,5 @@ window.EVO_STICKMAN = (() => {
     return true;
   }
 
-  return { drawStage, drawCastle, drawUnit, drawPortrait };
+  return { drawStage, drawForeground, drawCastle, drawUnit, drawPortrait };
 })();

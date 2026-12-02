@@ -1,19 +1,18 @@
-/* Clean Battle UI Proposal (02-战斗按钮与兵卡提案) across all 3 Candidate Styles:
-   - data-style="stickman" (01-火柴人 — Deep Navy + Crisp Teal Accent + Golden Special Orb)
-   - data-style="anime"    (02-Q版二次元 — Frosted Midnight Glass + High-Res Anime Portraits + Golden Special Orb)
-   - data-style="pen"      (03-钢笔线描 — Warm Cream Parchment Ribbons + Ink Borders + Crimson Wax Seal Special!)
+/* 07 Frameless Diegetic Battle HUD (Zero Boxes, Maximum Battlefield Breathability!)
+   - data-style="stickman" (01-火柴人): Clean vector pennants, segmented HP, cream silhouettes on teal ribbons
+   - data-style="anime"    (02-Q版二次元): Starry night glow, full transparent chibi girls standing on indigo-teal ribbons
+   - data-style="pen"      (03-钢笔线描): Torn parchment top swashes, pen cutouts on warm parchment ribbons, Crimson Wax Seal special!
 */
 
 :root {
-  --glass: rgba(13, 24, 40, 0.88);
-  --glass-hover: rgba(24, 40, 64, 0.96);
-  --glass-border: rgba(88, 214, 198, 0.36);
-  --glass-border-strong: rgba(255, 218, 118, 0.78);
-  --text: #f7f4eb;
-  --muted: #a4b4c8;
-  --teal: #2ec4b6;
-  --crimson: #e8454e;
-  --gold: #f4c552;
+  --text: #f7f1e3;
+  --muted: #b6c5d6;
+  --teal: #27c2b0;
+  --teal-deep: #156e6a;
+  --crimson: #e84b4e;
+  --gold: #f5cd5a;
+  --gold-soft: #ffe799;
+  --shadow-txt: 0 2px 6px rgba(6, 12, 24, 0.88);
 }
 
 * {
@@ -53,11 +52,11 @@ html, body {
 }
 
 /* =====================================================================
-   TOP BAR: COMPACT ERA+HP CARDS + INTEGRATED EVOLUTION BAR + 3-STYLE SWITCHER
+   07 FRAMELESS TOP BAR (Pennant Flags + Segmented HP + Bare Hourglass)
    ===================================================================== */
 .top-bar {
   position: absolute;
-  top: 12px;
+  top: 10px;
   left: 16px;
   right: 16px;
   z-index: 12;
@@ -68,574 +67,636 @@ html, body {
 }
 
 .side-hud {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
   pointer-events: auto;
+  position: relative;
 }
 
-.era-hp-card {
-  width: 242px;
-  background: var(--glass);
-  backdrop-filter: blur(12px);
-  border: 1.5px solid var(--glass-border);
-  border-radius: 14px;
-  padding: 7px 12px 8px;
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.36);
+.flag-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.faction-flag {
+  width: 30px;
+  height: 40px;
+  flex-shrink: 0;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.45));
+}
+.player-flag { color: #f4e6c8; --flag-fill: #2ec4b6; }
+.enemy-flag  { color: #f4e6c8; --flag-fill: #e84b4e; }
+
+.side-meta {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 4px;
+  min-width: 186px;
 }
 
-.enemy-card {
-  border-color: rgba(232, 69, 78, 0.45);
-}
-
-.era-hp-head {
+.era-line {
   display: flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 13px;
-  font-weight: 800;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  text-shadow: var(--shadow-txt);
 }
 
-.era-hp-head strong {
-  color: #fff;
-  letter-spacing: 0.02em;
-}
-
-.hp-num {
-  margin-left: auto;
-  font-size: 13px;
+.era-line strong {
+  font-size: 17px;
   font-weight: 900;
-  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.03em;
   color: #fffaf0;
 }
 
-.shield-badge {
+.hp-num {
   font-size: 13px;
-  line-height: 1;
+  font-weight: 800;
+  color: #e6eef7;
+  font-variant-numeric: tabular-nums;
 }
 
-.castle-hp-track {
-  width: 100%;
+/* Crisp 5-Segment Slanted HP Bar (07-无框战场界面!) */
+.hp-bar-shell {
+  position: relative;
+  width: 190px;
   height: 10px;
-  background: rgba(8, 16, 28, 0.85);
-  border-radius: 999px;
-  padding: 1.5px;
+  background: rgba(10, 20, 34, 0.65);
+  transform: skewX(-18deg);
   overflow: hidden;
+  border-radius: 2px;
 }
 
 .castle-hp-fill {
   height: 100%;
-  border-radius: 999px;
   transition: width 0.14s ease;
 }
 .player-fill { background: linear-gradient(90deg, #1fb8a6, #4ef0d8); }
-.enemy-fill  { background: linear-gradient(90deg, #d93840, #ff6368); }
+.enemy-fill  { background: linear-gradient(90deg, #d93c42, #ff6464); }
 
-/* Integrated Evolution XP Bar right beneath Player HP Card */
-.evo-bar-btn {
+/* Vertical cut dividers creating the 5 crisp tactical bars from 07! */
+.hp-seg-overlay {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    90deg,
+    transparent 0,
+    transparent calc(20% - 2.5px),
+    rgba(9, 18, 32, 0.92) calc(20% - 2.5px),
+    rgba(9, 18, 32, 0.92) 20%
+  );
+  pointer-events: none;
+}
+
+/* Quiet Frameless Evolution Indicator -> Bursts into Pulsing Golden Ribbon when Ready! */
+.evo-inline {
   position: relative;
-  width: 242px;
-  background: var(--glass);
-  backdrop-filter: blur(12px);
-  border: 1.5px solid var(--glass-border);
-  border-radius: 999px;
-  padding: 5px 12px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--text);
+  margin-top: 2px;
+  background: transparent;
+  border: none;
+  padding: 2px 0 4px;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  color: #e8f1fa;
+  cursor: default;
+  text-align: left;
+  transition: transform 0.12s ease, background 0.15s ease, padding 0.15s ease;
+}
+
+.evo-txt {
   font-size: 12px;
   font-weight: 800;
-  cursor: pointer;
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.32);
-  transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease;
+  text-shadow: var(--shadow-txt);
+  letter-spacing: 0.03em;
+}
+.evo-txt em {
+  font-style: normal;
+  color: #c9d8e8;
+  margin-left: 4px;
+  font-variant-numeric: tabular-nums;
 }
 
-.evo-bar-btn:disabled {
-  cursor: default;
-  opacity: 0.92;
-}
-
-.evo-tag {
-  font-size: 11.5px;
-  font-weight: 900;
-  color: #79efe0;
-  white-space: nowrap;
-}
-
-.evo-track {
-  flex: 1;
-  height: 9px;
-  background: rgba(255, 255, 255, 0.12);
-  border-radius: 999px;
+.evo-hairline {
+  display: block;
+  width: 140px;
+  height: 3px;
+  background: rgba(255, 255, 255, 0.18);
+  border-radius: 99px;
   overflow: hidden;
 }
 
 .evolve-fill {
+  display: block;
   height: 100%;
   width: 0%;
-  border-radius: 999px;
-  background: linear-gradient(90deg, #2ec4b6, #6ef2de);
-  transition: width 0.14s ease;
-}
-
-.evo-val {
-  font-size: 11.5px;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+  background: linear-gradient(90deg, #2ec4b6, #8ef7e8);
+  transition: width 0.16s ease;
 }
 
 .evo-cta {
-  font-size: 11.5px;
+  font-size: 13px;
   font-weight: 900;
   color: #1c1522;
-  background: #ffe066;
-  border-radius: 999px;
-  padding: 1px 8px;
-  white-space: nowrap;
+  letter-spacing: 0.04em;
 }
 
-.evo-bar-btn.ready {
-  border-color: var(--gold);
-  background: rgba(154, 108, 22, 0.90);
-  animation: pulseGold 0.85s infinite alternate;
+.evo-inline.ready {
+  cursor: pointer;
+  background: linear-gradient(90deg, #ffe27a, #f2b438);
+  padding: 4px 14px 4px 12px;
+  border-radius: 4px;
+  clip-path: polygon(0% 0%, 100% 0%, 94% 100%, 0% 100%);
+  box-shadow: 0 0 18px rgba(255, 214, 92, 0.8);
+  animation: pulseEvo 0.85s infinite alternate;
+}
+.evo-inline.ready .evo-txt,
+.evo-inline.ready .evo-hairline { display: none; }
+.evo-inline.ready:hover { transform: translateY(-1px) scale(1.03); }
+
+@keyframes pulseEvo {
+  from { filter: brightness(1.0); }
+  to   { filter: brightness(1.18) drop-shadow(0 0 10px rgba(255, 224, 102, 0.9)); }
 }
 
-.evo-bar-btn.ready .evolve-fill {
-  background: linear-gradient(90deg, #f7d154, #fff0a8);
-}
-
-.evo-bar-btn kbd {
-  position: static;
-  margin-left: 2px;
-}
-
-/* Center Timer & 3-Style Switcher */
-.center-controls {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+/* Top-Center Bare Hourglass Timer + Quiet Discreet Style Switcher */
+.center-hud {
   pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
 }
 
-.center-pill, .style-switch {
-  background: var(--glass);
-  backdrop-filter: blur(12px);
-  border: 1.5px solid rgba(220, 234, 248, 0.28);
-  border-radius: 999px;
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.36);
+.timer-row {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  color: var(--text);
-  font-size: 13px;
-  font-weight: 800;
+  gap: 8px;
+  padding: 2px 10px;
+  color: #fffaf0;
+  text-shadow: var(--shadow-txt);
 }
 
-.center-pill {
-  padding: 4px 8px 4px 14px;
+.hourglass-ico {
+  width: 19px;
+  height: 19px;
+  color: #f4e6c8;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.6));
+}
+
+#battle-timer {
+  font-size: 19px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
   font-variant-numeric: tabular-nums;
 }
 
-.icon-btn {
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  color: var(--text);
-  border-radius: 50%;
-  width: 28px;
-  height: 28px;
+.bare-icon-btn {
+  background: transparent;
+  border: none;
+  color: #e6eef7;
+  font-size: 14px;
+  width: 24px;
+  height: 24px;
   cursor: pointer;
   display: grid;
   place-items: center;
-  font-size: 13px;
+  opacity: 0.82;
+  transition: opacity 0.14s ease, transform 0.1s ease;
+  text-shadow: var(--shadow-txt);
 }
-.icon-btn:hover { background: rgba(255, 255, 255, 0.18); }
+.bare-icon-btn:hover { opacity: 1; transform: scale(1.12); }
 
-.style-switch {
-  padding: 3px;
-  gap: 3px;
+/* Discreet frameless 01 · 02 · 03 switcher (zero bulky pill!) */
+.style-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  opacity: 0.65;
+  transition: opacity 0.18s ease;
 }
+.style-tabs:hover { opacity: 1; }
 
 .style-btn {
-  border: none;
-  border-radius: 999px;
-  padding: 5px 12px;
-  font-size: 12px;
-  font-weight: 800;
-  cursor: pointer;
   background: transparent;
-  color: var(--muted);
-  transition: all 0.14s ease;
-  white-space: nowrap;
+  border: none;
+  padding: 1px 5px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #c5d4e4;
+  cursor: pointer;
+  text-shadow: var(--shadow-txt);
+  border-bottom: 2px solid transparent;
+  transition: color 0.14s ease, border-color 0.14s ease;
 }
 .style-btn:hover { color: #fff; }
 .style-btn.active {
-  background: rgba(244, 197, 82, 0.24);
-  color: #ffe394;
-  box-shadow: inset 0 0 0 1.2px rgba(244, 197, 82, 0.65);
+  color: var(--gold-soft);
+  border-bottom-color: var(--gold);
 }
+.tab-dot { color: rgba(255, 255, 255, 0.35); }
 
 /* =====================================================================
-   SPATIAL CASTLE TURRET BUTTON (Floats right beside Player Castle!)
-   ===================================================================== */
-.castle-turret-fab {
-  position: absolute;
-  left: 20px;
-  bottom: 122px;
-  z-index: 12;
-  width: 82px;
-  padding: 8px 6px 7px;
-  background: var(--glass);
-  backdrop-filter: blur(12px);
-  border: 1.8px solid rgba(255, 232, 165, 0.55);
-  border-radius: 16px;
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.44);
-  color: var(--text);
-  cursor: pointer;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  transition: transform 0.1s ease, border-color 0.14s ease, background 0.14s ease;
-}
-
-.castle-turret-fab:not(:disabled):hover {
-  background: var(--glass-hover);
-  border-color: var(--gold);
-  transform: translateY(-2px);
-}
-.castle-turret-fab:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-
-.turret-ico { font-size: 22px; line-height: 1.05; }
-.turret-short { font-size: 10.5px; font-weight: 800; color: #dbe7f5; }
-.turret-cost {
-  font-size: 11px;
-  font-weight: 900;
-  color: var(--gold);
-  background: rgba(0, 0, 0, 0.35);
-  border-radius: 999px;
-  padding: 1px 7px;
-}
-
-/* =====================================================================
-   BOTTOM COMMAND BAR (Clean Energy+Income + 3 Spacious Cards + Round Special!)
+   07 FRAMELESS 3-ZONE BOTTOM DECK (ZERO CARD BOXES!)
    ===================================================================== */
 .hud-bar {
   position: absolute;
-  bottom: 12px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(1080px, calc(100% - 28px));
+  bottom: 10px;
+  left: 24px;
+  right: 24px;
   z-index: 12;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-
-.command-tray {
-  flex: 1;
-  background: var(--glass);
-  backdrop-filter: blur(14px);
-  border: 1.8px solid var(--glass-border);
-  border-radius: 20px;
-  padding: 8px 10px;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.44);
   display: grid;
-  grid-template-columns: 220px 1fr;
-  gap: 10px;
-  align-items: stretch;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: end;
+  gap: 16px;
+  pointer-events: none;
 }
 
-.energy-box {
-  display: flex;
+/* Zone 1 (Left): Round Lightning Coin + Bare Energy + Thin Divider + Frameless Income */
+.eco-zone {
+  pointer-events: auto;
+  justify-self: start;
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 0 8px 0 6px;
-  border-right: 1.5px solid rgba(255, 255, 255, 0.12);
+  gap: 11px;
+  padding-bottom: 4px;
 }
 
-.energy-readout {
+.energy-coin {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.45));
+}
+.coin-bg { fill: #f4c652; }
+.coin-ring { fill: none; stroke: #2b2118; stroke-width: 1.6; opacity: 0.42; }
+.coin-bolt { fill: #1c1824; }
+
+.energy-nums {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.05;
+  text-shadow: var(--shadow-txt);
+}
+#energy-val {
+  font-size: 31px;
+  font-weight: 900;
+  color: #fffaf0;
+  font-variant-numeric: tabular-nums;
+}
+#income-rate {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #a8d8d0;
+}
+
+.eco-divider {
+  width: 1.5px;
+  height: 36px;
+  background: rgba(244, 232, 206, 0.38);
+}
+
+.bare-income-btn {
+  position: relative;
+  background: transparent;
+  border: none;
+  padding: 4px 6px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 1px;
-}
-
-.energy-icon { display: none; }
-#energy-val {
-  font-size: 28px;
-  font-weight: 900;
-  line-height: 1;
-  color: var(--gold);
-  font-variant-numeric: tabular-nums;
-}
-#energy-val::before { content: "⚡ "; font-size: 20px; }
-#income-rate { font-size: 11.5px; font-weight: 800; color: #67e8d6; }
-
-.income-btn {
-  position: relative;
-  background: rgba(46, 196, 182, 0.18);
-  border: 1.5px solid rgba(46, 196, 182, 0.55);
-  border-radius: 12px;
-  padding: 7px 10px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
   gap: 2px;
-  color: var(--text);
   cursor: pointer;
-  transition: transform 0.1s ease, background 0.14s ease;
-  min-width: 78px;
+  color: var(--text);
+  text-shadow: var(--shadow-txt);
+  transition: transform 0.1s ease, opacity 0.14s ease;
 }
-.income-btn:not(:disabled):hover { background: rgba(46, 196, 182, 0.30); transform: translateY(-1px); }
-.income-btn:disabled { opacity: 0.48; cursor: not-allowed; }
-.btn-title { font-size: 12px; font-weight: 900; color: #e2fcf8; }
-.btn-title em { font-style: normal; font-size: 10px; color: #79efe0; }
-.btn-cost { font-size: 11.5px; font-weight: 900; color: var(--gold); }
+.bare-income-btn:not(:disabled):hover { transform: translateY(-2px); }
+.bare-income-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.inc-title { font-size: 14px; font-weight: 800; color: #f7f0df; }
+.inc-title em { font-style: normal; font-size: 11px; color: #7ef2e2; margin-left: 2px; }
+.inc-cost { font-size: 14px; font-weight: 900; color: var(--gold); }
 
-/* 3 Spacious Unit Cards */
+/* Zone 2 (Center): 3 Frameless Transparent Cutout Warriors on Angled Ribbons! */
 .unit-strip {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
+  pointer-events: auto;
+  justify-self: center;
+  display: flex;
+  align-items: flex-end;
+  gap: 18px;
 }
 
 .unit-btn {
   position: relative;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1.5px solid var(--glass-border);
-  border-radius: 14px;
-  padding: 4px 10px 4px 6px;
-  display: grid;
-  grid-template-columns: 72px 1fr;
-  align-items: center;
-  gap: 8px;
-  text-align: left;
-  color: var(--text);
+  background: transparent;
+  border: none;
+  padding: 0;
+  width: 132px;
   cursor: pointer;
-  overflow: hidden;
-  transition: transform 0.1s ease, background 0.14s ease, border-color 0.14s ease;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1), filter 0.15s ease, opacity 0.15s ease;
 }
 
 .unit-btn canvas {
-  width: 72px;
-  height: 64px;
+  width: 108px;
+  height: 84px;
   display: block;
+  margin-bottom: -14px;
+  position: relative;
+  z-index: 2;
+  filter: drop-shadow(0 5px 8px rgba(0, 0, 0, 0.48));
+  transition: transform 0.14s ease;
 }
 
-.unit-meta {
+.unit-ribbon {
+  position: relative;
+  width: 126px;
+  height: 28px;
+  background: rgba(20, 96, 92, 0.82);
+  clip-path: polygon(9% 0%, 100% 0%, 91% 100%, 0% 100%);
   display: flex;
-  flex-direction: column;
-  gap: 1px;
-  padding-bottom: 18px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px 0 14px;
+  overflow: hidden;
+  z-index: 1;
 }
 
-.u-cn { font-size: 15px; font-weight: 900; color: #fff; line-height: 1.15; }
-.u-name { font-size: 10.5px; font-weight: 700; color: var(--muted); }
+/* Smooth energy-charge fill inside the angled ribbon when unaffordable! */
+.ribbon-fill {
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: var(--fill, 100%);
+  background: linear-gradient(90deg, rgba(39, 194, 176, 0.65), rgba(76, 232, 212, 0.38));
+  transition: width 0.12s linear;
+  z-index: 0;
+}
+
+.u-cn {
+  position: relative;
+  z-index: 2;
+  font-size: 13.5px;
+  font-weight: 900;
+  color: #fffaf0;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.72);
+  white-space: nowrap;
+}
 
 .u-cost {
-  position: absolute;
-  right: 9px;
-  bottom: 6px;
-  background: rgba(15, 26, 42, 0.85);
-  border: 1.4px solid rgba(244, 197, 82, 0.65);
-  color: var(--gold);
-  border-radius: 999px;
-  padding: 1px 9px;
-  font-size: 11.5px;
+  position: relative;
+  z-index: 2;
+  font-size: 17px;
   font-weight: 900;
+  font-style: italic;
+  color: var(--gold-soft);
+  text-shadow: 0 2px 5px rgba(0, 0, 0, 0.85);
 }
 
 .unit-btn:not(:disabled):hover {
-  background: rgba(46, 196, 182, 0.16);
-  border-color: var(--glass-border-strong);
-  transform: translateY(-2px);
+  transform: translateY(-4px);
 }
-.unit-btn:not(:disabled):active { transform: translateY(1px); }
-.unit-btn:disabled { opacity: 0.48; cursor: not-allowed; }
+.unit-btn:not(:disabled):hover canvas {
+  transform: scale(1.06);
+}
+.unit-btn:not(:disabled):hover .unit-ribbon {
+  filter: drop-shadow(0 0 10px rgba(78, 240, 216, 0.55));
+}
+.unit-btn:not(:disabled):active {
+  transform: translateY(1px) scale(0.97);
+}
 
-/* Big Iconic Round Special Button (02-战斗按钮与兵卡提案!) */
-.special-orb {
+.unit-btn:disabled {
+  cursor: not-allowed;
+}
+.unit-btn:disabled canvas {
+  opacity: 0.46;
+  filter: grayscale(0.55) drop-shadow(0 3px 6px rgba(0, 0, 0, 0.4));
+}
+.unit-btn:disabled .unit-ribbon {
+  background: rgba(15, 36, 48, 0.74);
+}
+.unit-btn:disabled .u-cn,
+.unit-btn:disabled .u-cost {
+  opacity: 0.72;
+}
+
+/* Zone 3 (Right): 2 Frameless Icon Actions (城防 + 大招 with Radial Cooldown Ring!) */
+.right-actions {
+  pointer-events: auto;
+  justify-self: end;
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 22px;
+  padding-bottom: 4px;
+}
+
+.bare-action {
   position: relative;
-  width: 92px;
-  height: 92px;
-  flex-shrink: 0;
-  border-radius: 50%;
-  background: radial-gradient(circle at 38% 32%, #ffe07d, #e4a32d);
-  border: 3px solid #fff3c2;
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.48), 0 0 0 2px rgba(20, 24, 36, 0.7);
-  color: #1f1722;
-  cursor: pointer;
-  overflow: hidden;
+  background: transparent;
+  border: none;
+  padding: 2px 4px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 1px;
-  transition: transform 0.12s ease, filter 0.14s ease;
+  gap: 5px;
+  cursor: pointer;
+  color: var(--text);
+  transition: transform 0.12s ease, opacity 0.15s ease, filter 0.15s ease;
 }
 
-.special-fill {
-  position: absolute;
-  left: 0; bottom: 0; right: 0;
+.bare-action:not(:disabled):hover { transform: translateY(-3px) scale(1.05); }
+.bare-action:not(:disabled):active { transform: translateY(1px) scale(0.96); }
+.bare-action:disabled { opacity: 0.48; cursor: not-allowed; }
+
+.action-svg-wrap {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  color: var(--gold-soft);
+  filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.65));
+}
+.action-svg-wrap svg {
+  width: 40px;
+  height: 40px;
+}
+
+/* Radial Cooldown Progress Ring around Special Icon */
+.special-ring {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: conic-gradient(var(--gold) calc(var(--pct, 100) * 1%), rgba(255, 255, 255, 0.14) 0);
+  padding: 3px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+}
+
+.special-ring .action-svg-wrap {
+  width: 100%;
   height: 100%;
-  background: rgba(255, 245, 200, 0.25);
-  z-index: 1;
-  transition: height 0.14s ease;
+  border-radius: 50%;
+  background: rgba(14, 24, 42, 0.84);
+}
+.special-ring .action-svg-wrap svg {
+  width: 30px;
+  height: 30px;
 }
 
-.special-ico { font-size: 24px; line-height: 1; position: relative; z-index: 2; }
-.special-orb strong { font-size: 13px; font-weight: 900; position: relative; z-index: 2; }
-.special-cd { font-size: 10.5px; font-weight: 900; position: relative; z-index: 2; opacity: 0.9; }
-
-.special-orb:disabled {
-  filter: grayscale(0.75) brightness(0.65);
-  cursor: not-allowed;
-}
-.special-orb.ready {
-  animation: pulseOrb 1.0s infinite alternate;
-}
-.special-orb:not(:disabled):hover { transform: scale(1.05); }
-.special-orb:not(:disabled):active { transform: scale(0.95); }
-
-@keyframes pulseGold {
-  from { box-shadow: 0 6px 18px rgba(0,0,0,0.34), 0 0 0 rgba(244, 197, 82, 0); }
-  to   { box-shadow: 0 6px 18px rgba(0,0,0,0.34), 0 0 18px rgba(244, 197, 82, 0.85); }
-}
-@keyframes pulseOrb {
-  from { box-shadow: 0 10px 28px rgba(0,0,0,0.48), 0 0 0 rgba(255, 214, 92, 0); }
-  to   { box-shadow: 0 10px 28px rgba(0,0,0,0.48), 0 0 26px rgba(255, 214, 92, 0.9); }
+.special-action.ready .special-ring {
+  box-shadow: 0 0 18px rgba(255, 214, 92, 0.85);
+  animation: pulseRing 1.0s infinite alternate;
 }
 
+@keyframes pulseRing {
+  from { transform: scale(1.0); }
+  to   { transform: scale(1.07); }
+}
+
+.action-label {
+  font-size: 13px;
+  font-weight: 800;
+  color: #f4ede0;
+  text-shadow: var(--shadow-txt);
+  white-space: nowrap;
+}
+.action-label b { font-weight: 900; }
+.action-label em { font-style: normal; color: var(--gold-soft); font-variant-numeric: tabular-nums; }
+
+/* Keyboard Hints: Completely Invisible During Play, Softly Reveal ONLY on Hover! */
 kbd {
   position: absolute;
-  top: 5px;
-  left: 6px;
-  background: rgba(0, 0, 0, 0.42);
-  color: rgba(255, 255, 255, 0.85);
-  border-radius: 5px;
+  top: -6px;
+  right: 2px;
+  background: rgba(12, 20, 34, 0.82);
+  color: #ffe8a3;
+  border-radius: 4px;
   padding: 1px 5px;
-  font-size: 9px;
+  font-size: 9.5px;
   font-weight: 800;
   font-family: inherit;
-  z-index: 3;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.14s ease;
 }
-.income-btn kbd { display: none; }
-.special-orb kbd { top: 8px; left: 50%; transform: translateX(-50%); }
+button:hover kbd { opacity: 0.92; }
 
 /* =====================================================================
-   STYLE 03: PEN SKETCHBOOK — 1:1 WARM PARCHMENT RIBBONS + CRIMSON WAX SEAL!
-   (Matches 03-钢笔线描/战斗界面/02-战斗按钮与兵卡提案.png 1:1!)
+   STYLE 02: ANIME CHIBI POLISH (Starry Night Indigo-Teal Ribbons!)
+   ===================================================================== */
+body[data-style="anime"] .unit-ribbon {
+  background: rgba(28, 38, 72, 0.84);
+}
+body[data-style="anime"] .ribbon-fill {
+  background: linear-gradient(90deg, rgba(46, 196, 182, 0.55), rgba(102, 134, 224, 0.45));
+}
+
+/* =====================================================================
+   STYLE 03: PEN SKETCHBOOK — 1:1 TORN PARCHMENT SWASHES + CRIMSON WAX SEAL!
+   (Matches 03-钢笔线描/战斗界面/07-无框战场界面-静态提案.png 1:1!)
    ===================================================================== */
 body[data-style="pen"] {
   font-family: "Georgia", "Songti SC", "SimSun", "Microsoft YaHei", serif;
+  color: #2b1f16;
+  --shadow-txt: 0 1px 0 rgba(255, 246, 228, 0.85);
 }
 
-body[data-style="pen"] .era-hp-card,
-body[data-style="pen"] .evo-bar-btn,
-body[data-style="pen"] .center-pill,
-body[data-style="pen"] .style-switch,
-body[data-style="pen"] .castle-turret-fab,
-body[data-style="pen"] .command-tray {
-  background: linear-gradient(180deg, #faf0d8, #ecd9b5);
-  color: #2c2017;
-  border: 2.2px solid #3c2b20;
-  box-shadow: inset 0 0 0 1.5px #d4b98a, 0 6px 18px rgba(32, 22, 14, 0.38);
-  backdrop-filter: none;
+body[data-style="pen"] .left-hud,
+body[data-style="pen"] .right-hud {
+  background: linear-gradient(90deg, rgba(247, 234, 205, 0.92), rgba(242, 225, 189, 0.78));
+  padding: 5px 14px 6px 8px;
+  clip-path: polygon(0% 0%, 100% 0%, 95% 100%, 0% 96%);
+  filter: drop-shadow(0 3px 6px rgba(38, 24, 14, 0.28));
+}
+body[data-style="pen"] .right-hud {
+  padding: 5px 8px 6px 14px;
+  clip-path: polygon(0% 0%, 100% 0%, 100% 96%, 5% 100%);
 }
 
-body[data-style="pen"] .era-hp-head strong,
+body[data-style="pen"] .player-flag { color: #36261a; --flag-fill: #2f7d75; }
+body[data-style="pen"] .enemy-flag  { color: #36261a; --flag-fill: #a8332c; }
+
+body[data-style="pen"] .era-line strong,
 body[data-style="pen"] .hp-num,
-body[data-style="pen"] .u-cn,
-body[data-style="pen"] .turret-short {
-  color: #2a1e15;
-}
-
-body[data-style="pen"] .u-name,
-body[data-style="pen"] .style-btn {
-  color: #6b5848;
-}
-
-body[data-style="pen"] .style-btn.active {
-  background: #3c2b20;
-  color: #f9ebd0;
-  box-shadow: none;
-}
-
-body[data-style="pen"] .icon-btn {
-  background: #e4cfa7;
-  border-color: #3c2b20;
+body[data-style="pen"] .evo-txt,
+body[data-style="pen"] .evo-txt em,
+body[data-style="pen"] #battle-timer,
+body[data-style="pen"] .bare-icon-btn,
+body[data-style="pen"] .hourglass-ico,
+body[data-style="pen"] #energy-val,
+body[data-style="pen"] .inc-title,
+body[data-style="pen"] .action-label,
+body[data-style="pen"] .u-cn {
   color: #2c2017;
+  text-shadow: 0 1px 0 rgba(255, 246, 226, 0.75);
 }
 
-body[data-style="pen"] .castle-hp-track,
-body[data-style="pen"] .evo-track {
-  background: #d8c39d;
-  border: 1.5px solid #4c382a;
+body[data-style="pen"] .hp-bar-shell {
+  background: rgba(64, 46, 32, 0.22);
+  transform: none;
+  height: 7px;
+  border-radius: 99px;
+}
+body[data-style="pen"] .hp-seg-overlay { display: none; }
+body[data-style="pen"] .player-fill { background: linear-gradient(90deg, #2d7d73, #4aa89b); }
+body[data-style="pen"] .enemy-fill  { background: linear-gradient(90deg, #9c2b24, #cf483d); }
+
+body[data-style="pen"] .evo-hairline { background: rgba(58, 42, 30, 0.22); }
+body[data-style="pen"] .evolve-fill { background: #2d7d73; }
+body[data-style="pen"] .evo-inline.ready {
+  background: linear-gradient(90deg, #f3ce6c, #dca236);
+  color: #2b1d12;
 }
 
-body[data-style="pen"] .evo-tag { color: #2d6f67; }
-body[data-style="pen"] .evo-bar-btn.ready {
-  background: linear-gradient(180deg, #ffe799, #ecc05a);
-  border-color: #3c2b20;
+body[data-style="pen"] .timer-row {
+  background: rgba(246, 232, 202, 0.90);
+  padding: 3px 14px;
+  clip-path: polygon(5% 0%, 95% 0%, 100% 100%, 0% 100%);
+  filter: drop-shadow(0 2px 5px rgba(34, 22, 12, 0.25));
 }
 
-body[data-style="pen"] .energy-box {
-  border-right-color: rgba(60, 43, 32, 0.25);
-}
-body[data-style="pen"] #energy-val { color: #362519; }
-body[data-style="pen"] #income-rate { color: #1c7c72; }
+body[data-style="pen"] .style-btn { color: #5b4838; text-shadow: 0 1px 0 rgba(255, 246, 226, 0.7); }
+body[data-style="pen"] .style-btn.active { color: #1e140d; border-bottom-color: #8f2a22; }
+body[data-style="pen"] .tab-dot { color: rgba(60, 42, 28, 0.4); }
 
-body[data-style="pen"] .income-btn {
-  background: #f3e2be;
-  border: 1.8px solid #3c2b20;
-  color: #2b1e15;
-}
-body[data-style="pen"] .btn-title { color: #2b1e15; }
-body[data-style="pen"] .btn-title em { color: #1c7c72; }
-body[data-style="pen"] .btn-cost { color: #a65c14; }
+body[data-style="pen"] .coin-bg { fill: #9c7c54; }
+body[data-style="pen"] .coin-ring { stroke: #f7ead0; opacity: 0.65; }
+body[data-style="pen"] .coin-bolt { fill: #fdf2da; }
+body[data-style="pen"] #income-rate { color: #296d64; }
+body[data-style="pen"] .eco-divider { background: rgba(54, 38, 26, 0.35); }
+body[data-style="pen"] .inc-title em { color: #296d64; }
+body[data-style="pen"] .inc-cost { color: #9c4a12; }
 
-body[data-style="pen"] .unit-btn {
-  background: rgba(255, 250, 238, 0.65);
-  border: 1.8px solid #594333;
-  color: #2a1e15;
+body[data-style="pen"] .unit-ribbon {
+  background: rgba(220, 201, 165, 0.82);
+  border-bottom: 1.5px solid rgba(58, 42, 30, 0.32);
 }
-body[data-style="pen"] .unit-btn:not(:disabled):hover {
-  background: #fff9ec;
-  border-color: #2a1e15;
+body[data-style="pen"] .ribbon-fill {
+  background: linear-gradient(90deg, rgba(47, 125, 117, 0.28), rgba(214, 178, 118, 0.25));
 }
-
 body[data-style="pen"] .u-cost {
-  background: #2f7d76;
-  border: 1.5px solid #261c15;
-  color: #fff6dc;
+  color: #1c6b63;
+  text-shadow: none;
 }
 
-body[data-style="pen"] .turret-cost {
-  background: #e8d2a6;
-  border: 1.2px solid #3c2b20;
-  color: #2a1e15;
+body[data-style="pen"] .action-svg-wrap {
+  color: #36261a;
+  filter: drop-shadow(0 2px 4px rgba(54, 36, 20, 0.25));
 }
+body[data-style="pen"] .action-label em { color: #8c2e1f; }
 
-/* Iconic Crimson Wax Seal Special Button (火漆印章 — 1:1 from 03-钢笔线描/02-战斗按钮与兵卡提案.png!) */
-body[data-style="pen"] .special-orb {
-  background: radial-gradient(circle at 36% 32%, #c9463e, #8d201c 72%, #681412);
-  border: 3.5px solid #b5352e;
-  box-shadow: inset 0 0 0 2.5px rgba(255, 212, 185, 0.38), 0 8px 22px rgba(40, 14, 10, 0.55);
-  color: #fdf0d5;
+/* Crimson Wax Seal Special Disc for Pen Style (1:1 from 07!) */
+body[data-style="pen"] .special-ring {
+  background: conic-gradient(#a62c24 calc(var(--pct, 100) * 1%), rgba(90, 56, 38, 0.22) 0);
+  box-shadow: 0 4px 12px rgba(54, 24, 16, 0.38);
 }
-
-body[data-style="pen"] kbd {
-  background: #3c2b20;
-  color: #f8ebd0;
+body[data-style="pen"] .special-ring .action-svg-wrap {
+  background: radial-gradient(circle at 35% 30%, #c4443a, #8d201c 75%, #661310);
+  color: #fbead0;
+  filter: none;
 }
 
 body[data-style="pen"] .story-card {
@@ -657,7 +718,7 @@ body[data-style="pen"] .key-hints { color: #5a4a3f; }
 body[data-style="pen"] .key-hints b { background: #2b211a; color: #f6e7c8; }
 
 /* =====================================================================
-   OVERLAY MODAL
+   TITLE / PAUSE / END OVERLAY
    ===================================================================== */
 .overlay {
   position: absolute;
@@ -673,13 +734,14 @@ body[data-style="pen"] .key-hints b { background: #2b211a; color: #f6e7c8; }
 
 .story-card {
   width: min(520px, 94%);
-  background: rgba(15, 22, 36, 0.92);
+  background: rgba(14, 22, 36, 0.92);
   backdrop-filter: blur(18px);
   border: 1.5px solid rgba(255, 232, 170, 0.28);
   border-radius: 22px;
   box-shadow: 0 28px 64px rgba(0, 0, 0, 0.56);
   padding: 26px 30px;
   text-align: center;
+  color: #f7f4eb;
 }
 
 .story-tag {
@@ -710,7 +772,7 @@ body[data-style="pen"] .key-hints b { background: #2b211a; color: #f6e7c8; }
   flex-direction: column;
   align-items: center;
   gap: 3px;
-  color: var(--text);
+  color: #f7f4eb;
 }
 .chapter-pill.active { background: rgba(244, 197, 82, 0.18); border-color: var(--gold); }
 .chapter-pill strong { font-size: 12px; font-weight: 800; color: #fff; }
@@ -726,16 +788,22 @@ body[data-style="pen"] .key-hints b { background: #2b211a; color: #f6e7c8; }
 .play-btn, .secondary-btn { border-radius: 14px; padding: 12px 26px; font-size: 15px; font-weight: 800; cursor: pointer; }
 .play-btn { background: linear-gradient(135deg, #f8d465, #e7a52f); border: none; color: #151a24; }
 .next-btn { background: linear-gradient(135deg, #3fd0b8, #1ea896); color: #0d1a1c; }
-.secondary-btn { background: rgba(255, 255, 255, 0.09); border: 1px solid rgba(255, 255, 255, 0.2); color: var(--text); }
+.secondary-btn { background: rgba(255, 255, 255, 0.09); border: 1px solid rgba(255, 255, 255, 0.2); color: #f7f4eb; }
 
 .key-hints { margin-top: 16px; display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; font-size: 11px; color: var(--muted); }
 .key-hints b { display: inline-block; background: rgba(255, 255, 255, 0.12); border-radius: 5px; padding: 1px 6px; color: #fff; margin-right: 3px; }
 
-@media (max-width: 980px) {
-  .era-hp-card, .evo-bar-btn { width: 185px; }
-  .command-tray { grid-template-columns: 165px 1fr; gap: 6px; padding: 6px; }
-  .unit-btn { grid-template-columns: 48px 1fr; padding: 4px 6px; }
-  .unit-btn canvas { width: 48px; height: 44px; }
-  .special-orb { width: 76px; height: 76px; }
-  .castle-turret-fab { bottom: 106px; width: 70px; }
+@media (max-width: 960px) {
+  .hud-bar { left: 12px; right: 12px; gap: 8px; }
+  .unit-strip { gap: 8px; }
+  .unit-btn { width: 104px; }
+  .unit-btn canvas { width: 84px; height: 68px; margin-bottom: -11px; }
+  .unit-ribbon { width: 102px; height: 24px; padding: 0 10px; }
+  .u-cn { font-size: 11.5px; }
+  .u-cost { font-size: 14px; }
+  .side-meta { min-width: 148px; }
+  .hp-bar-shell { width: 148px; }
+  #energy-val { font-size: 24px; }
+  .energy-coin { width: 36px; height: 36px; }
+  .right-actions { gap: 12px; }
 }

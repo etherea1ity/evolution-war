@@ -205,16 +205,37 @@
     }
   }
 
+  const TURRET_SVGS = [
+    // Stone Catapult
+    `<svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="33" x2="37" y2="33"/><path d="M13 33L22 17L30 33"/><line x1="22" y1="26" x2="36" y2="11"/><circle cx="37" cy="10" r="3.8" fill="currentColor" stroke="none"/><circle cx="13" cy="36" r="4" fill="none"/><circle cx="31" cy="36" r="4" fill="none"/></svg>`,
+    // Bronze Ballista
+    `<svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M16 37L22 25L28 37M12 37h20"/><path d="M26 10Q36 22 26 32"/><line x1="8" y1="21" x2="38" y2="21"/><polygon points="39,21 32,17 32,25" fill="currentColor" stroke="none"/></svg>`,
+    // Gunpowder Cannon
+    `<svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 25L34 15L37 22L13 31Z" fill="currentColor" opacity="0.22"/><path d="M10 25L34 15L37 22L13 31Z"/><circle cx="21" cy="33" r="6"/><circle cx="21" cy="33" r="1.8" fill="currentColor"/><path d="M8 23L5 19" stroke-width="2"/></svg>`,
+  ];
+
+  const SPECIAL_SVGS = [
+    // Rockslide
+    `<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><line x1="16" y1="7" x2="10" y2="19"/><line x1="25" y1="6" x2="19" y2="17"/><line x1="33" y1="11" x2="27" y2="21"/><polygon points="10,23 15,25 13,31 7,29" fill="currentColor" stroke="none"/><polygon points="22,20 29,22 27,29 19,27" fill="currentColor" stroke="none"/><polygon points="30,27 35,28 34,34 28,32" fill="currentColor" stroke="none"/></svg>`,
+    // Arrow Storm
+    `<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="15" y1="7" x2="7" y2="26"/><line x1="24" y1="7" x2="16" y2="29"/><line x1="33" y1="9" x2="25" y2="30"/><polygon points="6,29 11,24 6,22" fill="currentColor" stroke="none"/><polygon points="15,32 20,27 15,25" fill="currentColor" stroke="none"/><polygon points="24,33 29,28 24,26" fill="currentColor" stroke="none"/></svg>`,
+    // Cannon Barrage
+    `<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="15" cy="24" r="6.5" fill="currentColor" stroke="none"/><circle cx="27" cy="28" r="5" fill="currentColor" stroke="none"/><path d="M18 17L24 9M28 21L33 13M10 15L14 8"/></svg>`,
+  ];
+
   function redrawUnitPortraits() {
     const era = ERAS[state.player.era];
     lastEraDrawn = state.player.era;
     unitButtons.forEach((btn, idx) => {
       const def = era.units[idx];
-      btn.querySelector('.u-name').textContent = def.name;
+      const nameEl = btn.querySelector('.u-name');
+      if (nameEl) nameEl.textContent = def.name;
       btn.querySelector('.u-cn').textContent = def.cn;
-      btn.querySelector('.u-cost').textContent = `⚡ ${def.cost}`;
+      btn.querySelector('.u-cost').textContent = `${def.cost}`;
       RENDER.drawPortrait(btn.querySelector('canvas'), def.id, 'player');
     });
+    $('turret-ico').innerHTML = TURRET_SVGS[state.player.era] || TURRET_SVGS[0];
+    $('special-ico').innerHTML = SPECIAL_SVGS[state.player.era] || SPECIAL_SVGS[0];
   }
 
   function updateHud() {
@@ -230,13 +251,13 @@
     $('enemy-era-label').textContent = eEra.cn;
     $('battle-timer').textContent = formatTime(state.time);
 
-    // Integrated Castle HP Bars inside top-left & top-right cards
-    $('player-hp-text').textContent = `${Math.ceil(Math.max(0, p.hp))} / ${p.maxHp}`;
+    // Top-Left & Top-Right Segmented Castle HP
+    $('player-hp-text').textContent = `${Math.ceil(Math.max(0, p.hp))}/${p.maxHp}`;
     $('player-hp-fill').style.width = `${Math.max(0, Math.min(100, (p.hp / p.maxHp) * 100))}%`;
-    $('enemy-hp-text').textContent = `${Math.ceil(Math.max(0, e.hp))} / ${e.maxHp}`;
+    $('enemy-hp-text').textContent = `${Math.ceil(Math.max(0, e.hp))}/${e.maxHp}`;
     $('enemy-hp-fill').style.width = `${Math.max(0, Math.min(100, (e.hp / e.maxHp) * 100))}%`;
 
-    // Energy & Income
+    // Energy & Frameless Income
     $('energy-val').textContent = Math.floor(p.energy);
     const inc = INCOME_LEVELS[p.incomeLevel];
     const effectiveRate = (inc.rate * state.chapter.incomeMult).toFixed(1);
@@ -244,43 +265,44 @@
     $('income-lv').textContent = `Lv.${p.incomeLevel + 1}`;
     const incBtn = $('btn-income');
     if (inc.upgradeCost === null) {
-      $('income-cost').textContent = 'MAX';
+      $('income-cost').textContent = '已满';
       incBtn.disabled = true;
     } else {
       $('income-cost').textContent = `⚡ ${inc.upgradeCost}`;
       incBtn.disabled = !playing || p.energy < inc.upgradeCost;
     }
 
-    // 3 Unit Buttons
+    // 3 Frameless Unit Buttons + Live Energy-Charge Ribbon Sweep!
     unitButtons.forEach((btn, idx) => {
       const def = pEra.units[idx];
-      btn.disabled = !playing || p.energy < def.cost || p.spawnCooldown > 0;
+      const canBuy = playing && p.energy >= def.cost && p.spawnCooldown <= 0;
+      btn.disabled = !canBuy;
+      const pct = Math.min(100, Math.round((p.energy / def.cost) * 100));
+      const fillEl = btn.querySelector('.ribbon-fill');
+      if (fillEl) fillEl.style.setProperty('--fill', `${pct}%`);
     });
 
-    // Spatial Castle Weapon Button (beside Player Castle!)
+    // Bottom-Right Frameless Castle Weapon Icon
     const turretBtn = $('btn-turret');
     const act = ENGINE.getTurretAction(state);
-    const turretIcons = ['🪨', '🏹', '💣'];
-    $('turret-ico').textContent = turretIcons[p.era] || '🪨';
     if (!act) {
-      $('turret-name').textContent = pEra.turret.lv2Cn;
-      $('turret-cost').textContent = '★★ MAX';
+      $('turret-name').textContent = '城防';
+      $('turret-cost').textContent = '满级';
       turretBtn.disabled = true;
     } else {
-      $('turret-name').textContent = act.cn;
-      $('turret-cost').textContent = `${act.mode === 'LV.2' ? 'Lv.2 ' : ''}⚡ ${act.cost}`;
+      $('turret-name').textContent = act.mode === 'LV.2' ? '强城防' : '城防';
+      $('turret-cost').textContent = `${act.cost}`;
       turretBtn.disabled = !playing || p.energy < act.cost;
     }
 
-    // Top-Left Integrated Evolution XP Bar
+    // Top-Left Frameless Evolution Line -> Glowing Golden Ribbon when Ready!
     const evoBtn = $('btn-evolve');
     const evoFill = $('evolve-fill');
     const evoCta = $('evolve-label');
     const evoXp = $('evolve-xp');
     const nextEra = ERAS[p.era + 1];
     if (!nextEra) {
-      evoXp.hidden = false;
-      evoXp.textContent = '已满级 ✓';
+      evoXp.textContent = '满级';
       evoCta.hidden = true;
       evoFill.style.width = '100%';
       evoBtn.disabled = true;
@@ -290,25 +312,22 @@
       const pct = Math.min(100, (p.xp / needed) * 100);
       const ready = ENGINE.canEvolve(state);
       evoFill.style.width = `${pct}%`;
-      evoXp.hidden = ready;
       evoXp.textContent = `${Math.floor(p.xp)} / ${needed}`;
       evoCta.hidden = !ready;
-      evoCta.textContent = `升${nextEra.cn}!`;
+      evoCta.textContent = `✨ 进化${nextEra.cn}`;
       evoBtn.disabled = !playing || !ready;
       evoBtn.classList.toggle('ready', playing && ready);
     }
 
-    // Big Round Special Orb Button
+    // Bottom-Right Frameless Special Action + Live Radial Cooldown Ring!
     const specBtn = $('btn-special');
-    const specFill = $('special-fill');
+    const specRing = $('special-ring');
     const spec = pEra.special;
-    const specIcons = ['☄️', '🏹', '💥'];
-    const readyRatio = 1 - Math.min(1, p.specialCooldown / spec.cooldown);
+    const readyPct = Math.round((1 - Math.min(1, p.specialCooldown / spec.cooldown)) * 100);
     const specReady = p.specialCooldown <= 0;
-    $('special-ico').textContent = specIcons[p.era] || '☄️';
     $('special-name').textContent = spec.cn;
-    $('special-status').textContent = specReady ? '就绪!' : `${Math.ceil(p.specialCooldown)}s`;
-    specFill.style.height = `${readyRatio * 100}%`;
+    $('special-status').textContent = specReady ? '就绪' : `${Math.ceil(p.specialCooldown)}s`;
+    specRing.style.setProperty('--pct', String(readyPct));
     specBtn.disabled = !playing || !specReady;
     specBtn.classList.toggle('ready', playing && specReady);
   }

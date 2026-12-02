@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Evolution War · 进化战争</title>
+  <title>进化战争 · Evolution War</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style.css">
   <script defer src="src/data.js"></script>
@@ -14,58 +14,72 @@
   <script defer src="src/render.js"></script>
   <script defer src="src/main.js"></script>
 </head>
-<body data-style="anime">
+<body data-style="stickman">
   <main class="stage-shell">
-    <!-- Clean 1:1 Top Ribbon: Era+HP + Evolution Bar | Timer+Style Switcher | Enemy Era+HP -->
+    <!-- 07 Frameless Diegetic Top HUD -->
     <header class="top-bar">
+      <!-- Top-Left: Teal Pennant + Era + Segmented HP + Hairline/Glowing Evolution Trigger -->
       <div class="side-hud left-hud">
-        <div class="era-hp-card player-card">
-          <div class="era-hp-head">
-            <span class="shield-badge player-shield">🛡️</span>
-            <strong id="player-era-label">石器时代</strong>
-            <span class="hp-num" id="player-hp-text">680 / 680</span>
-          </div>
-          <div class="castle-hp-track">
-            <div class="castle-hp-fill player-fill" id="player-hp-fill" style="width:100%"></div>
+        <div class="flag-row">
+          <svg class="faction-flag player-flag" viewBox="0 0 36 46" aria-hidden="true">
+            <line x1="6" y1="3" x2="10" y2="44" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
+            <polygon points="7,4 34,8 29,22 9,25" fill="var(--flag-fill)"/>
+          </svg>
+          <div class="side-meta">
+            <div class="era-line">
+              <strong id="player-era-label">石器时代</strong>
+              <span class="hp-num" id="player-hp-text">680/680</span>
+            </div>
+            <div class="hp-bar-shell">
+              <div class="castle-hp-fill player-fill" id="player-hp-fill" style="width:100%"></div>
+              <div class="hp-seg-overlay"></div>
+            </div>
+            <button id="btn-evolve" class="evo-inline" type="button" title="进化 (E)">
+              <span class="evo-txt">进化 <em id="evolve-xp">0 / 110</em></span>
+              <strong class="evo-cta" id="evolve-label" hidden>✨ 进化青铜</strong>
+              <span class="evo-hairline"><i class="evolve-fill" id="evolve-fill"></i></span>
+              <kbd>E</kbd>
+            </button>
           </div>
         </div>
-
-        <!-- Integrated Evolution XP Bar directly beneath Player Era card (02-战斗按钮与兵卡提案!) -->
-        <button id="btn-evolve" class="evo-bar-btn" type="button" title="Evolve (E)">
-          <span class="evo-tag">进化</span>
-          <div class="evo-track">
-            <div class="evolve-fill" id="evolve-fill"></div>
-          </div>
-          <span class="evo-val" id="evolve-xp">0 / 110</span>
-          <strong class="evo-cta" id="evolve-label" hidden>升级!</strong>
-          <kbd>E</kbd>
-        </button>
       </div>
 
-      <div class="center-controls">
-        <div class="center-pill">
+      <!-- Top-Center: Bare Hourglass Timer + Discreet 01 · 02 · 03 Style Switcher -->
+      <div class="center-hud">
+        <div class="timer-row">
+          <svg class="hourglass-ico" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M6 3h12M6 21h12M7 3c0 5 5 6 5 9s-5 4-5 9M17 3c0 5-5 6-5 9s5 4 5 9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
           <span id="battle-timer">00:00</span>
-          <button id="btn-mute" class="icon-btn" type="button" title="Toggle Sound">🔊</button>
-          <button id="btn-pause" class="icon-btn" type="button" title="Pause (Space)">⏸</button>
+          <button id="btn-pause" class="bare-icon-btn" type="button" title="暂停 (Space)">⏸</button>
+          <button id="btn-mute" class="bare-icon-btn" type="button" title="音效开关">🔊</button>
         </div>
-
-        <div class="style-switch" role="group" aria-label="Candidate Art Style">
-          <button class="style-btn" type="button" data-style="stickman">01 火柴人</button>
-          <button class="style-btn active" type="button" data-style="anime">02 Q版二次元</button>
-          <button class="style-btn" type="button" data-style="pen">03 钢笔线描</button>
+        <div class="style-tabs" role="group" aria-label="画风切换">
+          <button class="style-btn active" type="button" data-style="stickman">01 火柴人</button>
+          <span class="tab-dot">·</span>
+          <button class="style-btn" type="button" data-style="anime">02 二次元</button>
+          <span class="tab-dot">·</span>
+          <button class="style-btn" type="button" data-style="pen">03 钢笔</button>
         </div>
       </div>
 
+      <!-- Top-Right: Enemy HP + Era + Crimson Pennant -->
       <div class="side-hud right-hud">
-        <div class="era-hp-card enemy-card">
-          <div class="era-hp-head">
-            <span class="shield-badge enemy-shield">🛡️</span>
-            <strong id="enemy-era-label">石器时代</strong>
-            <span class="hp-num" id="enemy-hp-text">1650 / 1650</span>
+        <div class="flag-row right-flag-row">
+          <div class="side-meta right-meta">
+            <div class="era-line right-line">
+              <span class="hp-num" id="enemy-hp-text">1650/1650</span>
+              <strong id="enemy-era-label">石器时代</strong>
+            </div>
+            <div class="hp-bar-shell">
+              <div class="castle-hp-fill enemy-fill" id="enemy-hp-fill" style="width:100%"></div>
+              <div class="hp-seg-overlay"></div>
+            </div>
           </div>
-          <div class="castle-hp-track">
-            <div class="castle-hp-fill enemy-fill" id="enemy-hp-fill" style="width:100%"></div>
-          </div>
+          <svg class="faction-flag enemy-flag" viewBox="0 0 36 46" aria-hidden="true">
+            <line x1="30" y1="3" x2="26" y2="44" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
+            <polygon points="29,4 2,8 7,22 27,25" fill="var(--flag-fill)"/>
+          </svg>
         </div>
       </div>
     </header>
@@ -74,30 +88,22 @@
     <section class="viewport">
       <canvas id="game-canvas" width="1280" height="720"></canvas>
 
-      <!-- Spatial Castle Turret Button floating right next to Player Castle (02-战斗按钮与兵卡提案!) -->
-      <button id="btn-turret" class="castle-turret-fab" type="button" title="Build / Upgrade Castle Weapon (B)">
-        <span class="turret-ico" id="turret-ico">🪨</span>
-        <span class="turret-short" id="turret-name">投石机</span>
-        <span class="turret-cost" id="turret-cost">⚡ 65</span>
-        <kbd>B</kbd>
-      </button>
-
       <!-- Title / Pause / End Overlay -->
       <div id="overlay" class="overlay">
         <div class="story-card">
           <div class="story-tag" id="overlay-tag">CHAPTER 1 · 第一关</div>
           <h1 id="overlay-title">THE DAWN ROAD</h1>
-          <p id="overlay-subtitle">Stone → Bronze → Gunpowder</p>
+          <p id="overlay-subtitle">石器 → 青铜 → 火药</p>
           <p id="overlay-desc">
-            Spawn troops, mount era-matched weapons on your castle, and crush the crimson fortress!
+            调兵遣将、架设时代城防、把握进化冲击波，攻破绯红要塞！
           </p>
-          <div id="chapter-picker" class="chapter-picker" aria-label="Select Chapter"></div>
+          <div id="chapter-picker" class="chapter-picker" aria-label="选择关卡"></div>
           <div id="overlay-stars" class="overlay-stars" hidden></div>
           <div id="overlay-stats" class="overlay-stats" hidden></div>
           <div class="overlay-actions">
-            <button id="btn-start" class="play-btn" type="button">PLAY · 开始战斗</button>
-            <button id="btn-next" class="play-btn next-btn" type="button" hidden>NEXT CHAPTER · 下一关 ›</button>
-            <button id="btn-restart" class="secondary-btn" type="button" hidden>RESTART · 重开</button>
+            <button id="btn-start" class="play-btn" type="button">开始战斗</button>
+            <button id="btn-next" class="play-btn next-btn" type="button" hidden>下一关 ›</button>
+            <button id="btn-restart" class="secondary-btn" type="button" hidden>重开</button>
           </div>
           <div class="key-hints">
             <span><b>1-3</b> 出兵</span>
@@ -110,63 +116,76 @@
       </div>
     </section>
 
-    <!-- Clean Proposal Bottom Bar: Energy+Income | 3 Spacious Unit Cards | Big Round Special Button -->
-    <section class="hud-bar" aria-label="Battle Controls">
-      <div class="command-tray">
-        <!-- 1. Energy & Compact Income Boost -->
-        <div class="energy-box">
-          <div class="energy-readout">
-            <span class="energy-icon">⚡</span>
-            <strong id="energy-val">45</strong>
-            <small id="income-rate">+9.5/s</small>
-          </div>
-          <button id="btn-income" class="income-btn" type="button">
-            <span class="btn-title">增产 <em id="income-lv">Lv.1</em></span>
-            <span class="btn-cost" id="income-cost">⚡ 45</span>
-            <kbd>I</kbd>
-          </button>
+    <!-- 07 Frameless 3-Zone Bottom Deck (ZERO boxes!) -->
+    <section class="hud-bar" aria-label="战斗控制">
+      <!-- Zone 1 (Left): Lightning Coin + Bare Energy + Thin Divider + Frameless Income -->
+      <div class="eco-zone">
+        <div class="energy-coin" aria-hidden="true">
+          <svg viewBox="0 0 36 36">
+            <circle cx="18" cy="18" r="16" class="coin-bg"/>
+            <circle cx="18" cy="18" r="13.5" class="coin-ring"/>
+            <path d="M19.5 8L12.5 19h5.2l-1.2 9 7-11h-5.2z" class="coin-bolt"/>
+          </svg>
         </div>
-
-        <!-- 2. Three Spacious Era Unit Cards -->
-        <div class="unit-strip" id="unit-strip">
-          <button class="unit-btn" data-slot="0" type="button">
-            <canvas width="82" height="74"></canvas>
-            <div class="unit-meta">
-              <strong class="u-cn">木棒兵</strong>
-              <small class="u-name">Clubman</small>
-            </div>
-            <span class="u-cost">⚡ 20</span>
-            <kbd>1</kbd>
-          </button>
-          <button class="unit-btn" data-slot="1" type="button">
-            <canvas width="82" height="74"></canvas>
-            <div class="unit-meta">
-              <strong class="u-cn">投石手</strong>
-              <small class="u-name">Slinger</small>
-            </div>
-            <span class="u-cost">⚡ 30</span>
-            <kbd>2</kbd>
-          </button>
-          <button class="unit-btn" data-slot="2" type="button">
-            <canvas width="82" height="74"></canvas>
-            <div class="unit-meta">
-              <strong class="u-cn">巨石壮汉</strong>
-              <small class="u-name">Stone Brute</small>
-            </div>
-            <span class="u-cost">⚡ 55</span>
-            <kbd>3</kbd>
-          </button>
+        <div class="energy-nums">
+          <strong id="energy-val">45</strong>
+          <small id="income-rate">+9.5/s</small>
         </div>
+        <span class="eco-divider" aria-hidden="true"></span>
+        <button id="btn-income" class="bare-income-btn" type="button" title="升级产能 (I)">
+          <span class="inc-title">增产 <em id="income-lv">Lv.1</em></span>
+          <span class="inc-cost" id="income-cost">⚡ 45</span>
+          <kbd>I</kbd>
+        </button>
       </div>
 
-      <!-- 3. Big Iconic Round Special Button (Golden Orb in Stickman/Anime, Crimson Wax Seal in Pen!) -->
-      <button id="btn-special" class="special-orb" type="button" title="Era Special (Q)">
-        <div class="special-fill" id="special-fill"></div>
-        <span class="special-ico" id="special-ico">☄️</span>
-        <strong id="special-name">落石雨</strong>
-        <span class="special-cd" id="special-status">12s</span>
-        <kbd>Q</kbd>
-      </button>
+      <!-- Zone 2 (Center): 3 Frameless Transparent Cutout Warriors on Angled Slanted Ribbons -->
+      <div class="unit-strip" id="unit-strip">
+        <button class="unit-btn" data-slot="0" type="button">
+          <canvas width="108" height="84"></canvas>
+          <div class="unit-ribbon">
+            <span class="ribbon-fill"></span>
+            <strong class="u-cn">木棒兵</strong>
+            <span class="u-cost">20</span>
+          </div>
+          <kbd>1</kbd>
+        </button>
+        <button class="unit-btn" data-slot="1" type="button">
+          <canvas width="108" height="84"></canvas>
+          <div class="unit-ribbon">
+            <span class="ribbon-fill"></span>
+            <strong class="u-cn">投石手</strong>
+            <span class="u-cost">30</span>
+          </div>
+          <kbd>2</kbd>
+        </button>
+        <button class="unit-btn" data-slot="2" type="button">
+          <canvas width="108" height="84"></canvas>
+          <div class="unit-ribbon">
+            <span class="ribbon-fill"></span>
+            <strong class="u-cn">巨石壮汉</strong>
+            <span class="u-cost">55</span>
+          </div>
+          <kbd>3</kbd>
+        </button>
+      </div>
+
+      <!-- Zone 3 (Right): 2 Frameless Icon Actions (城防 + 大招 with Radial Cooldown Ring) -->
+      <div class="right-actions">
+        <button id="btn-turret" class="bare-action turret-action" type="button" title="建造/升级城防 (B)">
+          <span class="action-svg-wrap" id="turret-ico"></span>
+          <span class="action-label"><b id="turret-name">城防</b> · <em id="turret-cost">65</em></span>
+          <kbd>B</kbd>
+        </button>
+
+        <button id="btn-special" class="bare-action special-action" type="button" title="时代大招 (Q)">
+          <span class="special-ring" id="special-ring">
+            <span class="action-svg-wrap" id="special-ico"></span>
+          </span>
+          <span class="action-label"><b id="special-name">落石雨</b> · <em id="special-status">12s</em></span>
+          <kbd>Q</kbd>
+        </button>
+      </div>
     </section>
   </main>
 </body>
