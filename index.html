@@ -16,19 +16,30 @@
 </head>
 <body data-style="anime">
   <main class="stage-shell">
-    <!-- 1:1 Top Ribbon with Integrated Castle HP Bars + 3 Candidate Style Switcher -->
+    <!-- Clean 1:1 Top Ribbon: Era+HP + Evolution Bar | Timer+Style Switcher | Enemy Era+HP -->
     <header class="top-bar">
       <div class="side-hud left-hud">
-        <div class="era-pill player-pill">
-          <span class="dot"></span>
-          <strong id="player-era-label">Stone Age · 石器时代</strong>
-        </div>
-        <div class="castle-hp-wrap">
-          <div class="castle-hp-text" id="player-hp-text">620 / 620</div>
+        <div class="era-hp-card player-card">
+          <div class="era-hp-head">
+            <span class="shield-badge player-shield">🛡️</span>
+            <strong id="player-era-label">石器时代</strong>
+            <span class="hp-num" id="player-hp-text">680 / 680</span>
+          </div>
           <div class="castle-hp-track">
             <div class="castle-hp-fill player-fill" id="player-hp-fill" style="width:100%"></div>
           </div>
         </div>
+
+        <!-- Integrated Evolution XP Bar directly beneath Player Era card (02-战斗按钮与兵卡提案!) -->
+        <button id="btn-evolve" class="evo-bar-btn" type="button" title="Evolve (E)">
+          <span class="evo-tag">进化</span>
+          <div class="evo-track">
+            <div class="evolve-fill" id="evolve-fill"></div>
+          </div>
+          <span class="evo-val" id="evolve-xp">0 / 110</span>
+          <strong class="evo-cta" id="evolve-label" hidden>升级!</strong>
+          <kbd>E</kbd>
+        </button>
       </div>
 
       <div class="center-controls">
@@ -46,12 +57,12 @@
       </div>
 
       <div class="side-hud right-hud">
-        <div class="era-pill enemy-pill">
-          <strong id="enemy-era-label">Stone Age · 石器时代</strong>
-          <span class="dot"></span>
-        </div>
-        <div class="castle-hp-wrap">
-          <div class="castle-hp-text" id="enemy-hp-text">780 / 780</div>
+        <div class="era-hp-card enemy-card">
+          <div class="era-hp-head">
+            <span class="shield-badge enemy-shield">🛡️</span>
+            <strong id="enemy-era-label">石器时代</strong>
+            <span class="hp-num" id="enemy-hp-text">1650 / 1650</span>
+          </div>
           <div class="castle-hp-track">
             <div class="castle-hp-fill enemy-fill" id="enemy-hp-fill" style="width:100%"></div>
           </div>
@@ -62,6 +73,14 @@
     <!-- Full-Bleed 2.5D Battlefield -->
     <section class="viewport">
       <canvas id="game-canvas" width="1280" height="720"></canvas>
+
+      <!-- Spatial Castle Turret Button floating right next to Player Castle (02-战斗按钮与兵卡提案!) -->
+      <button id="btn-turret" class="castle-turret-fab" type="button" title="Build / Upgrade Castle Weapon (B)">
+        <span class="turret-ico" id="turret-ico">🪨</span>
+        <span class="turret-short" id="turret-name">投石机</span>
+        <span class="turret-cost" id="turret-cost">⚡ 65</span>
+        <kbd>B</kbd>
+      </button>
 
       <!-- Title / Pause / End Overlay -->
       <div id="overlay" class="overlay">
@@ -81,88 +100,73 @@
             <button id="btn-restart" class="secondary-btn" type="button" hidden>RESTART · 重开</button>
           </div>
           <div class="key-hints">
-            <span><b>1-3</b> Spawn</span>
-            <span><b>I</b> Income</span>
-            <span><b>B</b> Castle Weapon</span>
-            <span><b>E</b> Evolve</span>
-            <span><b>Q</b> Special</span>
+            <span><b>1-3</b> 出兵</span>
+            <span><b>I</b> 增产</span>
+            <span><b>B</b> 城防</span>
+            <span><b>E</b> 进化</span>
+            <span><b>Q</b> 大招</span>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- 1:1 Floating Bottom Command Bar -->
+    <!-- Clean Proposal Bottom Bar: Energy+Income | 3 Spacious Unit Cards | Big Round Special Button -->
     <section class="hud-bar" aria-label="Battle Controls">
-      <!-- 1. Energy & Income Boost -->
-      <div class="energy-box">
-        <div class="energy-readout">
-          <span class="energy-icon">⚡</span>
-          <strong id="energy-val">60</strong>
-          <small id="income-rate">+9.5/s</small>
+      <div class="command-tray">
+        <!-- 1. Energy & Compact Income Boost -->
+        <div class="energy-box">
+          <div class="energy-readout">
+            <span class="energy-icon">⚡</span>
+            <strong id="energy-val">45</strong>
+            <small id="income-rate">+9.5/s</small>
+          </div>
+          <button id="btn-income" class="income-btn" type="button">
+            <span class="btn-title">增产 <em id="income-lv">Lv.1</em></span>
+            <span class="btn-cost" id="income-cost">⚡ 45</span>
+            <kbd>I</kbd>
+          </button>
         </div>
-        <button id="btn-income" class="action-btn income-btn" type="button">
-          <span class="btn-title">Income <em id="income-lv">Lv.1</em></span>
-          <span class="btn-cost" id="income-cost">⚡ 45</span>
-          <kbd>I</kbd>
-        </button>
+
+        <!-- 2. Three Spacious Era Unit Cards -->
+        <div class="unit-strip" id="unit-strip">
+          <button class="unit-btn" data-slot="0" type="button">
+            <canvas width="82" height="74"></canvas>
+            <div class="unit-meta">
+              <strong class="u-cn">木棒兵</strong>
+              <small class="u-name">Clubman</small>
+            </div>
+            <span class="u-cost">⚡ 20</span>
+            <kbd>1</kbd>
+          </button>
+          <button class="unit-btn" data-slot="1" type="button">
+            <canvas width="82" height="74"></canvas>
+            <div class="unit-meta">
+              <strong class="u-cn">投石手</strong>
+              <small class="u-name">Slinger</small>
+            </div>
+            <span class="u-cost">⚡ 30</span>
+            <kbd>2</kbd>
+          </button>
+          <button class="unit-btn" data-slot="2" type="button">
+            <canvas width="82" height="74"></canvas>
+            <div class="unit-meta">
+              <strong class="u-cn">巨石壮汉</strong>
+              <small class="u-name">Stone Brute</small>
+            </div>
+            <span class="u-cost">⚡ 55</span>
+            <kbd>3</kbd>
+          </button>
+        </div>
       </div>
 
-      <!-- 2. Three Era Units -->
-      <div class="unit-strip" id="unit-strip">
-        <button class="unit-btn" data-slot="0" type="button">
-          <canvas width="78" height="72"></canvas>
-          <div class="unit-meta">
-            <strong class="u-name">Clubman</strong>
-            <small class="u-cn">木棒兵</small>
-          </div>
-          <span class="u-cost">⚡ 20</span>
-          <kbd>1</kbd>
-        </button>
-        <button class="unit-btn" data-slot="1" type="button">
-          <canvas width="78" height="72"></canvas>
-          <div class="unit-meta">
-            <strong class="u-name">Slinger</strong>
-            <small class="u-cn">投石手</small>
-          </div>
-          <span class="u-cost">⚡ 30</span>
-          <kbd>2</kbd>
-        </button>
-        <button class="unit-btn" data-slot="2" type="button">
-          <canvas width="78" height="72"></canvas>
-          <div class="unit-meta">
-            <strong class="u-name">Stone Brute</strong>
-            <small class="u-cn">巨石壮汉</small>
-          </div>
-          <span class="u-cost">⚡ 55</span>
-          <kbd>3</kbd>
-        </button>
-      </div>
-
-      <!-- 3. Castle Weapon, Evolve, and Era Special -->
-      <div class="powers-box">
-        <button id="btn-turret" class="action-btn turret-btn" type="button">
-          <span class="btn-tag">CASTLE · 城防</span>
-          <strong id="turret-name">Catapult</strong>
-          <span class="btn-cost" id="turret-cost">⚡ 65</span>
-          <kbd>B</kbd>
-        </button>
-
-        <button id="btn-evolve" class="action-btn evolve-btn" type="button">
-          <div class="evolve-fill" id="evolve-fill"></div>
-          <span class="btn-tag">EVOLVE · 进化</span>
-          <strong id="evolve-label">Bronze Age</strong>
-          <span class="btn-cost" id="evolve-xp">0 / 110 XP</span>
-          <kbd>E</kbd>
-        </button>
-
-        <button id="btn-special" class="action-btn special-btn" type="button">
-          <div class="special-fill" id="special-fill"></div>
-          <span class="btn-tag">SPECIAL · 大招</span>
-          <strong id="special-name">Rockslide</strong>
-          <span class="btn-cost" id="special-status">READY!</span>
-          <kbd>Q</kbd>
-        </button>
-      </div>
+      <!-- 3. Big Iconic Round Special Button (Golden Orb in Stickman/Anime, Crimson Wax Seal in Pen!) -->
+      <button id="btn-special" class="special-orb" type="button" title="Era Special (Q)">
+        <div class="special-fill" id="special-fill"></div>
+        <span class="special-ico" id="special-ico">☄️</span>
+        <strong id="special-name">落石雨</strong>
+        <span class="special-cd" id="special-status">12s</span>
+        <kbd>Q</kbd>
+      </button>
     </section>
   </main>
 </body>

@@ -18,6 +18,7 @@ window.EVO_ENGINE = (() => {
       nextUid: 1,
       waveCursor: 0,
       eventCursor: 0,
+      bossTriggeredByHp: false,
       enemyQueue: [],
       enemyQueueTimer: 0,
       enemyContinuousTimer: 0,
@@ -39,7 +40,7 @@ window.EVO_ENGINE = (() => {
         turretLevel: 0, // 0 = none, 1 = standard, 2 = fortified (double/heavy!)
         turretCooldown: 0,
         turretRecoil: 0,
-        specialCooldown: 4,
+        specialCooldown: 12,
         spawnCooldown: 0,
         castlePop: 0,
         castleHitFlash: 0,
@@ -249,7 +250,7 @@ window.EVO_ENGINE = (() => {
     if (!cur || cur.upgradeCost === null || p.energy < cur.upgradeCost) return false;
     p.energy -= cur.upgradeCost;
     p.incomeLevel++;
-    addPopup(state, FIELD.leftCastleX + 20, FIELD.roadTop - 210, `Income Lv.${p.incomeLevel + 1}!`, '#7bf1a8', 20);
+    addPopup(state, FIELD.leftCastleX + 24, FIELD.roadTop - 95, `Income Lv.${p.incomeLevel + 1}!`, '#7bf1a8', 19);
     AUDIO.play('upgrade');
     return true;
   }
@@ -296,8 +297,8 @@ window.EVO_ENGINE = (() => {
     p.turretLevel = act.nextLevel;
     p.turretCooldown = 0.3;
     p.turretRecoil = 1.0;
-    // Place toast high above HP bar so zero overlap!
-    addPopup(state, FIELD.leftCastleX, FIELD.roadTop - 225, `${act.name}!`, '#ffd166', 21);
+    // Place toast cleanly over castle roof, below top-left HP & Evolution bars!
+    addPopup(state, FIELD.leftCastleX + 16, FIELD.roadTop - 108, `${act.name}!`, '#ffd166', 20);
     spawnDust(state, FIELD.leftCastleX, FIELD.roadTop - 95, 10, '#fff1d0');
     addShake(state, 5.5);
     AUDIO.play('build');
@@ -327,7 +328,7 @@ window.EVO_ENGINE = (() => {
     addShake(state, 16);
     addHitstop(state, 0.08);
     showBanner(state, `EVOLVED! ${newEra.name} (${newEra.cn})`, '#ffe066', 3.0);
-    addPopup(state, FIELD.leftCastleX + 24, FIELD.roadTop - 235, `${newEra.name.toUpperCase()}!`, '#ffe066', 28);
+    addPopup(state, FIELD.leftCastleX + 36, FIELD.roadTop - 115, `${newEra.name.toUpperCase()}!`, '#ffe066', 26);
 
     for (const u of state.units) {
       if (u.side === 'enemy' && !u.dead) {
@@ -454,6 +455,23 @@ window.EVO_ENGINE = (() => {
       addShake(state, 20);
       AUDIO.stopBgm();
       AUDIO.play(state.phase === 'victory' ? 'win' : 'lose');
+    } else if (targetSide === 'enemy' && !state.bossTriggeredByHp && camp.hp <= camp.maxHp * 0.55 && state.phase === 'playing') {
+      // Battle-Cats style Last-Stand Boss Counterattack if player pushes enemy fortress below 55% HP early!
+      const pendingBossWave = state.chapter.waves.slice(state.waveCursor).find(w => w.boss);
+      if (pendingBossWave) {
+        state.bossTriggeredByHp = true;
+        showBanner(state, pendingBossWave.banner || '⚠ BOSS COUNTERATTACK! (敌军统领反扑！)', '#ff4d6d', 3.0);
+        spawnUnit(state, 'enemy', pendingBossWave.boss, true);
+        for (const id of pendingBossWave.units) state.enemyQueue.push({ id, boss: false });
+        // Knock back close player troops at enemy gate to give the Boss dramatic entrance space!
+        for (const u of state.units) {
+          if (u.side === 'player' && !u.dead && FIELD.rightCastleX - u.x < 340) {
+            u.vx -= 220;
+            u.vz = Math.max(u.vz, 130);
+          }
+        }
+        addShake(state, 12);
+      }
     }
   }
 
@@ -490,12 +508,28 @@ window.EVO_ENGINE = (() => {
           hitAny = true;
         }
         if (hitAny) AUDIO.play('heavyHit');
-      } else if (target && Math.abs(target.x - u.x) <= def.range + 26) {
-        applyDamageToUnit(state, target, def.dmg, u.dir, def.knockback, isHeavy);
-        AUDIO.play(isHeavy ? 'heavyHit' : 'hit');
-      } else if (Math.abs(enemyCastleX - u.x) <= def.range + 28) {
-        applyDamageToCastle(state, enemySide, def.dmg, enemyCastleX, u.y - 25);
-        AUDIO.play('hit');
+      } else {
+        // Fallback retarget if original melee target died or was knocked back during windup!
+        if (!target || Math.abs(target.x - u.x) > def.range + 28) {
+          let alt = null;
+          let altDist = def.range + 28;
+          for (const cand of state.units) {
+            if (cand.side !== enemySide || cand.dead) continue;
+            const d = Math.abs(cand.x - u.x);
+            if (d <= altDist && Math.abs(cand.y - u.y) <= 68) {
+              altDist = d;
+              alt = cand;
+            }
+          }
+          target = alt;
+        }
+        if (target && Math.abs(target.x - u.x) <= def.range + 28) {
+          applyDamageToUnit(state, target, def.dmg, u.dir, def.knockback, isHeavy);
+          AUDIO.play(isHeavy ? 'heavyHit' : 'hit');
+        } else if (Math.abs(enemyCastleX - u.x) <= def.range + 28) {
+          applyDamageToCastle(state, enemySide, def.dmg, enemyCastleX, u.y - 25);
+          AUDIO.play('hit');
+        }
       }
       return;
     }
@@ -633,8 +667,14 @@ window.EVO_ENGINE = (() => {
     // Scripted waves + Boss waves
     while (state.waveCursor < ch.waves.length && ch.waves[state.waveCursor].at <= state.time) {
       const wave = ch.waves[state.waveCursor++];
-      if (wave.banner) showBanner(state, wave.banner, wave.boss ? '#ff4d6d' : '#ff6b6b', 3.0);
-      if (wave.boss) state.enemyQueue.push({ id: wave.boss, boss: true });
+      if (wave.boss && !state.bossTriggeredByHp) {
+        if (wave.banner) showBanner(state, wave.banner, '#ff4d6d', 3.0);
+        state.enemyQueue.push({ id: wave.boss, boss: true });
+      } else if (wave.boss) {
+        state.bossTriggeredByHp = false; // Reset for Chapter 2/3's second Boss wave!
+      } else if (wave.banner) {
+        showBanner(state, wave.banner, '#ff6b6b', 3.0);
+      }
       for (const id of wave.units) state.enemyQueue.push({ id, boss: false });
     }
 
@@ -918,7 +958,7 @@ window.EVO_ENGINE = (() => {
           }
         }
         if (Math.abs(FIELD.rightCastleX - 45 - s.tx) <= radius + 10) {
-          applyDamageToCastle(state, 'enemy', s.dmg * 0.45, FIELD.rightCastleX - 45, s.ty - 20);
+          applyDamageToCastle(state, 'enemy', s.dmg * 0.22, FIELD.rightCastleX - 45, s.ty - 20);
         }
         state.skyStrikes.splice(i, 1);
       }

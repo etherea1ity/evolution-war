@@ -175,59 +175,98 @@ window.EVO_STICKMAN = (() => {
 
     if (isPlayer) {
       if (era === 0) {
-        // 1:1 Geometric Teal & Ice-Rock Stone Cave with flat brown roof + teal flag!
-        poly(ctx, [pt(-140, 0), pt(-140, -155), pt(-60, -190), pt(25, -182), pt(80, -145), pt(95, -5), pt(-140, 0)], '#d6e5ee');
-        poly(ctx, [pt(-140, -125), pt(-40, -162), pt(48, -140), pt(20, -108), pt(-140, -108)], '#36a89b');
-        poly(ctx, [pt(-140, -108), pt(20, -108), pt(20, 0), pt(-140, 0)], '#1a666b');
-        // Flat brown roof pad
-        poly(ctx, [pt(-110, -142), pt(-15, -162), pt(34, -142), pt(-56, -126)], '#6b5346');
+        // 1:1 Geometric Stone Cave with flat slab roof, carved swirl rune, glowing door & teal flag!
+        poly(ctx, [pt(-140, 0), pt(-140, -155), pt(-60, -186), pt(25, -178), pt(80, -142), pt(92, -4), pt(-140, 0)], '#9aaec0');
+        poly(ctx, [pt(-140, -135), pt(-40, -162), pt(48, -142), pt(20, -110), pt(-140, -110)], '#cbd9e4');
+        poly(ctx, [pt(-140, -110), pt(20, -110), pt(20, 0), pt(-140, 0)], '#586d80');
+        // Flat roof slab
+        poly(ctx, [pt(-114, -142), pt(-15, -164), pt(38, -142), pt(-56, -124)], '#7d695b');
         // Glowing orange doorway
-        poly(ctx, [pt(16, -110), pt(68, -134), pt(84, -4), pt(24, 0)], '#1c2432');
+        poly(ctx, [pt(16, -110), pt(68, -132), pt(84, -4), pt(24, 0)], '#1c2432');
         poly(ctx, [pt(28, -98), pt(64, -116), pt(74, -8), pt(34, -4)], '#ff7034');
         poly(ctx, [pt(40, -82), pt(62, -94), pt(68, -12), pt(44, -8)], '#ffd166');
-        // Faceted ice rocks on bottom-left
-        poly(ctx, [pt(-140, 12), pt(-122, -62), pt(-64, -42), pt(-32, -72), pt(4, -22), pt(-22, 18)], '#e4eef4');
-        poly(ctx, [pt(-140, 12), pt(-64, -42), pt(-22, 18)], '#97b2c4');
+        // Front monolith rock with carved tribal spiral rune (01-石器守门!)
+        poly(ctx, [pt(-136, 12), pt(-118, -92), pt(-42, -96), pt(-8, -28), pt(-22, 16)], '#b6c5d1');
+        poly(ctx, [pt(-78, -94), pt(-42, -96), pt(-8, -28), pt(-22, 16), pt(-64, 14)], '#8598a8');
+        ctx.strokeStyle = '#dde7ef'; ctx.lineWidth = 3.2;
+        ctx.beginPath(); ctx.arc(-72, -42, 15, 0, Math.PI * 1.65); ctx.stroke();
+        ctx.beginPath(); ctx.arc(-72, -42, 7, 0.3, Math.PI * 1.8); ctx.stroke();
         // Teal flag on pole
         ctx.strokeStyle = BLK; ctx.lineWidth = 6;
         ctx.beginPath(); ctx.moveTo(-64, -142); ctx.lineTo(-78, -225); ctx.stroke();
         poly(ctx, [pt(-78, -222), pt(0, -238), pt(6, -198), pt(-70, -182)], TEAL);
       } else if (era === 1) {
-        // Faceted Teal-Gold Stepped Bronze Temple
-        poly(ctx, [pt(-125, 0), pt(-112, -105), pt(85, -105), pt(96, 0)], '#177578');
-        poly(ctx, [pt(-102, -105), pt(-86, -162), pt(68, -162), pt(80, -105)], TEAL);
-        poly(ctx, [pt(-80, -162), pt(-66, -196), pt(52, -196), pt(64, -162)], GOLD);
-        poly(ctx, [pt(22, -88), pt(76, -88), pt(80, 0), pt(22, 0)], '#1c2432');
-        poly(ctx, [pt(32, -76), pt(68, -76), pt(70, -4), pt(32, -4)], '#ff9442');
+        // 1:1 Bronze Age Turquoise-Bronze Riveted Fort (02-青铜推进!)
+        poly(ctx, [pt(-136, 0), pt(-124, -138), pt(78, -138), pt(92, 0)], '#2e887e');
+        poly(ctx, [pt(-126, -138), pt(-112, -166), pt(68, -166), pt(80, -138)], '#42a898');
+        // Golden trim band + bronze rivets
+        ctx.fillStyle = GOLD;
+        ctx.fillRect(-124, -144, 206, 12);
+        for (const rx of [-108, -76, -42, -8, 26, 58]) {
+          ctx.fillStyle = '#ffe58f'; ctx.beginPath(); ctx.arc(rx, -138, 4.5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#d9a438'; ctx.beginPath(); ctx.arc(rx + 6, -98, 4, 0, Math.PI * 2); ctx.fill();
+        }
+        // Glowing golden gate
+        poly(ctx, [pt(12, -112), pt(72, -124), pt(82, 0), pt(18, 0)], '#1c2432');
+        poly(ctx, [pt(24, -98), pt(64, -108), pt(72, -4), pt(28, -4)], '#ff9442');
+        poly(ctx, [pt(34, -84), pt(58, -90), pt(64, -8), pt(38, -8)], '#ffd978');
+        // Teal flag
+        ctx.strokeStyle = BLK; ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.moveTo(-62, -166); ctx.lineTo(-74, -232); ctx.stroke();
+        poly(ctx, [pt(-74, -228), pt(-4, -242), pt(2, -204), pt(-68, -192)], TEAL);
       } else {
-        // Faceted Teal-Slate Gunpowder Bastion
-        poly(ctx, [pt(-126, 0), pt(-126, -166), pt(88, -166), pt(88, 0)], '#224c63');
-        poly(ctx, [pt(-126, -166), pt(-126, -192), pt(-86, -192), pt(-86, -166)], TEAL);
-        poly(ctx, [pt(-42, -166), pt(-42, -192), pt(6, -192), pt(6, -166)], TEAL);
-        poly(ctx, [pt(46, -166), pt(46, -192), pt(88, -192), pt(88, -166)], TEAL);
-        poly(ctx, [pt(20, -96), pt(76, -96), pt(76, 0), pt(20, 0)], '#141c28');
-        poly(ctx, [pt(30, -82), pt(66, -82), pt(66, -4), pt(30, -4)], '#ff8c3a');
+        // 1:1 Gunpowder Age Blue-Grey Crenellated Stone Bastion with Teal Bomb Banner (03-火药反推!)
+        poly(ctx, [pt(-138, 0), pt(-138, -158), pt(88, -158), pt(94, 0)], '#4b6b84');
+        poly(ctx, [pt(-138, -158), pt(-138, -180), pt(88, -180), pt(88, -158)], '#8ba8bf');
+        // Crenellations
+        for (const cx of [-132, -84, -36, 12, 56]) {
+          ctx.fillStyle = '#a8c2d6'; ctx.fillRect(cx, -194, 30, 16);
+        }
+        // Glowing iron-barred gate
+        poly(ctx, [pt(18, -112), pt(76, -122), pt(82, 0), pt(20, 0)], '#16202e');
+        poly(ctx, [pt(28, -100), pt(68, -108), pt(72, -4), pt(30, -4)], '#ff8836');
+        // Hanging teal banner with white bomb emblem
+        poly(ctx, [pt(-94, -138), pt(-32, -138), pt(-32, -52), pt(-63, -36), pt(-94, -52)], TEAL, BLK, 2.4);
+        ctx.fillStyle = '#fff8e8'; ctx.beginPath(); ctx.arc(-63, -84, 11, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#fff8e8'; ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.moveTo(-63, -95); ctx.lineTo(-56, -108); ctx.stroke();
+        // Teal flag
+        ctx.strokeStyle = BLK; ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.moveTo(-62, -180); ctx.lineTo(-70, -242); ctx.stroke();
+        poly(ctx, [pt(-70, -238), pt(0, -248), pt(4, -214), pt(-66, -206)], TEAL);
       }
     } else {
-      // Right Enemy Fortress: Bold Vermilion-Crimson Geometric Stepped Keep (1:1!)
+      // Right Enemy Fortress: Era 0 Crimson Cave | Era 1 Red-Gold Bronze Keep | Era 2 Dark-Brick Red-Trim Cannon Keep!
       if (era === 0) {
-        poly(ctx, [pt(-92, 0), pt(-78, -142), pt(-10, -182), pt(78, -186), pt(140, -145), pt(140, 0)], '#a8221d');
-        poly(ctx, [pt(-78, -142), pt(-10, -182), pt(78, -186), pt(140, -145), pt(40, -118)], CRIMSON);
+        poly(ctx, [pt(-92, 0), pt(-78, -142), pt(-10, -182), pt(78, -186), pt(140, -145), pt(140, 0)], '#6a2b32');
+        poly(ctx, [pt(-78, -142), pt(-10, -182), pt(78, -186), pt(140, -145), pt(40, -118)], '#9e3838');
         poly(ctx, [pt(-78, -102), pt(-22, -120), pt(-16, 0), pt(-84, 0)], '#161b26');
         poly(ctx, [pt(-68, -92), pt(-32, -104), pt(-28, -6), pt(-72, -4)], '#ff7a33');
-      } else {
-        // Exact 1:1 Stepped Crimson Fortress from 01-火柴人!
-        poly(ctx, [pt(-110, 0), pt(-92, -92), pt(140, -92), pt(140, 0)], '#b1221b');
-        poly(ctx, [pt(-94, -92), pt(-72, -148), pt(140, -148), pt(140, -92)], CRIMSON);
-        poly(ctx, [pt(-56, -148), pt(-34, -186), pt(140, -186), pt(140, -148)], '#f24b3a');
-        // Dark horizontal trim stripes
-        ctx.fillStyle = '#182233';
-        ctx.fillRect(-88, -102, 228, 12);
-        ctx.fillRect(-62, -154, 202, 10);
-        // Glowing warm orange gate on left flank facing road
+      } else if (era === 1) {
+        // Exact 1:1 Stepped Crimson-Gold Riveted Bronze Keep (01-石器守门 / 03-火药反推!)
+        poly(ctx, [pt(-110, 0), pt(-92, -96), pt(140, -96), pt(140, 0)], '#b1221b');
+        poly(ctx, [pt(-94, -96), pt(-72, -152), pt(140, -152), pt(140, -96)], CRIMSON);
+        poly(ctx, [pt(-56, -152), pt(-34, -186), pt(140, -186), pt(140, -152)], '#f24b3a');
+        ctx.fillStyle = GOLD;
+        ctx.fillRect(-88, -104, 228, 12);
+        for (const rx of [-70, -34, 4, 42, 80]) {
+          ctx.fillStyle = '#ffe58f'; ctx.beginPath(); ctx.arc(rx, -98, 4.2, 0, Math.PI * 2); ctx.fill();
+        }
         poly(ctx, [pt(-96, -8), pt(-78, -112), pt(-28, -90), pt(-46, 4)], '#18202c');
         poly(ctx, [pt(-84, -14), pt(-70, -98), pt(-38, -82), pt(-52, -4)], '#ff6f31');
         poly(ctx, [pt(-76, -24), pt(-66, -84), pt(-46, -74), pt(-56, -14)], '#ffd269');
+      } else {
+        // 1:1 Gunpowder Age Dark Iron-Brick Fortress with Vermilion Trim (02-青铜推进!)
+        poly(ctx, [pt(-112, 0), pt(-96, -102), pt(140, -102), pt(140, 0)], '#2a3342');
+        poly(ctx, [pt(-94, -102), pt(-76, -158), pt(140, -158), pt(140, -102)], '#394558');
+        poly(ctx, [pt(-62, -158), pt(-42, -186), pt(140, -186), pt(140, -158)], '#4c5b72');
+        // Bright crimson horizontal battle-bands
+        ctx.fillStyle = CRIMSON;
+        ctx.fillRect(-94, -112, 234, 14);
+        ctx.fillRect(-72, -166, 212, 12);
+        poly(ctx, [pt(-96, -8), pt(-78, -112), pt(-28, -90), pt(-46, 4)], '#131922');
+        poly(ctx, [pt(-84, -14), pt(-70, -98), pt(-38, -82), pt(-52, -4)], '#ff8636');
+        poly(ctx, [pt(-76, -24), pt(-66, -84), pt(-46, -74), pt(-56, -14)], '#ffe082');
       }
     }
 
@@ -323,16 +362,29 @@ window.EVO_STICKMAN = (() => {
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
 
-    // 1. Enemy fluttering crimson scarf/cape (signature silhouette from 01-火柴人!)
-    if (!isPlayer && !outlineWhite) {
-      const wave = Math.sin(time * 11 + uid * 1.5) * 6;
-      poly(ctx, [
-        pt(lean - 2, -40 - bob),
-        pt(lean - 24, -44 - bob + wave * 0.6),
-        pt(lean - 40, -35 - bob + wave),
-        pt(lean - 26, -31 - bob + wave * 0.4),
-        pt(lean - 4, -33 - bob),
-      ], CRIMSON);
+    // 1. Era-matched Silhouette Capes / Tribal Fur (04-剪影对照 & 01/02/03时代战场!)
+    if (!outlineWhite) {
+      const wave = Math.sin(time * 11 + uid * 1.5) * 5;
+      if (eraIndex === 0 && isPlayer) {
+        // Jagged tribal teal fur mantle on back (04-剪影对照!)
+        poly(ctx, [
+          pt(lean - 3, -43 - bob),
+          pt(lean - 18, -40 - bob),
+          pt(lean - 26, -28 - bob + wave * 0.4),
+          pt(lean - 18, -26 - bob),
+          pt(lean - 23, -18 - bob + wave * 0.4),
+          pt(lean - 6, -24 - bob),
+        ], TEAL_DK);
+      } else if (!isPlayer || eraIndex >= 1) {
+        // Flowing waist-sash / hero cape!
+        poly(ctx, [
+          pt(lean - 2, -40 - bob),
+          pt(lean - 24, -44 - bob + wave * 0.6),
+          pt(lean - 38, -34 - bob + wave),
+          pt(lean - 25, -30 - bob + wave * 0.4),
+          pt(lean - 4, -33 - bob),
+        ], teamCol);
+      }
     }
 
     // 2. Pumping articulated stick legs!
@@ -372,12 +424,17 @@ window.EVO_STICKMAN = (() => {
     ctx.beginPath(); ctx.arc(headX, headY, isHeavy ? 11.5 : 10.2, 0, Math.PI * 2); ctx.fill();
     if (outlineWhite) ctx.stroke();
 
-    if (eraIndex === 1 && !outlineWhite) {
+    if (eraIndex === 0 && !outlineWhite) {
+      // Spiky tribal ponytail + tiny bone hair-tie (04-剪影对照!)
+      poly(ctx, [pt(headX - 6, headY - 8), pt(headX - 18, headY - 19), pt(headX - 9, headY - 14), pt(headX - 16, headY - 9)], BLK);
+      ctx.strokeStyle = '#f2dfc2'; ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.moveTo(headX - 12, headY - 12); ctx.lineTo(headX - 4, headY - 14); ctx.stroke();
+    } else if (eraIndex === 1 && !outlineWhite) {
       // Crisp crested bronze helm
       poly(ctx, [pt(headX - 8, headY - 8), pt(headX + 4, headY - 17), pt(headX + 10, headY - 8)], teamCol);
     } else if (eraIndex === 2 && !outlineWhite) {
-      // Tricorn/Morion hat brim
-      poly(ctx, [pt(headX - 13, headY - 6), pt(headX + 2, headY - 16), pt(headX + 14, headY - 5)], teamCol);
+      // Jaunty tricorn hat with gold trim (02-青铜推进!)
+      poly(ctx, [pt(headX - 15, headY - 6), pt(headX + 2, headY - 18), pt(headX + 15, headY - 6)], '#2a3342', GOLD, 1.8);
     }
     if (isBoss) {
       poly(ctx, [pt(headX - 9, headY - 12), pt(headX - 11, headY - 24), pt(headX, headY - 17), pt(headX + 11, headY - 24), pt(headX + 9, headY - 12)], GOLD);
@@ -460,8 +517,8 @@ window.EVO_STICKMAN = (() => {
     const sc = 0.96 * u.def.scale * persp * (u.isBoss ? 1.2 : 1.0);
     const wind = u.windup > 0 && u.windupMax > 0 ? clamp(1 - u.windup / u.windupMax, 0, 1) : 0;
     const strike = u.attackAnim > 0 && u.attackAnimMax > 0 ? clamp(u.attackAnim / u.attackAnimMax, 0, 1) : 0;
-    const fall = u.dead ? clamp(1 - u.deathTimer / 0.55, 0, 1) : 0;
-    const alpha = u.dead ? clamp(u.deathTimer / 0.35, 0, 1) : 1;
+    const fall = u.dead ? clamp(1 - (u.deadTimer || 0) / 0.65, 0, 1) : 0;
+    const alpha = u.dead ? clamp((u.deadTimer || 0) / 0.38, 0, 1) : 1;
 
     ctx.save();
     ctx.globalAlpha = alpha;

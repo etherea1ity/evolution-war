@@ -489,8 +489,8 @@ window.EVO_CHIBI = (() => {
 
     const wind = u.windup > 0 && u.windupMax > 0 ? clamp(1 - u.windup / u.windupMax, 0, 1) : 0;
     const strike = u.attackAnim > 0 && u.attackAnimMax > 0 ? clamp(u.attackAnim / u.attackAnimMax, 0, 1) : 0;
-    const fall = u.dead ? clamp(1 - u.deathTimer / 0.55, 0, 1) : 0;
-    const alpha = u.dead ? clamp(u.deathTimer / 0.35, 0, 1) : 1;
+    const fall = u.dead ? clamp(1 - (u.deadTimer || 0) / 0.65, 0, 1) : 0;
+    const alpha = u.dead ? clamp((u.deadTimer || 0) / 0.38, 0, 1) : 1;
 
     // Warm doorway firelight rim on Moonlit stage when close to either glowing castle gate!
     let warmRim = 0;

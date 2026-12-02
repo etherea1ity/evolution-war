@@ -26,11 +26,15 @@ window.EVO_RENDER = (() => {
   const ASSET_LIST = [
     // Anime 1:1 stage
     ['anime_bg', 'assets/styles/anime/bg.jpg'],
-    // Pen 1:1 stage & portraits
+    // Pen 1:1 stage & portraits (Stone + Bronze + Gunpowder!)
     ['pen_bg', 'assets/styles/pen/bg.jpg'],
     ['pen_port_clubman', 'assets/styles/pen/port_clubman.jpg'],
     ['pen_port_slinger', 'assets/styles/pen/port_slinger.jpg'],
     ['pen_port_brute', 'assets/styles/pen/port_brute.jpg'],
+    ['pen_port_shieldman', 'assets/styles/pen/port_shieldman.jpg'],
+    ['pen_port_archer', 'assets/styles/pen/port_archer.jpg'],
+    ['pen_port_axeman', 'assets/styles/pen/port_axeman.jpg'],
+    ['pen_port_musketeer', 'assets/styles/pen/port_musketeer.jpg'],
     // Handink castles & turrets (used for anime evolutions & rooftop weapons)
     ['castle_p_0', 'assets/handink/castle_p_0.png'],
     ['castle_p_1', 'assets/handink/castle_p_1.png'],
@@ -151,10 +155,29 @@ window.EVO_RENDER = (() => {
     const roofX = isPlayer ? 92 : 1192;
     const roofY = isPlayer ? (era === 0 ? 250 : 232) : 212;
 
-    // If castle evolved away from the painted base (Player Era >= 1, or Enemy Era 2),
-    // smoothly draw the evolved fortress sprite over the castle pad!
-    const needOverlayCastle = isPlayer ? era >= 1 : era === 2;
+    // Keep castle art 100% synced with actual Era!
+    // Built-in background has Left = Era 0 Stone Cave, Right = Era 1 Bronze Keep.
+    // Whenever Left >= 1 OR Right !== 1 (i.e. Right Era 0 Stone Cave OR Era 2 Gunpowder),
+    // cleanly mask the old built-in castle/flagpad and render the true Era fortress!
+    const needOverlayCastle = isPlayer ? era >= 1 : era !== 1;
     if (needOverlayCastle) {
+      // Mask out old built-in flagpole/castle silhouette seamlessly with stage sky & road tones!
+      ctx.save();
+      if (isPlayer) {
+        const skyFill = isPen ? '#d9cde0' : '#1b274b';
+        ctx.fillStyle = skyFill;
+        ctx.beginPath(); ctx.ellipse(98, 225, 118, 128, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = isPen ? '#f3dfc0' : '#8a7e9e';
+        ctx.fillRect(0, 345, 220, 145);
+      } else {
+        const skyFill = isPen ? '#d9cde0' : '#1b274b';
+        ctx.fillStyle = skyFill;
+        ctx.beginPath(); ctx.ellipse(1182, 235, 126, 126, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = isPen ? '#f3dfc0' : '#8a7e9e';
+        ctx.fillRect(1055, 345, 225, 145);
+      }
+      ctx.restore();
+
       const cKey = (isPen ? 'pen_' : '') + `castle_${isPlayer ? 'p' : 'e'}_${era}`;
       const cImg = (!isPen && moonCache[cKey]) ? moonCache[cKey] : sprites[cKey];
       if (cImg) {
@@ -162,10 +185,10 @@ window.EVO_RENDER = (() => {
         const scY = 1 + Math.sin(pop * Math.PI * 2.6) * pop * 0.25;
         const scX = 1 - Math.sin(pop * Math.PI * 2.6) * pop * 0.14;
         ctx.save();
-        ctx.translate(baseX + (isPlayer ? 18 : -18), baseY + 12);
+        ctx.translate(baseX + (isPlayer ? 22 : -22), baseY + 10);
         ctx.scale(scX, scY);
         if (camp.castleHitFlash > 0) ctx.translate((Math.random() - 0.5) * 6, 0);
-        const dh = 236;
+        const dh = 232;
         const dw = (cImg.width / cImg.height) * dh;
         ctx.drawImage(cImg, -dw * 0.5, -dh + 10, dw, dh);
         if (camp.castleHitFlash > 0 && flashCache[cKey]) {
@@ -292,8 +315,8 @@ window.EVO_RENDER = (() => {
     const sway = u.isMoving && !u.dead ? Math.sin(u.walkPhase || 0) : Math.sin(u.idlePhase || 0) * 0.15;
     const wind = u.windup > 0 && u.windupMax > 0 ? Math.max(0, Math.min(1, 1 - u.windup / u.windupMax)) : 0;
     const strike = u.attackAnim > 0 && u.attackAnimMax > 0 ? Math.max(0, Math.min(1, u.attackAnim / u.attackAnimMax)) : 0;
-    const fall = u.dead ? Math.max(0, Math.min(1, 1 - u.deathTimer / 0.55)) : 0;
-    const alpha = u.dead ? Math.max(0, Math.min(1, u.deathTimer / 0.35)) : 1;
+    const fall = u.dead ? Math.max(0, Math.min(1, 1 - (u.deadTimer || 0) / 0.65)) : 0;
+    const alpha = u.dead ? Math.max(0, Math.min(1, (u.deadTimer || 0) / 0.38)) : 1;
 
     const hopY = walk * 7.5;
     const lungeX = (-wind * 8 + strike * 16) * dir;
@@ -346,7 +369,7 @@ window.EVO_RENDER = (() => {
       const persp = 0.86 + roadT * 0.22;
       const scale = u.def.scale * persp * (u.isBoss ? 1.2 : 1.0);
       const airScale = Math.max(0.35, 1 - (u.z || 0) / 240);
-      const fade = u.dead ? Math.max(0, u.deathTimer / 0.35) : 1;
+      const fade = u.dead ? Math.max(0, (u.deadTimer || 0) / 0.38) : 1;
 
       ctx.save();
       ctx.globalAlpha = fade;

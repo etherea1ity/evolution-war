@@ -226,11 +226,11 @@
 
     if (lastEraDrawn !== p.era) redrawUnitPortraits();
 
-    $('player-era-label').textContent = `${pEra.name} - ${pEra.cn}`;
-    $('enemy-era-label').textContent = `${eEra.name} - ${eEra.cn}`;
+    $('player-era-label').textContent = pEra.cn;
+    $('enemy-era-label').textContent = eEra.cn;
     $('battle-timer').textContent = formatTime(state.time);
 
-    // 1:1 Integrated Castle HP Bars under top-left & top-right era pills!
+    // Integrated Castle HP Bars inside top-left & top-right cards
     $('player-hp-text').textContent = `${Math.ceil(Math.max(0, p.hp))} / ${p.maxHp}`;
     $('player-hp-fill').style.width = `${Math.max(0, Math.min(100, (p.hp / p.maxHp) * 100))}%`;
     $('enemy-hp-text').textContent = `${Math.ceil(Math.max(0, e.hp))} / ${e.maxHp}`;
@@ -257,26 +257,31 @@
       btn.disabled = !playing || p.energy < def.cost || p.spawnCooldown > 0;
     });
 
-    // Era-matched Castle Defense Weapon Button (supports Lv.1 -> Lv.2!)
+    // Spatial Castle Weapon Button (beside Player Castle!)
     const turretBtn = $('btn-turret');
     const act = ENGINE.getTurretAction(state);
+    const turretIcons = ['🪨', '🏹', '💣'];
+    $('turret-ico').textContent = turretIcons[p.era] || '🪨';
     if (!act) {
-      $('turret-name').textContent = `${pEra.turret.lv2Name} · ${pEra.turret.lv2Cn}`;
-      $('turret-cost').textContent = '★★ MAXED';
+      $('turret-name').textContent = pEra.turret.lv2Cn;
+      $('turret-cost').textContent = '★★ MAX';
       turretBtn.disabled = true;
     } else {
-      $('turret-name').textContent = `${act.name} · ${act.cn}`;
-      $('turret-cost').textContent = `${act.mode} ⚡ ${act.cost}`;
+      $('turret-name').textContent = act.cn;
+      $('turret-cost').textContent = `${act.mode === 'LV.2' ? 'Lv.2 ' : ''}⚡ ${act.cost}`;
       turretBtn.disabled = !playing || p.energy < act.cost;
     }
 
-    // Evolve Button
+    // Top-Left Integrated Evolution XP Bar
     const evoBtn = $('btn-evolve');
     const evoFill = $('evolve-fill');
+    const evoCta = $('evolve-label');
+    const evoXp = $('evolve-xp');
     const nextEra = ERAS[p.era + 1];
     if (!nextEra) {
-      $('evolve-label').textContent = 'MAX ERA ✓';
-      $('evolve-xp').textContent = 'Gunpowder';
+      evoXp.hidden = false;
+      evoXp.textContent = '已满级 ✓';
+      evoCta.hidden = true;
       evoFill.style.width = '100%';
       evoBtn.disabled = true;
       evoBtn.classList.remove('ready');
@@ -284,21 +289,25 @@
       const needed = pEra.evoXpNeeded;
       const pct = Math.min(100, (p.xp / needed) * 100);
       const ready = ENGINE.canEvolve(state);
-      $('evolve-label').textContent = `${nextEra.name} · ${nextEra.cn}`;
-      $('evolve-xp').textContent = ready ? 'CLICK TO EVOLVE!' : `${Math.floor(p.xp)} / ${needed} XP`;
       evoFill.style.width = `${pct}%`;
+      evoXp.hidden = ready;
+      evoXp.textContent = `${Math.floor(p.xp)} / ${needed}`;
+      evoCta.hidden = !ready;
+      evoCta.textContent = `升${nextEra.cn}!`;
       evoBtn.disabled = !playing || !ready;
       evoBtn.classList.toggle('ready', playing && ready);
     }
 
-    // Special Skill Button
+    // Big Round Special Orb Button
     const specBtn = $('btn-special');
     const specFill = $('special-fill');
     const spec = pEra.special;
+    const specIcons = ['☄️', '🏹', '💥'];
     const readyRatio = 1 - Math.min(1, p.specialCooldown / spec.cooldown);
     const specReady = p.specialCooldown <= 0;
-    $('special-name').textContent = `${spec.name} · ${spec.cn}`;
-    $('special-status').textContent = specReady ? 'READY!' : `${Math.ceil(p.specialCooldown)}s`;
+    $('special-ico').textContent = specIcons[p.era] || '☄️';
+    $('special-name').textContent = spec.cn;
+    $('special-status').textContent = specReady ? '就绪!' : `${Math.ceil(p.specialCooldown)}s`;
     specFill.style.height = `${readyRatio * 100}%`;
     specBtn.disabled = !playing || !specReady;
     specBtn.classList.toggle('ready', playing && specReady);
@@ -358,7 +367,7 @@
     const offsetY = (rect.height - FIELD.height * scale) / 2;
     const cx = (ev.clientX - rect.left - offsetX) / scale;
     const cy = (ev.clientY - rect.top - offsetY) / scale;
-    if (Math.abs(cx - FIELD.leftCastleX) < 115 && cy > 220 && cy < 520) {
+    if (cx > 15 && cx < 225 && cy > 180 && cy < 495) {
       AUDIO.unlock();
       if (ENGINE.buildOrUpgradeTurret(state)) updateHud();
     }
