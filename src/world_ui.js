@@ -1,4 +1,4 @@
-// Pure Pen-Ink World Map — Circular Flag 4-State Medallions + Draggable Top Progression Line + Seamless Living Canvas
+// Pure Pen-Ink World Map — Borderless Circular Flags + Transparent Draggable Rail + Bright Selection + Clean Stage Sheet
 window.EVO_WORLD_UI = (() => {
   'use strict';
 
@@ -10,15 +10,14 @@ window.EVO_WORLD_UI = (() => {
   let progress = {};
   let selectedPlaceId = 'japan';
   let selectedStageId = 'jp_1';
+  let sheetOpen = false;
   let callbacks = { onLaunch: null, onToggleMute: null };
 
-  // Preload lossless seamless world map
   const mapImg = new Image();
   let mapReady = false;
   mapImg.onload = () => { mapReady = true; };
   mapImg.src = 'assets/styles/pen/world_map.png';
 
-  // Map camera state (1726x887 seamless horizontal wrap)
   const cam = {
     x: 0,
     y: 0,
@@ -35,7 +34,6 @@ window.EVO_WORLD_UI = (() => {
     target: null,
   };
 
-  // Top draggable flag-rail scroll state
   const rail = {
     dragging: false,
     wasDragging: false,
@@ -132,8 +130,6 @@ window.EVO_WORLD_UI = (() => {
     return arr;
   }
 
-  // Returns exact 4-tier progress state for a country's circular flag badge:
-  // 'locked' | 'tier0' (0/2 没打) | 'tier1' (1/2 第一关) | 'tier2' (2/2 第二关通关) | 'tier3' (全部通关含困难)
   function getCountryState(place, index) {
     const prev = index > 0 ? WORLD.PLACES[index - 1] : null;
     const unlocked = !prev || isPlaceCleared(prev);
@@ -153,12 +149,9 @@ window.EVO_WORLD_UI = (() => {
     return { tier: 'tier0', unlocked: true, clearedCount: 0, cleared: false, grandCleared: false, label: '0/2' };
   }
 
-  // Progressive Top Rail entries:
-  // Before Japan cleared:  日本 —— 英国 (lock)
-  // After Japan cleared:   日本 —— 英国 —— 印度 (lock)
   function getTopRailPlaces() {
-    const unlockedCount = isPlaceCleared(WORLD.PLACES[0]) ? 2 : 1; // Japan, or Japan + Britain
-    const showCount = Math.min(WORLD.PLACES.length, unlockedCount + 1); // +1 locked preview!
+    const unlockedCount = isPlaceCleared(WORLD.PLACES[0]) ? 2 : 1;
+    const showCount = Math.min(WORLD.PLACES.length, unlockedCount + 1);
     return WORLD.PLACES.slice(0, showCount).map((place, idx) => ({
       place,
       idx,
@@ -166,7 +159,6 @@ window.EVO_WORLD_UI = (() => {
     }));
   }
 
-  // On the World Map itself: ONLY show unlocked places (Japan initially; Japan + Britain once Japan cleared!)
   function getMapVisiblePlaces() {
     return WORLD.PLACES
       .map((place, idx) => ({ place, idx, st: getCountryState(place, idx) }))
@@ -186,38 +178,38 @@ window.EVO_WORLD_UI = (() => {
     return pick;
   }
 
-  // Shared Circular National Flag Medallion HTML (keeps the flag clearly visible in ALL 4 progression states!)
+  // Borderless Clean Circular Flag Medallion (NO ugly black outline around Japan!)
   function buildFlagMedallionHtml(place, st) {
     const flagSvg = WORLD.FLAG_SVGS[place.flag] || WORLD.FLAG_SVGS.japan;
-    // Outer SVG ring circumference for r=23 is 2 * PI * 23 = 144.5
-    let ringDash = '0 145';
-    if (st.tier === 'tier1') ringDash = '72.3 73';   // Exactly half circle (1/2 Stage 1 cleared!)
-    else if (st.tier === 'tier2' || st.tier === 'tier3') ringDash = '145 0'; // Full circle!
+    const hasArc = st.tier === 'tier1' || st.tier === 'tier2' || st.tier === 'tier3';
+    const ringDash = st.tier === 'tier1' ? '72.3 73' : '145 0';
 
-    let cornerBadge = '';
+    let badgeHtml = '';
     if (st.tier === 'locked') {
-      cornerBadge = `<span class="flag-corner-badge lock-badge">${ICO_LOCK}</span>`;
+      badgeHtml = `<span class="flag-corner-badge lock-badge">${ICO_LOCK}</span>`;
     } else if (st.tier === 'tier1') {
-      cornerBadge = `<span class="flag-corner-badge stage1-badge">1</span>`;
+      badgeHtml = `<span class="flag-corner-badge stage1-badge">1</span>`;
     } else if (st.tier === 'tier2') {
-      cornerBadge = `<span class="flag-corner-badge clear-badge">${ICO_CHECK}</span>`;
+      badgeHtml = `<span class="flag-corner-badge clear-badge">${ICO_CHECK}</span>`;
     } else if (st.tier === 'tier3') {
-      cornerBadge = `<span class="flag-crown-top">${ICO_CROWN}</span><span class="flag-corner-badge gold-badge">${ICO_CHECK}</span>`;
+      badgeHtml = `<span class="flag-crown-top">${ICO_CROWN}</span><span class="flag-corner-badge gold-badge">${ICO_CHECK}</span>`;
     }
+
+    const ringSvg = hasArc ? `
+      <svg class="flag-ring-svg" viewBox="0 0 52 52" aria-hidden="true">
+        <circle cx="26" cy="26" r="23" class="flag-ring-fill" stroke-dasharray="${ringDash}"/>
+      </svg>` : '';
 
     return `
       <span class="flag-medallion state-${st.tier}">
-        <svg class="flag-ring-svg" viewBox="0 0 52 52" aria-hidden="true">
-          <circle cx="26" cy="26" r="23" class="flag-ring-track"/>
-          <circle cx="26" cy="26" r="23" class="flag-ring-fill" stroke-dasharray="${ringDash}"/>
-        </svg>
+        ${ringSvg}
         <span class="flag-disc">${flagSvg}</span>
-        ${cornerBadge}
+        ${badgeHtml}
       </span>
     `;
   }
 
-  // ---- Camera Math (Horizontal Seamless Wrap + Vertical Clamp) ----
+  // ---- Camera Math ----
   function getViewport() {
     const vp = $('atlas-viewport');
     return {
@@ -264,7 +256,7 @@ window.EVO_WORLD_UI = (() => {
     const wx = (place.x / 100) * MAP_W;
     const wy = (place.y / 100) * MAP_H;
     const targetX = w * 0.56 - wx * z;
-    const targetY = h * 0.54 - wy * z;
+    const targetY = h * 0.52 - wy * z;
 
     if (!animate) {
       cam.target = null;
@@ -281,7 +273,7 @@ window.EVO_WORLD_UI = (() => {
     cam.target = { x: targetX, y: targetY, zoom: z };
   }
 
-  // ---- Crisp Retina Canvas: Lossless Seamless Map + Living Ships/Birds/Clouds + Dotted Route ----
+  // ---- Crisp Retina Canvas: Map + Living Ambient FX + Radiant Selection Ripple ----
   function syncCanvasSize() {
     const canvas = $('atlas-canvas');
     if (!canvas) return null;
@@ -327,7 +319,44 @@ window.EVO_WORLD_UI = (() => {
       }
     };
 
-    // Draw crisp dotted expedition route between unlocked countries on the map (e.g. Japan -> Britain!)
+    // Warm sunlit selection aura + expanding ink ripple right underneath the SELECTED country on the map!
+    const selPlace = findPlace(selectedPlaceId);
+    if (selPlace) {
+      const swx = (selPlace.x / 100) * MAP_W;
+      const swy = (selPlace.y / 100) * MAP_H;
+      const selIdx = WORLD.PLACES.findIndex(p => p.id === selPlace.id);
+      const selSt = getCountryState(selPlace, selIdx);
+      const rgb = selSt.tier === 'tier3' ? '224, 162, 34'
+        : selSt.tier === 'tier2' ? '34, 148, 134'
+        : '214, 72, 48';
+
+      forEachVisibleX(swx, 120, sx => {
+        const sy = cam.y + swy * cam.zoom;
+        // Soft sunlit glow illuminating the selected country's land!
+        const auraR = (54 + Math.sin(elapsed * 2.6) * 5) * cam.zoom;
+        const grad = ctx.createRadialGradient(sx, sy, 8, sx, sy, auraR);
+        grad.addColorStop(0, `rgba(255, 246, 210, 0.48)`);
+        grad.addColorStop(0.55, `rgba(${rgb}, 0.18)`);
+        grad.addColorStop(1, `rgba(${rgb}, 0)`);
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(sx, sy, auraR, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Two gentle expanding ripple rings around the selected country!
+        for (let r = 0; r < 2; r++) {
+          const prog = ((elapsed * 0.55 + r * 0.5) % 1);
+          const rad = (24 + prog * 34) * cam.zoom;
+          ctx.strokeStyle = `rgba(${rgb}, ${(1 - prog) * 0.55})`;
+          ctx.lineWidth = 2.0 * (1 - prog * 0.5);
+          ctx.beginPath();
+          ctx.arc(sx, sy, rad, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      });
+    }
+
+    // Crisp dotted expedition route between unlocked countries on the map
     const visible = getMapVisiblePlaces();
     for (let i = 0; i < visible.length - 1; i++) {
       const a = visible[i].place;
@@ -348,15 +377,15 @@ window.EVO_WORLD_UI = (() => {
         ctx.lineCap = 'round';
         ctx.setLineDash([1.5, 11.5]);
         ctx.lineDashOffset = -(elapsed * 16);
-        ctx.strokeStyle = 'rgba(46, 30, 18, 0.72)';
-        ctx.lineWidth = 5.0;
+        ctx.strokeStyle = 'rgba(46, 30, 18, 0.70)';
+        ctx.lineWidth = 4.8;
         ctx.beginPath();
         ctx.moveTo(x1, y1);
         ctx.quadraticCurveTo(mx, my, x2, y2);
         ctx.stroke();
 
         ctx.strokeStyle = '#fbf1d8';
-        ctx.lineWidth = 2.6;
+        ctx.lineWidth = 2.5;
         ctx.beginPath();
         ctx.moveTo(x1, y1);
         ctx.quadraticCurveTo(mx, my, x2, y2);
@@ -365,7 +394,7 @@ window.EVO_WORLD_UI = (() => {
       }
     }
 
-    // Crisp hand-inked sailing ships
+    // Sailing ships
     for (const sh of ships) {
       sh.x += sh.vx * dt;
       if (sh.x > sh.maxX) sh.vx = -Math.abs(sh.vx);
@@ -410,7 +439,7 @@ window.EVO_WORLD_UI = (() => {
       });
     }
 
-    // Crisp migrating sepia ink birds
+    // Migrating birds
     ctx.strokeStyle = 'rgba(62, 44, 28, 0.55)';
     ctx.lineWidth = 1.15;
     ctx.lineCap = 'round';
@@ -526,7 +555,24 @@ window.EVO_WORLD_UI = (() => {
     toastTimer = setTimeout(() => { el.hidden = true; }, 2100);
   }
 
-  // ---- 1. Crisp Circular National Flag Pins on the World Map ----
+  function openStageSheet(placeId = selectedPlaceId) {
+    const place = findPlace(placeId);
+    if (!place || !place.implemented) {
+      showToast(`${place ? place.name : '该地区'}战役筹备中`);
+      return;
+    }
+    selectedPlaceId = place.id;
+    ensureValidStageSelection(place);
+    sheetOpen = true;
+    renderStageSheet();
+  }
+
+  function closeStageSheet() {
+    sheetOpen = false;
+    renderStageSheet();
+  }
+
+  // ---- 1. Crisp Circular Flag Pins on World Map (Bright & Enlarged When Selected!) ----
   function renderMapPins() {
     const layer = $('atlas-landmarks');
     if (!layer) return;
@@ -550,10 +596,13 @@ window.EVO_WORLD_UI = (() => {
       btn.addEventListener('click', ev => {
         ev.stopPropagation();
         if (cam.wasDragging) return;
+        const alreadySelected = selectedPlaceId === place.id;
         selectedPlaceId = place.id;
         if (place.implemented) ensureValidStageSelection(place);
         focusPlace(place, Math.max(getMinZoom() * 1.15, 1.06), true);
         renderAll();
+        // Clicking the already-selected country opens its clean Stage Sheet directly!
+        if (alreadySelected && place.implemented) openStageSheet(place.id);
       });
 
       wrap.appendChild(btn);
@@ -564,7 +613,7 @@ window.EVO_WORLD_UI = (() => {
     updateDotPositions();
   }
 
-  // ---- 2. Top Draggable Horizontal Progression Line: 日本 —— 英国(lock) -> 日本 —— 英国 —— 印度(lock) ----
+  // ---- 2. Transparent Floating Draggable Top Flag Line ----
   function renderTopFlagRail() {
     const track = $('flag-rail-track');
     if (!track) return;
@@ -597,98 +646,146 @@ window.EVO_WORLD_UI = (() => {
           showToast(`通关「${prev ? prev.name : '上一国'}」前两关后解锁 ${place.name}`);
           return;
         }
+        const alreadySelected = selectedPlaceId === place.id;
         selectedPlaceId = place.id;
         if (place.implemented) ensureValidStageSelection(place);
         focusPlace(place, Math.max(getMinZoom() * 1.15, 1.06), true);
         renderAll();
+        if (alreadySelected && place.implemented) openStageSheet(place.id);
       });
 
       track.appendChild(node);
     });
-
-    // Update top-right minimal progress text
-    const jp = WORLD.PLACES[0];
-    const jpSt = getCountryState(jp, 0);
-    const progEl = $('bc-top-progress');
-    if (progEl) progEl.textContent = `日本 · ${jpSt.label}`;
   }
 
-  // ---- 3. Bottom-Right Compact Stage Selector + Bold Start Battle Button ----
-  function renderBottomStageControls() {
+  // ---- 3. Clean Single Bottom-Right Action Button (ZERO ugly stacked mini-tabs!) ----
+  function renderBottomAction() {
     const place = findPlace(selectedPlaceId);
-    const tabsHost = $('bc-stage-tabs');
-    const attackBtn = $('bc-attack-btn');
-    const hintEl = $('bc-attack-hint');
-    if (!tabsHost || !attackBtn) return;
-
-    tabsHost.replaceChildren();
+    const idx = WORLD.PLACES.findIndex(p => p.id === place.id);
+    const st = getCountryState(place, idx);
+    const btn = $('bc-enter-btn');
+    if (!btn) return;
 
     if (!place.implemented) {
-      if (hintEl) hintEl.textContent = `${place.name} · 航线已打通，战役筹备中`;
-      attackBtn.disabled = true;
-      attackBtn.classList.remove('is-grand');
-      attackBtn.querySelector('strong').textContent = '筹备中';
+      btn.disabled = true;
+      btn.classList.remove('is-gold');
+      btn.innerHTML = `<strong>${place.name} · 筹备中</strong>`;
       return;
     }
 
-    const picked = ensureValidStageSelection(place);
-    const allStages = getAllStagesOfPlace(place);
+    btn.disabled = false;
+    btn.classList.toggle('is-gold', st.tier === 'tier2' || st.tier === 'tier3');
+    const ctaText = st.tier === 'tier3' ? '全部通关 · 重温'
+      : st.tier === 'tier2' ? '出征 · 困难已开'
+      : `出征 · ${place.name}`;
+    btn.innerHTML = `<strong>${ctaText}</strong>`;
+  }
 
-    allStages.forEach(stage => {
+  // ---- 4. Clean Centered Hand-Inked Stage Sheet Modal (Opens on Clicking Enter / Selected Flag!) ----
+  function renderStageSheet() {
+    const backdrop = $('stage-sheet-backdrop');
+    if (!backdrop) return;
+    if (!sheetOpen) {
+      backdrop.hidden = true;
+      return;
+    }
+
+    const place = findPlace(selectedPlaceId);
+    if (!place || !place.implemented) {
+      backdrop.hidden = true;
+      return;
+    }
+
+    const idx = WORLD.PLACES.findIndex(p => p.id === place.id);
+    const st = getCountryState(place, idx);
+    const picked = ensureValidStageSelection(place);
+
+    backdrop.hidden = false;
+    $('sheet-flag-host').innerHTML = buildFlagMedallionHtml(place, st);
+    $('sheet-place-title').textContent = place.name;
+    $('sheet-place-sub').textContent = st.tier === 'tier3'
+      ? '全流程制霸'
+      : st.tier === 'tier2'
+        ? '普通已通关 · 困难全流程已解锁'
+        : `当前进度 ${st.clearedCount} / 2`;
+
+    const grid = $('sheet-stage-grid');
+    grid.replaceChildren();
+
+    const allStages = getAllStagesOfPlace(place);
+    allStages.forEach((stage, sIdx) => {
+      if (sIdx > 0) {
+        const conn = document.createElement('span');
+        conn.className = `sheet-conn${isStageUnlocked(stage) ? ' unlocked' : ''}`;
+        grid.appendChild(conn);
+      }
+
       const unlocked = isStageUnlocked(stage);
       const done = isCleared(stage.id);
       const isSelected = picked && picked.id === stage.id;
       const isGrand = Boolean(stage.hardMode);
 
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = [
-        'compact-stage-tab',
-        isSelected ? 'active' : '',
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = [
+        'sheet-stage-item',
+        isSelected ? 'selected' : '',
         done ? 'done' : '',
         isGrand ? 'grand' : '',
         !unlocked ? 'locked' : '',
       ].filter(Boolean).join(' ');
 
-      const icon = !unlocked ? ICO_LOCK : (done ? ICO_CHECK : (isGrand ? ICO_CROWN : ''));
-      btn.innerHTML = `${icon}<span>${isGrand ? '困难全流程' : stage.label}</span>`;
+      const stepBadge = !unlocked
+        ? ICO_LOCK
+        : done
+          ? ICO_CHECK
+          : isGrand
+            ? ICO_CROWN
+            : `<span>${stage.slot}</span>`;
 
-      btn.addEventListener('click', () => {
+      card.innerHTML = `
+        <span class="sheet-step-circle">${stepBadge}</span>
+        <strong class="sheet-stage-name">${isGrand ? '困难全流程' : stage.label}</strong>
+        <span class="sheet-stage-sub">${isGrand ? '全时代贯通' : stage.shortLabel}</span>
+        <small class="sheet-stage-date">${stage.date}</small>
+        <em class="sheet-stage-era">${stage.eraTag}</em>
+      `;
+
+      card.addEventListener('click', () => {
         if (!unlocked) {
           showToast(isGrand ? '通关第一关与第二关后解锁困难全流程' : '请先通关第一关');
           return;
         }
         selectedStageId = stage.id;
-        renderBottomStageControls();
+        renderStageSheet();
       });
 
-      tabsHost.appendChild(btn);
+      grid.appendChild(card);
     });
 
+    const descEl = $('sheet-stage-desc');
+    const launchBtn = $('sheet-launch-btn');
     if (picked) {
-      const canLaunch = isStageUnlocked(picked);
-      attackBtn.disabled = !canLaunch;
-      attackBtn.classList.toggle('is-grand', Boolean(picked.hardMode));
-      attackBtn.querySelector('strong').textContent = picked.hardMode ? '困难挑战' : '战斗开始';
-      if (hintEl) {
-        hintEl.textContent = `${place.name} · ${picked.label}（${picked.date} · ${picked.eraTag}）`;
-      }
+      descEl.textContent = picked.desc;
+      launchBtn.disabled = !isStageUnlocked(picked);
+      launchBtn.classList.toggle('is-grand', Boolean(picked.hardMode));
+      launchBtn.querySelector('strong').textContent = picked.hardMode ? '困难挑战' : '战斗开始';
     }
   }
 
   function renderAll() {
     renderMapPins();
     renderTopFlagRail();
-    renderBottomStageControls();
+    renderBottomAction();
+    renderStageSheet();
   }
 
   function bindEvents() {
-    // 1. World Map Drag & Zoom
     const vp = $('atlas-viewport');
     if (vp) {
       vp.addEventListener('pointerdown', ev => {
         if (ev.button !== 0 && ev.pointerType === 'mouse') return;
-        if (ev.target.closest('.bc-top-strip, #flag-rail-viewport, .bc-bottom-br, .bc-bottom-bl')) return;
+        if (ev.target.closest('#flag-rail-viewport, .atlas-tr-tools, .bc-bottom-br, .bc-bottom-bl, #stage-sheet-backdrop')) return;
         cam.dragging = true;
         cam.wasDragging = false;
         cam.pointerId = ev.pointerId;
@@ -732,7 +829,7 @@ window.EVO_WORLD_UI = (() => {
       vp.addEventListener('pointercancel', endDrag);
 
       vp.addEventListener('wheel', ev => {
-        if (ev.target.closest('#flag-rail-viewport')) return;
+        if (ev.target.closest('#flag-rail-viewport, #stage-sheet-backdrop')) return;
         ev.preventDefault();
         cam.target = null;
         cam.vx = 0;
@@ -750,7 +847,7 @@ window.EVO_WORLD_UI = (() => {
       }, { passive: false });
     }
 
-    // 2. Top Flag Progression Line Horizontal Drag & Wheel Scroll (NO arrow buttons!)
+    // Transparent Draggable Top Flag Rail
     const railVp = $('flag-rail-viewport');
     if (railVp) {
       railVp.addEventListener('pointerdown', ev => {
@@ -788,17 +885,18 @@ window.EVO_WORLD_UI = (() => {
       }, { passive: false });
     }
 
-    $('bc-attack-btn')?.addEventListener('click', () => {
+    $('bc-enter-btn')?.addEventListener('click', () => openStageSheet(selectedPlaceId));
+    $('sheet-close-btn')?.addEventListener('click', closeStageSheet);
+    $('stage-sheet-backdrop')?.addEventListener('click', ev => {
+      if (ev.target === $('stage-sheet-backdrop')) closeStageSheet();
+    });
+
+    $('sheet-launch-btn')?.addEventListener('click', () => {
       const place = findPlace(selectedPlaceId);
-      if (!place || !place.implemented) {
-        showToast(`${place ? place.name : '该地区'}战役筹备中`);
-        return;
-      }
       const stage = ensureValidStageSelection(place);
-      if (!stage || !isStageUnlocked(stage)) {
-        showToast('请先通关前一关');
-        return;
-      }
+      if (!stage || !isStageUnlocked(stage)) return;
+      sheetOpen = false;
+      renderStageSheet();
       if (callbacks.onLaunch) callbacks.onLaunch({ place, stage });
     });
 
@@ -858,6 +956,9 @@ window.EVO_WORLD_UI = (() => {
     loadProgress();
     bindEvents();
     ensureValidStageSelection(findPlace(selectedPlaceId), true);
+    if (new URLSearchParams(window.location.search).get('sheet') === '1') {
+      sheetOpen = true;
+    }
     renderAll();
 
     requestAnimationFrame(() => {
@@ -872,6 +973,6 @@ window.EVO_WORLD_UI = (() => {
     hide,
     recordVictory,
     syncMute,
-    closeDrawer: () => {},
+    closeDrawer: closeStageSheet,
   };
 })();

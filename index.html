@@ -190,33 +190,26 @@
       </div>
     </section>
 
-    <!-- Battle-Cats-Inspired Antique Pen-Ink World Map (Top Stage Carousel + Minimal Map Dots) -->
-    <section id="world-home" class="world-home" aria-label="关卡选择世界地图">
+    <!-- Pure Pen-Ink Full-Screen World Map (Borderless Circular Flags + Transparent Top Rail + Clean Stage Sheet) -->
+    <section id="world-home" class="world-home" aria-label="世界地图主页">
       <div id="atlas-viewport" class="atlas-viewport">
-        <!-- Native DPR Lossless Seamless World Map + Living Pen-Ink Ships/Birds/Clouds -->
+        <!-- Native DPR Lossless Seamless World Map + Living Pen-Ink Ships/Birds/Clouds + Selection Glow -->
         <canvas id="atlas-canvas" class="atlas-canvas"></canvas>
 
-        <!-- 1:1 Screen-Space Minimal Country Icons (NO castles, NO characters on map!) -->
+        <!-- 1:1 Screen-Space Borderless Circular Flag Pins -->
         <div id="atlas-landmarks" class="atlas-landmarks"></div>
 
-        <!-- Slim Antique Top Header Strip (like Battle Cats "關卡選擇") -->
-        <header class="bc-top-strip">
-          <div class="bc-top-left">
-            <strong>关卡选择</strong>
-            <span>进化战争 · 世界篇</span>
-          </div>
-          <div class="bc-top-right">
-            <span id="bc-top-progress" class="bc-top-progress">日本 · 0/2</span>
-            <button id="btn-atlas-mute" class="bc-top-ico" type="button" title="音效开关" aria-label="关闭音效">
-              <svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="4,8 8.5,8 13,4 13,18 8.5,14 4,14" fill="currentColor" stroke="none"/><path d="M16 7.5a5 5 0 0 1 0 7"/><path d="M18.6 5a8.5 8.5 0 0 1 0 12"/></svg>
-            </button>
-          </div>
-        </header>
-
-        <!-- Draggable Top Country Flag Progression Rail: 日本 —— 英国(lock) -> 日本 —— 英国 —— 印度(lock) -->
+        <!-- 100% Transparent Floating Draggable Country Progression Line -->
         <nav id="flag-rail-viewport" class="flag-rail-viewport" aria-label="国家进军路线">
           <div id="flag-rail-track" class="flag-rail-track"></div>
         </nav>
+
+        <!-- Bare Top-Right Sound Toggle (Zero Box!) -->
+        <div class="atlas-tr-tools">
+          <button id="btn-atlas-mute" class="bare-corner-ico" type="button" title="音效开关" aria-label="关闭音效">
+            <svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="4,8 8.5,8 13,4 13,18 8.5,14 4,14" fill="currentColor" stroke="none"/><path d="M16 7.5a5 5 0 0 1 0 7"/><path d="M18.6 5a8.5 8.5 0 0 1 0 12"/></svg>
+          </button>
+        </div>
 
         <!-- Bottom-Left Crisp Round Locate Button -->
         <div class="bc-bottom-bl">
@@ -225,13 +218,35 @@
           </button>
         </div>
 
-        <!-- Bottom-Right Compact Stage Switcher + Bold Start Battle Button -->
+        <!-- Bottom-Right Single Clean Action Button (ZERO stacked mini-tabs!) -->
         <div class="bc-bottom-br">
-          <div id="bc-stage-tabs" class="bc-stage-tabs" role="tablist"></div>
-          <div id="bc-attack-hint" class="bc-attack-hint"></div>
-          <button id="bc-attack-btn" class="bc-attack-btn" type="button">
-            <strong>战斗开始</strong>
+          <button id="bc-enter-btn" class="bc-enter-btn" type="button">
+            <strong>出征 · 日本</strong>
           </button>
+        </div>
+
+        <!-- Clean Centered Hand-Inked Stage Sheet (Opens when clicking Enter or already-selected Country!) -->
+        <div id="stage-sheet-backdrop" class="stage-sheet-backdrop" hidden>
+          <section class="stage-sheet" role="dialog" aria-label="国家关卡选择">
+            <button id="sheet-close-btn" class="sheet-close-btn" type="button" aria-label="关闭">×</button>
+            <header class="sheet-head">
+              <div id="sheet-flag-host" class="sheet-flag-host"></div>
+              <div class="sheet-head-meta">
+                <h2 id="sheet-place-title">日本</h2>
+                <span id="sheet-place-sub">当前进度 0 / 2</span>
+              </div>
+            </header>
+
+            <div id="sheet-stage-grid" class="sheet-stage-grid"></div>
+
+            <p id="sheet-stage-desc" class="sheet-stage-desc"></p>
+
+            <div class="sheet-foot">
+              <button id="sheet-launch-btn" class="bc-attack-btn" type="button">
+                <strong>战斗开始</strong>
+              </button>
+            </div>
+          </section>
         </div>
 
         <div id="atlas-toast" class="atlas-toast" hidden role="status"></div>

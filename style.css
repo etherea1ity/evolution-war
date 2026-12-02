@@ -822,8 +822,9 @@ body[data-style="pen"] .key-hints b { background: #2b211a; color: #f6e7c8; }
 
 
 
+
 /* =====================================================================
-   PURE PEN-INK WORLD MAP — CIRCULAR FLAG 4-STATE BADGES + DRAGGABLE RAIL
+   PURE PEN-INK WORLD MAP — BORDERLESS FLAGS + TRANSPARENT RAIL + STAGE SHEET
    ===================================================================== */
 body.in-atlas .top-bar,
 body.in-atlas .hud-bar,
@@ -860,14 +861,15 @@ body.in-atlas #overlay {
   display: block;
 }
 
-/* ---- Shared Circular National Flag Medallion (All 4 States Keep the Flag!) ---- */
+/* ---- Borderless Crisp Circular National Flag Medallion (NO ugly black rim!) ---- */
 .flag-medallion {
   position: relative;
-  width: 44px;
-  height: 44px;
+  width: 42px;
+  height: 42px;
   display: grid;
   place-items: center;
   flex-shrink: 0;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), filter 0.2s ease;
 }
 
 .flag-ring-svg {
@@ -878,28 +880,24 @@ body.in-atlas #overlay {
   transform: rotate(-90deg);
   pointer-events: none;
 }
-.flag-ring-track {
-  fill: none;
-  stroke: rgba(44, 30, 20, 0.24);
-  stroke-width: 3.4;
-}
 .flag-ring-fill {
   fill: none;
-  stroke: #b0241d;
-  stroke-width: 3.8;
+  stroke: #b82820;
+  stroke-width: 3.4;
   stroke-linecap: round;
   transition: stroke-dasharray 0.25s ease;
 }
 
 .flag-disc {
-  width: 36px;
-  height: 36px;
+  width: 38px;
+  height: 38px;
   border-radius: 50%;
   overflow: hidden;
-  border: 2px solid #2b1d14;
-  box-shadow: 0 3px 8px rgba(28, 18, 10, 0.34);
+  border: none;
+  box-shadow: 0 3px 10px rgba(24, 14, 6, 0.36), 0 1px 2px rgba(24, 14, 6, 0.22);
   display: block;
-  background: #fbf5e6;
+  background: #fbf6ea;
+  transition: box-shadow 0.2s ease, filter 0.2s ease;
 }
 .flag-svg {
   width: 100%;
@@ -907,56 +905,29 @@ body.in-atlas #overlay {
   display: block;
 }
 
-/* State 0 (没打 0/2): Clean flag + dark ink rim */
-.flag-medallion.state-tier0 .flag-disc {
-  border-color: #2b1d14;
-}
+/* State 1 (第一关过 1/2): Delicate crimson half-arc around borderless flag */
+.flag-medallion.state-tier1 .flag-ring-fill { stroke: #b82820; }
 
-/* State 1 (第一关过 1/2): Half crimson progress arc around flag */
-.flag-medallion.state-tier1 .flag-ring-fill {
-  stroke: #b82820;
-}
+/* State 2 (普通通关 2/2): Delicate full emerald-teal arc */
+.flag-medallion.state-tier2 .flag-ring-fill { stroke: #1f7a6f; }
 
-/* State 2 (第二关过 / 普通通关 2/2): Complete teal conquered ring around flag */
-.flag-medallion.state-tier2 .flag-ring-fill {
-  stroke: #1f7a6f;
-}
-.flag-medallion.state-tier2 .flag-disc {
-  border-color: #195e55;
-}
-
-/* State 3 (全部通关含困难总关卡): Gilded gold ring + crown on top of flag! */
+/* State 3 (全部通关含困难): Radiant gold full ring + crown */
 .flag-medallion.state-tier3 .flag-ring-fill {
   stroke: #d4941a;
-  stroke-width: 4.2;
-}
-.flag-medallion.state-tier3 .flag-disc {
-  border-color: #8c5a08;
-  box-shadow: 0 0 0 2px rgba(242, 198, 76, 0.55), 0 4px 12px rgba(72, 42, 6, 0.42);
+  stroke-width: 3.8;
 }
 
-/* Locked Country: Muted desaturated flag + lock badge */
+/* Locked Country: Soft muted grayscale flag + lock badge */
 .flag-medallion.state-locked .flag-disc {
-  filter: grayscale(85%) brightness(0.92);
+  filter: grayscale(88%) brightness(0.92);
   opacity: 0.72;
-  border-style: dashed;
-  border-color: #5c4938;
-}
-.flag-medallion.state-locked .flag-ring-track {
-  stroke-dasharray: 4 4;
-  stroke: rgba(72, 54, 38, 0.32);
-}
-
-/* Reached Coming-Soon Country (e.g. Britain unlocked after Japan 2/2) */
-.flag-medallion.state-soon .flag-ring-track {
-  stroke: rgba(154, 42, 34, 0.45);
-  stroke-dasharray: 5 4;
+  box-shadow: 0 2px 6px rgba(24, 14, 6, 0.24);
 }
 
 .flag-corner-badge {
   position: absolute;
-  right: -2px;
-  bottom: -2px;
+  right: -3px;
+  bottom: -3px;
   width: 17px;
   height: 17px;
   border-radius: 50%;
@@ -966,7 +937,7 @@ body.in-atlas #overlay {
   font-size: 10px;
   font-weight: 900;
   color: #fdf4dc;
-  box-shadow: 0 2px 4px rgba(24, 14, 6, 0.4);
+  box-shadow: 0 2px 5px rgba(24, 14, 6, 0.36);
 }
 .flag-corner-badge .ink-ico { width: 10px; height: 10px; }
 .lock-badge   { background: #5a4838; }
@@ -976,17 +947,17 @@ body.in-atlas #overlay {
 
 .flag-crown-top {
   position: absolute;
-  top: -11px;
+  top: -12px;
   left: 50%;
   transform: translateX(-50%);
-  color: #d99714;
-  filter: drop-shadow(0 1px 1px #2b1a06);
+  color: #e09e18;
+  filter: drop-shadow(0 1px 1.5px rgba(42, 24, 4, 0.8));
   display: grid;
   place-items: center;
 }
 .flag-crown-top .ink-ico { width: 16px; height: 16px; }
 
-/* ---- 1:1 Screen-Space Circular Flag Pins on the World Map ---- */
+/* ---- 1:1 Screen-Space Circular Flag Pins on World Map ---- */
 .atlas-landmarks {
   position: absolute;
   inset: 0;
@@ -1014,11 +985,35 @@ body.in-atlas #overlay {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
-  transition: transform 0.14s ease;
+  gap: 6px;
+  transition: transform 0.16s ease;
 }
 .map-flag-btn:hover {
-  transform: translate(-50%, -48%) scale(1.08);
+  transform: translate(-50%, -48%) scale(1.06);
+}
+
+/* BRIGHT & ENLARGED SELECTED STATE ON MAP! */
+.map-flag-btn.selected .flag-medallion {
+  transform: scale(1.24);
+}
+.map-flag-btn.selected .flag-disc {
+  filter: brightness(1.04);
+  box-shadow:
+    0 0 0 3.5px rgba(255, 249, 228, 0.94),
+    0 0 18px rgba(232, 162, 48, 0.72),
+    0 6px 14px rgba(28, 16, 6, 0.36);
+}
+.map-flag-btn.selected.state-tier2 .flag-disc {
+  box-shadow:
+    0 0 0 3.5px rgba(242, 255, 250, 0.94),
+    0 0 18px rgba(34, 152, 136, 0.65),
+    0 6px 14px rgba(20, 32, 28, 0.36);
+}
+.map-flag-btn.selected.state-tier3 .flag-disc {
+  box-shadow:
+    0 0 0 3.5px rgba(255, 246, 206, 0.96),
+    0 0 22px rgba(234, 174, 34, 0.85),
+    0 6px 16px rgba(64, 38, 6, 0.42);
 }
 
 .active-pointer {
@@ -1028,7 +1023,7 @@ body.in-atlas #overlay {
   border-right: 6px solid transparent;
   border-top: 9px solid #a6241c;
   filter: drop-shadow(0 1px 2px rgba(250, 240, 216, 0.96));
-  margin-bottom: 1px;
+  margin-bottom: 3px;
   animation: pointerBob 0.9s ease-in-out infinite alternate;
 }
 .map-flag-btn.state-tier2 .active-pointer { border-top-color: #1f7a6f; }
@@ -1040,100 +1035,53 @@ body.in-atlas #overlay {
 }
 
 .pin-bare-name {
-  font-size: 14px;
+  font-size: 14.5px;
   font-weight: 900;
   color: #24170f;
   letter-spacing: 0.08em;
   white-space: nowrap;
-  text-shadow: 0 0 6px rgba(252, 243, 222, 0.98), 0 1px 3px rgba(252, 243, 222, 0.98), 0 -1px 3px rgba(252, 243, 222, 0.95);
+  padding: 1px 6px;
+  text-shadow: 0 0 7px rgba(252, 243, 222, 0.98), 0 1px 3px rgba(252, 243, 222, 0.98), 0 -1px 3px rgba(252, 243, 222, 0.95);
+  border-bottom: 2px solid transparent;
+}
+.map-flag-btn.selected .pin-bare-name {
+  font-size: 16px;
+  color: #7c1c15;
+  border-bottom-color: rgba(164, 36, 28, 0.72);
+}
+.map-flag-btn.selected.state-tier2 .pin-bare-name {
+  color: #155850;
+  border-bottom-color: rgba(31, 122, 111, 0.75);
+}
+.map-flag-btn.selected.state-tier3 .pin-bare-name {
+  color: #7e4c06;
+  border-bottom-color: rgba(197, 132, 18, 0.85);
 }
 .pin-bare-name em {
   font-style: normal;
   font-size: 11px;
   font-weight: 800;
   color: #8f221b;
-  margin-left: 2px;
+  margin-left: 3px;
 }
 .map-flag-btn.state-tier2 .pin-bare-name em { color: #1b6b61; }
 .map-flag-btn.state-tier3 .pin-bare-name em { color: #9c6109; }
 .map-flag-btn.state-soon .pin-bare-name em  { color: #6e5236; }
 
-/* ---- Slim Antique Top Header Bar ---- */
-.bc-top-strip {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 40px;
-  z-index: 22;
-  background: linear-gradient(180deg, rgba(46, 32, 22, 0.94), rgba(34, 23, 15, 0.90));
-  border-bottom: 2px solid #b89866;
-  box-shadow: 0 3px 12px rgba(20, 12, 6, 0.34);
-  padding: 0 22px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  color: #f7ead0;
-}
-
-.bc-top-left {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 12px;
-}
-.bc-top-left strong {
-  font-size: 17px;
-  font-weight: 900;
-  letter-spacing: 0.1em;
-  color: #f6d57c;
-}
-.bc-top-left span {
-  font-size: 12px;
-  font-weight: 700;
-  color: rgba(247, 234, 208, 0.78);
-  letter-spacing: 0.06em;
-}
-
-.bc-top-right {
-  display: inline-flex;
-  align-items: center;
-  gap: 14px;
-}
-.bc-top-progress {
-  font-size: 13px;
-  font-weight: 800;
-  color: #f6e6c2;
-  letter-spacing: 0.05em;
-}
-.bc-top-ico {
-  background: transparent;
-  border: none;
-  padding: 4px;
-  color: #f6e6c2;
-  cursor: pointer;
-  display: grid;
-  place-items: center;
-  opacity: 0.88;
-  transition: opacity 0.14s ease, transform 0.12s ease;
-}
-.bc-top-ico svg { width: 19px; height: 19px; }
-.bc-top-ico:hover { opacity: 1; transform: scale(1.1); }
-.bc-top-ico.muted { opacity: 0.42; }
-
-/* ---- Top Draggable Horizontal Progression Line: 日本 —— 英国(lock) -> 日本 —— 英国 —— 印度 ---- */
+/* ---- 100% Transparent Floating Draggable Top Country Rail (ZERO backdrop box!) ---- */
 .flag-rail-viewport {
   position: fixed;
-  top: 46px;
+  top: 16px;
   left: 50%;
   transform: translateX(-50%);
-  max-width: calc(100vw - 44px);
+  max-width: calc(100vw - 110px);
   z-index: 20;
   overflow-x: auto;
   overflow-y: visible;
   scrollbar-width: none;
   cursor: grab;
-  padding: 12px 26px 8px;
-  background: linear-gradient(90deg, rgba(250, 240, 216, 0) 0%, rgba(250, 240, 216, 0.86) 10%, rgba(250, 240, 216, 0.86) 90%, rgba(250, 240, 216, 0) 100%);
+  padding: 14px 20px 10px;
+  background: transparent;
   touch-action: pan-x;
 }
 .flag-rail-viewport::-webkit-scrollbar { display: none; }
@@ -1148,60 +1096,109 @@ body.in-atlas #overlay {
 }
 
 .rail-connector {
-  width: 78px;
-  height: 3px;
-  margin-top: 21px;
+  width: 74px;
+  height: 2.8px;
+  margin-top: 20px;
   flex-shrink: 0;
   background: #8f241c;
-  opacity: 0.85;
+  box-shadow: 0 0 4px rgba(252, 243, 222, 0.9);
 }
 .rail-connector.locked {
   height: 0;
-  border-top: 2.5px dashed rgba(76, 56, 38, 0.52);
+  border-top: 2.5px dashed rgba(68, 48, 32, 0.65);
   background: transparent;
+  filter: drop-shadow(0 0 3px rgba(252, 243, 222, 0.92));
 }
 
 .rail-node {
   background: transparent;
   border: none;
-  padding: 0 8px;
+  padding: 0 10px;
   cursor: pointer;
   font-family: inherit;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   flex-shrink: 0;
-  transition: transform 0.14s ease;
+  transition: transform 0.16s ease, opacity 0.16s ease;
+}
+.rail-node:not(.selected) .flag-medallion {
+  transform: scale(0.92);
 }
 .rail-node:hover {
   transform: translateY(-2px);
 }
+
+/* BRIGHT & ENLARGED SELECTED STATE ON TOP RAIL! */
 .rail-node.selected .flag-medallion {
-  transform: scale(1.1);
+  transform: scale(1.22);
+}
+.rail-node.selected .flag-disc {
+  filter: brightness(1.05);
+  box-shadow:
+    0 0 0 3.5px rgba(255, 249, 228, 0.96),
+    0 0 18px rgba(232, 162, 48, 0.78),
+    0 5px 14px rgba(28, 16, 6, 0.36);
 }
 .rail-node.selected .rail-node-name {
-  color: #8f221b;
+  color: #8c1f17;
+  font-size: 15px;
+  border-bottom-color: #9e261d;
+}
+.rail-node.selected.state-tier2 .rail-node-name {
+  color: #165c53;
+  border-bottom-color: #1f7a6f;
+}
+.rail-node.selected.state-tier3 .rail-node-name {
+  color: #845006;
+  border-bottom-color: #c58412;
 }
 
 .rail-node-name {
   font-size: 13.5px;
   font-weight: 900;
-  color: #261a12;
+  color: #24170f;
   letter-spacing: 0.08em;
   white-space: nowrap;
-  text-shadow: 0 1px 3px rgba(252, 244, 224, 0.95);
+  border-bottom: 2px solid transparent;
+  padding-bottom: 1px;
+  text-shadow: 0 0 7px rgba(252, 243, 222, 0.98), 0 1px 3px rgba(252, 243, 222, 0.98), 0 -1px 3px rgba(252, 243, 222, 0.95);
 }
 .rail-node-sub {
-  font-size: 10px;
+  font-size: 10.5px;
   font-weight: 800;
-  color: #6b5038;
-  margin-top: -2px;
+  color: #5c432d;
+  margin-top: -4px;
   white-space: nowrap;
+  text-shadow: 0 0 6px rgba(252, 243, 222, 0.98), 0 1px 2px rgba(252, 243, 222, 0.95);
 }
-.rail-node.state-tier2 .rail-node-sub { color: #1b6b61; }
-.rail-node.state-tier3 .rail-node-sub { color: #9c6109; }
-.rail-node.state-locked .rail-node-name { color: #635140; }
+.rail-node.state-tier2 .rail-node-sub { color: #166258; }
+.rail-node.state-tier3 .rail-node-sub { color: #8c5508; }
+.rail-node.state-locked .rail-node-name { color: #544233; }
+
+/* ---- Bare Top-Right Sound Icon ---- */
+.atlas-tr-tools {
+  position: fixed;
+  top: 20px;
+  right: 22px;
+  z-index: 22;
+}
+.bare-corner-ico {
+  background: transparent;
+  border: none;
+  padding: 6px;
+  color: #2b1d14;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  opacity: 0.85;
+  filter: drop-shadow(0 0 5px rgba(252, 243, 222, 0.96)) drop-shadow(0 1px 2px rgba(252, 243, 222, 0.92));
+  transition: opacity 0.14s ease, transform 0.12s ease;
+}
+.bare-corner-ico svg { width: 22px; height: 22px; }
+.bare-corner-ico:hover { opacity: 1; transform: scale(1.12); }
+.bare-corner-ico.muted { opacity: 0.42; }
 
 .ink-ico {
   width: 13px;
@@ -1221,129 +1218,264 @@ body.in-atlas #overlay {
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  background: rgba(249, 238, 212, 0.94);
-  border: 2.2px solid #2b1d14;
+  background: rgba(250, 240, 216, 0.92);
+  border: 2px solid #2b1d14;
   color: #2b1d14;
   display: grid;
   place-items: center;
   cursor: pointer;
-  box-shadow: 0 4px 10px rgba(26, 16, 8, 0.30);
+  box-shadow: 0 4px 12px rgba(26, 16, 8, 0.28);
   transition: transform 0.12s ease, background 0.14s ease;
 }
 .bc-locate-btn svg { width: 20px; height: 20px; }
 .bc-locate-btn:hover { transform: scale(1.08); background: #fff9e8; }
 
-/* ---- Bottom-Right Compact Stage Switcher + Bold Start Battle Button ---- */
+/* ---- Bottom-Right Single Clean Action Button (ZERO stacked clutter!) ---- */
 .bc-bottom-br {
   position: fixed;
-  right: 24px;
-  bottom: 22px;
+  right: 26px;
+  bottom: 24px;
   z-index: 20;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 7px;
 }
 
-.bc-stage-tabs {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.compact-stage-tab {
-  background: rgba(248, 238, 212, 0.92);
-  border: 1.8px solid #4a3524;
-  padding: 5px 11px;
-  font-family: inherit;
-  font-size: 12.5px;
-  font-weight: 800;
-  color: #2b1d14;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  box-shadow: 0 2px 6px rgba(26, 16, 8, 0.20);
-  transition: transform 0.12s ease, background 0.14s ease, border-color 0.14s ease;
-}
-.compact-stage-tab:hover {
-  background: #fff9ea;
-}
-.compact-stage-tab.active {
-  background: #2b1d14;
-  border-color: #2b1d14;
-  color: #fbf0d8;
-}
-.compact-stage-tab.done:not(.active) {
-  border-color: #1f6b62;
-  color: #18574f;
-}
-.compact-stage-tab.grand:not(.locked) {
-  border-color: #a66c0c;
-}
-.compact-stage-tab.grand.active {
-  background: #98221b;
-  border-color: #261910;
-  color: #fdf2da;
-}
-.compact-stage-tab.locked {
-  opacity: 0.62;
-  border-style: dashed;
-  background: rgba(230, 218, 192, 0.80);
-}
-
-.bc-attack-hint {
-  background: rgba(250, 240, 216, 0.92);
-  border-right: 3px solid #8c241b;
-  padding: 3px 11px;
-  font-size: 12px;
-  font-weight: 800;
-  color: #362519;
-  box-shadow: 0 2px 6px rgba(26, 16, 8, 0.18);
-  white-space: nowrap;
-}
-
+.bc-enter-btn,
 .bc-attack-btn {
-  min-width: 220px;
-  height: 56px;
-  padding: 0 30px;
+  min-width: 208px;
+  height: 54px;
+  padding: 0 28px;
   background: linear-gradient(180deg, #f2cb62 0%, #dca02e 100%);
-  border: 3px solid #261910;
-  box-shadow: inset 0 2px 0 rgba(255, 246, 212, 0.75), inset 0 -3px 0 rgba(128, 76, 12, 0.45), 0 6px 16px rgba(28, 16, 6, 0.38);
+  border: 2.5px solid #261910;
+  box-shadow: inset 0 2px 0 rgba(255, 246, 212, 0.78), inset 0 -3px 0 rgba(128, 76, 12, 0.42), 0 6px 18px rgba(28, 16, 6, 0.36);
   color: #26160c;
   font-family: inherit;
   cursor: pointer;
-  display: grid;
+  display: inline-grid;
   place-items: center;
-  transition: transform 0.12s ease, filter 0.14s ease;
+  transition: transform 0.13s ease, filter 0.14s ease;
 }
+.bc-enter-btn strong,
 .bc-attack-btn strong {
-  font-size: 22px;
+  font-size: 20px;
   font-weight: 900;
-  letter-spacing: 0.14em;
-  margin-left: 3px;
+  letter-spacing: 0.12em;
+  margin-left: 2px;
   text-shadow: 0 1px 0 rgba(255, 246, 214, 0.72);
 }
+.bc-enter-btn.is-gold:not(:disabled),
 .bc-attack-btn.is-grand:not(:disabled) {
   background: linear-gradient(180deg, #c94436 0%, #922019 100%);
   color: #fdf2da;
   box-shadow: inset 0 2px 0 rgba(255, 198, 168, 0.42), inset 0 -3px 0 rgba(72, 12, 8, 0.55), 0 6px 18px rgba(56, 14, 8, 0.44);
 }
+.bc-enter-btn.is-gold:not(:disabled) strong,
 .bc-attack-btn.is-grand:not(:disabled) strong {
   text-shadow: 0 1px 2px rgba(48, 10, 6, 0.7);
 }
+.bc-enter-btn:not(:disabled):hover,
 .bc-attack-btn:not(:disabled):hover {
   transform: translateY(-2px) scale(1.03);
   filter: brightness(1.06);
 }
+.bc-enter-btn:not(:disabled):active,
 .bc-attack-btn:not(:disabled):active {
   transform: translateY(1px) scale(0.98);
 }
+.bc-enter-btn:disabled,
 .bc-attack-btn:disabled {
-  background: linear-gradient(180deg, #cdc0a6, #b3a488);
+  background: linear-gradient(180deg, #d0c3a8, #b5a68a);
   color: #5b4d3e;
   box-shadow: 0 3px 8px rgba(26, 16, 8, 0.22);
   cursor: not-allowed;
+}
+
+/* ---- Clean Centered Hand-Inked Stage Sheet (Replaces Ugly Corner Stage Tabs!) ---- */
+.stage-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 32;
+  background: rgba(24, 16, 10, 0.42);
+  backdrop-filter: blur(2.5px);
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  animation: fadeSheetBg 0.18s ease;
+}
+.stage-sheet-backdrop[hidden] { display: none; }
+
+@keyframes fadeSheetBg {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+.stage-sheet {
+  position: relative;
+  width: min(560px, 94vw);
+  background: linear-gradient(170deg, #faf0da 0%, #f1e1bf 68%, #e6d1a5 100%);
+  border: 2.5px solid #3a281b;
+  box-shadow: inset 0 0 0 3px rgba(178, 142, 92, 0.42), 0 24px 60px rgba(18, 10, 4, 0.52);
+  padding: 24px 28px 24px;
+  text-align: center;
+  animation: popStageSheet 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes popStageSheet {
+  from { opacity: 0; transform: translateY(10px) scale(0.97); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.sheet-close-btn {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(74, 52, 34, 0.35);
+  background: rgba(255, 249, 236, 0.72);
+  color: #362519;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+.sheet-close-btn:hover { background: #e8d2a7; }
+
+.sheet-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 20px;
+}
+.sheet-head-meta {
+  text-align: left;
+}
+.sheet-head-meta h2 {
+  margin: 0;
+  font-size: 25px;
+  font-weight: 900;
+  color: #24170f;
+  letter-spacing: 0.08em;
+  line-height: 1.1;
+}
+.sheet-head-meta span {
+  display: block;
+  margin-top: 3px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #7c5634;
+}
+
+/* Clean Horizontal 3-Stage Progression Timeline Inside Sheet */
+.sheet-stage-grid {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  margin-bottom: 16px;
+}
+
+.sheet-conn {
+  width: 28px;
+  height: 0;
+  border-top: 2px dashed rgba(94, 68, 44, 0.42);
+  flex-shrink: 0;
+}
+.sheet-conn.unlocked {
+  border-top-style: solid;
+  border-top-color: #96261d;
+}
+
+.sheet-stage-item {
+  flex: 1;
+  min-width: 0;
+  background: rgba(255, 250, 239, 0.78);
+  border: 1.8px solid rgba(88, 62, 40, 0.36);
+  padding: 13px 10px 12px;
+  cursor: pointer;
+  font-family: inherit;
+  color: #261a12;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease, box-shadow 0.14s ease;
+}
+.sheet-stage-item:hover:not(.locked) {
+  background: #fffcf4;
+  transform: translateY(-2px);
+}
+.sheet-stage-item.selected {
+  background: #fffaf0;
+  border-color: #98241b;
+  box-shadow: 0 0 0 2px rgba(152, 36, 27, 0.22), 0 6px 16px rgba(128, 30, 20, 0.16);
+}
+.sheet-stage-item.done {
+  border-color: rgba(31, 122, 111, 0.6);
+}
+.sheet-stage-item.grand:not(.locked) {
+  background: linear-gradient(180deg, #fff5d6, #f5e0a8);
+  border-color: #b47812;
+}
+.sheet-stage-item.grand.selected {
+  border-color: #98241b;
+}
+.sheet-stage-item.locked {
+  opacity: 0.56;
+  border-style: dashed;
+  background: rgba(232, 218, 190, 0.52);
+}
+
+.sheet-step-circle {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #2e2016;
+  color: #fbf0d8;
+  font-size: 13px;
+  font-weight: 900;
+  display: grid;
+  place-items: center;
+  margin-bottom: 4px;
+}
+.sheet-stage-item.selected .sheet-step-circle { background: #98241b; }
+.sheet-stage-item.done .sheet-step-circle     { background: #1f7a6f; }
+.sheet-stage-item.grand:not(.locked) .sheet-step-circle { background: #c58412; }
+.sheet-stage-item.locked .sheet-step-circle   { background: #7c6b5a; }
+
+.sheet-stage-name {
+  font-size: 14.5px;
+  font-weight: 900;
+  color: #24170f;
+}
+.sheet-stage-sub {
+  font-size: 11px;
+  font-weight: 700;
+  color: #6b4e34;
+}
+.sheet-stage-date {
+  font-size: 10px;
+  font-weight: 800;
+  color: #8f261e;
+  margin-top: 2px;
+}
+.sheet-stage-era {
+  font-style: normal;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #1f6b62;
+}
+
+.sheet-stage-desc {
+  margin: 0 0 18px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #4a3728;
+}
+
+.sheet-foot {
+  display: flex;
+  justify-content: center;
 }
 
 .atlas-toast {
@@ -1351,7 +1483,7 @@ body.in-atlas #overlay {
   left: 50%;
   bottom: 92px;
   transform: translateX(-50%);
-  z-index: 30;
+  z-index: 36;
   background: rgba(42, 28, 18, 0.94);
   color: #fbf0d8;
   border: 1.5px solid #c8a66e;
