@@ -66,6 +66,7 @@ window.EVO_WORLD = (() => {
       flag: 'japan',
       x: 90.6,
       y: 35.8,
+      highlight: { src: 'assets/styles/pen/hl_japan.png', x: 1449, y: 195, w: 207, h: 195 },
       implemented: true,
       stages: [
         {
@@ -110,7 +111,7 @@ window.EVO_WORLD = (() => {
         desc: '全时代贯通 · 困难模式',
       },
     },
-    { id: 'britain', order: 2, name: '英国',   en: 'BRITAIN', flag: 'britain', x: 41.2, y: 24.5, implemented: false },
+    { id: 'britain', order: 2, name: '英国',   en: 'BRITAIN', flag: 'britain', x: 41.2, y: 24.5, highlight: { src: 'assets/styles/pen/hl_britain.png', x: 638, y: 141, w: 138, h: 142 }, implemented: false },
     { id: 'india',   order: 3, name: '印度',   en: 'INDIA',   flag: 'india',   x: 68.5, y: 45.0, implemented: false },
     { id: 'italy',   order: 4, name: '意大利', en: 'ITALY',   flag: 'italy',   x: 47.4, y: 32.8, implemented: false },
     { id: 'egypt',   order: 5, name: '埃及',   en: 'EGYPT',   flag: 'egypt',   x: 52.8, y: 42.5, implemented: false },

@@ -18,6 +18,15 @@ window.EVO_WORLD_UI = (() => {
   mapImg.onload = () => { mapReady = true; };
   mapImg.src = 'assets/styles/pen/world_map.png';
 
+  // Preload exact geographic coastline highlight masks (hl_japan.png, hl_britain.png)
+  const highlightImgs = {};
+  WORLD.PLACES.forEach(p => {
+    if (!p.highlight) return;
+    const im = new Image();
+    im.onload = () => { highlightImgs[p.id] = im; };
+    im.src = p.highlight.src;
+  });
+
   const cam = {
     x: 0,
     y: 0,
@@ -319,41 +328,23 @@ window.EVO_WORLD_UI = (() => {
       }
     };
 
-    // Warm sunlit selection aura + expanding ink ripple right underneath the SELECTED country on the map!
+    // Real geographic coastline outline highlight for the SELECTED country (clean cartographic look, ZERO radar circles!)
     const selPlace = findPlace(selectedPlaceId);
-    if (selPlace) {
-      const swx = (selPlace.x / 100) * MAP_W;
-      const swy = (selPlace.y / 100) * MAP_H;
-      const selIdx = WORLD.PLACES.findIndex(p => p.id === selPlace.id);
-      const selSt = getCountryState(selPlace, selIdx);
-      const rgb = selSt.tier === 'tier3' ? '224, 162, 34'
-        : selSt.tier === 'tier2' ? '34, 148, 134'
-        : '214, 72, 48';
-
-      forEachVisibleX(swx, 120, sx => {
-        const sy = cam.y + swy * cam.zoom;
-        // Soft sunlit glow illuminating the selected country's land!
-        const auraR = (54 + Math.sin(elapsed * 2.6) * 5) * cam.zoom;
-        const grad = ctx.createRadialGradient(sx, sy, 8, sx, sy, auraR);
-        grad.addColorStop(0, `rgba(255, 246, 210, 0.48)`);
-        grad.addColorStop(0.55, `rgba(${rgb}, 0.18)`);
-        grad.addColorStop(1, `rgba(${rgb}, 0)`);
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.arc(sx, sy, auraR, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Two gentle expanding ripple rings around the selected country!
-        for (let r = 0; r < 2; r++) {
-          const prog = ((elapsed * 0.55 + r * 0.5) % 1);
-          const rad = (24 + prog * 34) * cam.zoom;
-          ctx.strokeStyle = `rgba(${rgb}, ${(1 - prog) * 0.55})`;
-          ctx.lineWidth = 2.0 * (1 - prog * 0.5);
-          ctx.beginPath();
-          ctx.arc(sx, sy, rad, 0, Math.PI * 2);
-          ctx.stroke();
-        }
-      });
+    if (selPlace && selPlace.highlight && highlightImgs[selPlace.id]) {
+      const hl = selPlace.highlight;
+      const hlImg = highlightImgs[selPlace.id];
+      const breathe = 0.78 + Math.sin(elapsed * 2.2) * 0.14;
+      ctx.save();
+      ctx.globalAlpha = breathe;
+      for (let tile = -1; tile <= 2; tile++) {
+        const dx = cam.x + tile * scaledW + hl.x * cam.zoom;
+        const dy = cam.y + hl.y * cam.zoom;
+        const dw = hl.w * cam.zoom;
+        const dh = hl.h * cam.zoom;
+        if (dx + dw < -4 || dx > w + 4) continue;
+        ctx.drawImage(hlImg, dx, dy, dw, dh);
+      }
+      ctx.restore();
     }
 
     // Crisp dotted expedition route between unlocked countries on the map

@@ -992,60 +992,41 @@ body.in-atlas #overlay {
   transform: translate(-50%, -48%) scale(1.06);
 }
 
-/* BRIGHT & ENLARGED SELECTED STATE ON MAP! */
-.map-flag-btn.selected .flag-medallion {
-  transform: scale(1.24);
-}
+/* Restrained, crisp selection hint on map flag (NO scaling up, NO blurry halo!) */
 .map-flag-btn.selected .flag-disc {
-  filter: brightness(1.04);
   box-shadow:
-    0 0 0 3.5px rgba(255, 249, 228, 0.94),
-    0 0 18px rgba(232, 162, 48, 0.72),
-    0 6px 14px rgba(28, 16, 6, 0.36);
+    0 0 0 2px rgba(252, 246, 232, 0.95),
+    0 0 0 3.6px rgba(170, 40, 30, 0.85),
+    0 3px 9px rgba(28, 16, 6, 0.34);
 }
 .map-flag-btn.selected.state-tier2 .flag-disc {
   box-shadow:
-    0 0 0 3.5px rgba(242, 255, 250, 0.94),
-    0 0 18px rgba(34, 152, 136, 0.65),
-    0 6px 14px rgba(20, 32, 28, 0.36);
+    0 0 0 2px rgba(250, 252, 248, 0.95),
+    0 0 0 3.6px rgba(31, 122, 111, 0.85),
+    0 3px 9px rgba(20, 32, 28, 0.34);
 }
 .map-flag-btn.selected.state-tier3 .flag-disc {
   box-shadow:
-    0 0 0 3.5px rgba(255, 246, 206, 0.96),
-    0 0 22px rgba(234, 174, 34, 0.85),
-    0 6px 16px rgba(64, 38, 6, 0.42);
+    0 0 0 2px rgba(255, 249, 230, 0.95),
+    0 0 0 3.6px rgba(206, 144, 24, 0.9),
+    0 3px 9px rgba(64, 38, 6, 0.36);
 }
 
 .active-pointer {
-  width: 0;
-  height: 0;
-  border-left: 6px solid transparent;
-  border-right: 6px solid transparent;
-  border-top: 9px solid #a6241c;
-  filter: drop-shadow(0 1px 2px rgba(250, 240, 216, 0.96));
-  margin-bottom: 3px;
-  animation: pointerBob 0.9s ease-in-out infinite alternate;
-}
-.map-flag-btn.state-tier2 .active-pointer { border-top-color: #1f7a6f; }
-.map-flag-btn.state-tier3 .active-pointer { border-top-color: #c58412; }
-
-@keyframes pointerBob {
-  from { transform: translateY(0); }
-  to   { transform: translateY(-5px); }
+  display: none;
 }
 
 .pin-bare-name {
-  font-size: 14.5px;
+  font-size: 14px;
   font-weight: 900;
   color: #24170f;
   letter-spacing: 0.08em;
   white-space: nowrap;
-  padding: 1px 6px;
+  padding: 1px 4px;
   text-shadow: 0 0 7px rgba(252, 243, 222, 0.98), 0 1px 3px rgba(252, 243, 222, 0.98), 0 -1px 3px rgba(252, 243, 222, 0.95);
-  border-bottom: 2px solid transparent;
+  border-bottom: 1.8px solid transparent;
 }
 .map-flag-btn.selected .pin-bare-name {
-  font-size: 16px;
   color: #7c1c15;
   border-bottom-color: rgba(164, 36, 28, 0.72);
 }
@@ -1123,27 +1104,31 @@ body.in-atlas #overlay {
   flex-shrink: 0;
   transition: transform 0.16s ease, opacity 0.16s ease;
 }
-.rail-node:not(.selected) .flag-medallion {
-  transform: scale(0.92);
-}
 .rail-node:hover {
-  transform: translateY(-2px);
+  transform: translateY(-1px);
 }
 
-/* BRIGHT & ENLARGED SELECTED STATE ON TOP RAIL! */
-.rail-node.selected .flag-medallion {
-  transform: scale(1.22);
-}
+/* Subtle restrained selection hint on top rail (NO ballooning scale, NO blurry halo!) */
 .rail-node.selected .flag-disc {
-  filter: brightness(1.05);
   box-shadow:
-    0 0 0 3.5px rgba(255, 249, 228, 0.96),
-    0 0 18px rgba(232, 162, 48, 0.78),
-    0 5px 14px rgba(28, 16, 6, 0.36);
+    0 0 0 2px rgba(252, 246, 232, 0.95),
+    0 0 0 3.6px rgba(170, 40, 30, 0.85),
+    0 3px 9px rgba(28, 16, 6, 0.34);
+}
+.rail-node.selected.state-tier2 .flag-disc {
+  box-shadow:
+    0 0 0 2px rgba(250, 252, 248, 0.95),
+    0 0 0 3.6px rgba(31, 122, 111, 0.85),
+    0 3px 9px rgba(20, 32, 28, 0.34);
+}
+.rail-node.selected.state-tier3 .flag-disc {
+  box-shadow:
+    0 0 0 2px rgba(255, 249, 230, 0.95),
+    0 0 0 3.6px rgba(206, 144, 24, 0.9),
+    0 3px 9px rgba(64, 38, 6, 0.36);
 }
 .rail-node.selected .rail-node-name {
   color: #8c1f17;
-  font-size: 15px;
   border-bottom-color: #9e261d;
 }
 .rail-node.selected.state-tier2 .rail-node-name {
