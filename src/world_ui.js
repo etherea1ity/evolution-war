@@ -1,4 +1,4 @@
-// Pure Hand-Inked World Map Renderer — Native Retina Canvas + Seamless Horizontal Wrapping + 1:1 Screen-Space Landmarks
+// Battle-Cats-Inspired Antique Pen-Ink World Map (Top Stage Carousel + Minimal Map Dots + Seamless Living Canvas)
 window.EVO_WORLD_UI = (() => {
   'use strict';
 
@@ -8,19 +8,16 @@ window.EVO_WORLD_UI = (() => {
   const MAP_H = WORLD.MAP_SIZE.height;  // 887  lossless PNG
 
   let progress = {};
-  let activeCampaign = 'main';
-  let selectedPlaceId = 'japan';
-  let selectedStageId = 'jp_1';
-  let dispatchOpen = true;
+  let selectedEntryIndex = 0; // Index into the flat chronological stage carousel!
   let callbacks = { onLaunch: null, onToggleMute: null };
 
-  // Preload lossless seamless map image
+  // Preload lossless seamless world map
   const mapImg = new Image();
   let mapReady = false;
   mapImg.onload = () => { mapReady = true; };
   mapImg.src = 'assets/styles/pen/world_map.png';
 
-  // Camera state (world coords in 1726x887, horizontal infinite seamless wrap!)
+  // Camera state (world coords in 1726x887, infinite horizontal wrap!)
   const cam = {
     x: 0,
     y: 0,
@@ -43,42 +40,37 @@ window.EVO_WORLD_UI = (() => {
   let isVisible = false;
   let toastTimer = null;
 
-  // Crisp subtle hand-inked ambient life (world coords in 1726x887!)
-  const clouds = Array.from({ length: 11 }, (_, i) => ({
-    x: (i * 167 + 90) % MAP_W,
-    y: 75 + ((i * 109) % (MAP_H - 180)),
-    w: 72 + (i % 3) * 34,
+  // Subtle living antique ambient life on Retina canvas
+  const clouds = Array.from({ length: 10 }, (_, i) => ({
+    x: (i * 179 + 85) % MAP_W,
+    y: 95 + ((i * 113) % (MAP_H - 200)),
+    w: 76 + (i % 3) * 32,
     h: 22 + (i % 3) * 8,
-    speed: 6.5 + (i % 4) * 2.4,
-    alpha: 0.14 + (i % 3) * 0.04,
+    speed: 6.2 + (i % 4) * 2.2,
+    alpha: 0.14 + (i % 3) * 0.035,
   }));
 
   const ships = [
-    { x: 1465, y: 385, vx: 6.2,  phase: 0.5, minX: 1350, maxX: 1650 }, // East of Japan / Pacific
-    { x: 1385, y: 495, vx: -5.4, phase: 2.2, minX: 1280, maxX: 1490 }, // Philippine / South China Sea
-    { x: 1125, y: 540, vx: 4.8,  phase: 4.1, minX: 1010, maxX: 1245 }, // Indian Ocean
-    { x: 565,  y: 365, vx: 5.5,  phase: 1.4, minX: 470,  maxX: 675  }, // North Atlantic
-    { x: 660,  y: 625, vx: -4.6, phase: 3.3, minX: 560,  maxX: 745  }, // South Atlantic
+    { x: 1465, y: 385, vx: 6.0,  phase: 0.5, minX: 1350, maxX: 1650 },
+    { x: 1385, y: 495, vx: -5.2, phase: 2.2, minX: 1280, maxX: 1490 },
+    { x: 1125, y: 540, vx: 4.6,  phase: 4.1, minX: 1010, maxX: 1245 },
+    { x: 565,  y: 365, vx: 5.4,  phase: 1.4, minX: 470,  maxX: 675  },
+    { x: 660,  y: 625, vx: -4.5, phase: 3.3, minX: 560,  maxX: 745  },
   ];
 
   const birds = Array.from({ length: 5 }, (_, i) => ({
-    x: (i * 340 + 180) % MAP_W,
-    y: 165 + (i % 3) * 165,
-    speed: 17 + (i % 3) * 4,
+    x: (i * 340 + 160) % MAP_W,
+    y: 175 + (i % 3) * 165,
+    speed: 16 + (i % 3) * 4,
     phase: i * 1.5,
     count: 3 + (i % 2),
   }));
 
-  const smokePuffs = [];
-  let smokeAccum = 0;
-
-  // Monochrome antique sepia-ink SVGs (ZERO Windows emojis!)
-  const ICO_LOCK = `<svg class="ink-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="7.2" width="9" height="6.8" rx="1"/><path d="M5.5 7.2V5.2a2.5 2.5 0 0 1 5 0v2"/></svg>`;
-  const ICO_CHECK = `<svg class="ink-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="3,8.5 6.5,12 13,4.5"/></svg>`;
-  const ICO_CROWN = `<svg class="ink-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M2.2 12L3.2 5.2L6.2 8.2L8 3.6L9.8 8.2L12.8 5.2L13.8 12Z"/></svg>`;
+  const ICO_LOCK = `<svg class="ink-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="7.2" width="9" height="6.8" rx="1"/><path d="M5.5 7.2V5.2a2.5 2.5 0 0 1 5 0v2"/></svg>`;
+  const ICO_CROWN = `<svg class="ink-ico" viewBox="0 0 16 16" fill="currentColor"><path d="M2 12.5L3 5l3 3.2L8 3.2l2 5L13 5l1 7.5H2z"/></svg>`;
 
   const $ = id => document.getElementById(id);
-  const landmarkEls = new Map();
+  const dotEls = new Map();
 
   function loadProgress() {
     try {
@@ -118,62 +110,93 @@ window.EVO_WORLD_UI = (() => {
     return stage.requires.every(id => isCleared(id));
   }
 
-  function getPlaceStatus(place, index) {
-    const prevPlace = index > 0 ? WORLD.PLACES[index - 1] : null;
-    const prevCleared = !prevPlace || isPlaceCleared(prevPlace);
-    if (!place.implemented) {
-      // Show immediate next stop (China) quietly along the dotted horizon arc right from Japan, matching 03-日本起点-选关预览.png!
-      const showAsNextHorizon = index === 1;
-      return {
-        visible: prevCleared || showAsNextHorizon,
-        unlocked: prevCleared,
-        comingSoon: true,
-        clearedCount: 0,
-        totalStages: 2,
-        cleared: false,
-        grandUnlocked: false,
-        grandCleared: false,
-      };
-    }
-    const clearedCount = place.stages.filter(s => isCleared(s.id)).length;
-    const totalStages = place.stages.length;
-    const cleared = clearedCount >= totalStages;
-    return {
-      visible: prevCleared,
-      unlocked: prevCleared,
+  // Build progressive Battle-Cats top carousel entries (ONLY unlocked + immediate next step!)
+  function getCarouselEntries() {
+    const entries = [];
+    const jp = WORLD.PLACES[0];
+    // Stage 1: always available
+    entries.push({
+      key: jp.stages[0].id,
+      place: jp,
+      stage: jp.stages[0],
+      title: `${jp.name} · ${jp.stages[0].label}`,
+      sub: jp.stages[0].date,
+      eraTag: jp.stages[0].eraTag,
+      unlocked: true,
+      cleared: isCleared(jp.stages[0].id),
+      isGrand: false,
       comingSoon: false,
-      clearedCount,
-      totalStages,
-      cleared,
-      grandUnlocked: cleared,
-      grandCleared: place.grandStage ? isCleared(place.grandStage.id) : false,
-    };
-  }
-
-  function findPlace(id) {
-    return WORLD.PLACES.find(p => p.id === id) || WORLD.PLACES[0];
-  }
-
-  function getAllStagesOfPlace(place) {
-    if (!place || !place.implemented) return [];
-    const arr = [...place.stages];
-    if (place.grandStage) arr.push(place.grandStage);
-    return arr;
-  }
-
-  function ensureValidStageSelection(place, preferNextUnfinished = false) {
-    const all = getAllStagesOfPlace(place);
-    if (!preferNextUnfinished) {
-      const existing = all.find(s => s.id === selectedStageId);
-      if (existing && isStageUnlocked(existing)) return existing;
+    });
+    // Stage 2: visible right beside Stage 1 (locked until Stage 1 cleared)
+    entries.push({
+      key: jp.stages[1].id,
+      place: jp,
+      stage: jp.stages[1],
+      title: `${jp.name} · ${jp.stages[1].label}`,
+      sub: jp.stages[1].date,
+      eraTag: jp.stages[1].eraTag,
+      unlocked: isStageUnlocked(jp.stages[1]),
+      cleared: isCleared(jp.stages[1].id),
+      isGrand: false,
+      comingSoon: false,
+    });
+    // Grand Hard Full-Run: appears cleanly once Stage 1 is cleared (locked until Stage 2 cleared)
+    if (isCleared(jp.stages[0].id) || isStageUnlocked(jp.grandStage)) {
+      entries.push({
+        key: jp.grandStage.id,
+        place: jp,
+        stage: jp.grandStage,
+        title: `${jp.name} · 困难全流程`,
+        sub: jp.grandStage.date,
+        eraTag: jp.grandStage.eraTag,
+        unlocked: isStageUnlocked(jp.grandStage),
+        cleared: isCleared(jp.grandStage.id),
+        isGrand: true,
+        comingSoon: false,
+      });
     }
-    const next = all.find(s => isStageUnlocked(s) && !isCleared(s.id));
-    const pick = next || all.find(s => isStageUnlocked(s)) || all[0];
-    if (pick) selectedStageId = pick.id;
-    return pick;
+    // Next Country (China): ONLY appears once Japan 2/2 is cleared!
+    if (isPlaceCleared(jp)) {
+      const cn = WORLD.PLACES[1];
+      entries.push({
+        key: cn.id,
+        place: cn,
+        stage: null,
+        title: `${cn.name} · 下一站`,
+        sub: '新航线已开辟',
+        eraTag: '筹备中',
+        unlocked: false,
+        cleared: false,
+        isGrand: false,
+        comingSoon: true,
+      });
+    }
+    return entries;
   }
 
-  // ---- Crisp Native Camera Math (Horizontal Seamless Wrap + Vertical Clamp) ----
+  function getVisiblePlaces() {
+    // Progressive map discovery: ONLY Japan initially; China appears after Japan is cleared!
+    const jp = WORLD.PLACES[0];
+    const list = [{ place: jp, idx: 0 }];
+    if (isPlaceCleared(jp) && WORLD.PLACES[1]) {
+      list.push({ place: WORLD.PLACES[1], idx: 1 });
+    }
+    return list;
+  }
+
+  function selectBestDefaultEntry() {
+    const entries = getCarouselEntries();
+    // Pick the furthest unlocked unfinished entry (Stage 1 -> Stage 2 -> Hard Full-Run!)
+    const nextIdx = entries.findIndex(e => e.unlocked && !e.cleared);
+    if (nextIdx >= 0) {
+      selectedEntryIndex = nextIdx;
+      return;
+    }
+    const lastUnlocked = [...entries].reverse().findIndex(e => e.unlocked);
+    selectedEntryIndex = lastUnlocked >= 0 ? entries.length - 1 - lastUnlocked : 0;
+  }
+
+  // ---- Camera Math (Horizontal Seamless Wrap + Vertical Clamp) ----
   function getViewport() {
     const vp = $('atlas-viewport');
     return {
@@ -184,12 +207,10 @@ window.EVO_WORLD_UI = (() => {
 
   function getMinZoom() {
     const { h } = getViewport();
-    // Fit vertical height cleanly; horizontal wraps seamlessly forever!
     return Math.max(0.76, h / MAP_H);
   }
 
   function getMaxZoom() {
-    // Cap safely at 1.48x native pixels so lossless 1726x887 PNG NEVER blurs into mosaic!
     return Math.max(1.48, getMinZoom() * 1.65);
   }
 
@@ -198,10 +219,8 @@ window.EVO_WORLD_UI = (() => {
     cam.zoom = Math.max(getMinZoom(), Math.min(getMaxZoom(), cam.zoom));
     const scaledW = MAP_W * cam.zoom;
     const scaledH = MAP_H * cam.zoom;
-    // Wrap cam.x seamlessly into (-scaledW, 0]
     cam.x = ((cam.x % scaledW) + scaledW) % scaledW;
     if (cam.x > 0) cam.x -= scaledW;
-    // Clamp vertical cleanly to poles
     const minY = Math.min(0, h - scaledH);
     cam.y = Math.max(minY, Math.min(0, cam.y));
   }
@@ -210,7 +229,6 @@ window.EVO_WORLD_UI = (() => {
     const { w } = getViewport();
     const scaledW = MAP_W * cam.zoom;
     let sx = cam.x + wx * cam.zoom;
-    // Pick the wrapped tile copy closest to the viewport center
     while (sx < w * 0.5 - scaledW * 0.5) sx += scaledW;
     while (sx > w * 0.5 + scaledW * 0.5) sx -= scaledW;
     return sx;
@@ -224,9 +242,9 @@ window.EVO_WORLD_UI = (() => {
       : Math.max(getMinZoom() * 1.15, 1.06);
     const wx = (place.x / 100) * MAP_W;
     const wy = (place.y / 100) * MAP_H;
-    // Frame Japan cleanly in upper-right-center (just like 03-日本起点-选关预览.png!)
-    const targetX = w * 0.66 - wx * z;
-    const targetY = h * 0.44 - wy * z;
+    // Center nicely in the open map band below the top carousel!
+    const targetX = w * 0.56 - wx * z;
+    const targetY = h * 0.54 - wy * z;
 
     if (!animate) {
       cam.target = null;
@@ -243,7 +261,7 @@ window.EVO_WORLD_UI = (() => {
     cam.target = { x: targetX, y: targetY, zoom: z };
   }
 
-  // ---- Crisp Native-DPR Canvas Rendering (Map + Living Ink Ambient FX + Dotted Route) ----
+  // ---- Crisp Retina Canvas: Lossless Seamless Map + Living Ships/Birds/Clouds + Dotted Trail ----
   function syncCanvasSize() {
     const canvas = $('atlas-canvas');
     if (!canvas) return null;
@@ -255,7 +273,7 @@ window.EVO_WORLD_UI = (() => {
       canvas.width = pw;
       canvas.height = ph;
     }
-    return { canvas, ctx: canvas.getContext('2d'), w, h, dpr };
+    return { ctx: canvas.getContext('2d'), w, h, dpr };
   }
 
   function renderCanvasFrame(dt) {
@@ -268,14 +286,12 @@ window.EVO_WORLD_UI = (() => {
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
 
-    // Fill antique ocean parchment base
     ctx.fillStyle = '#8fa4aa';
     ctx.fillRect(0, 0, w, h);
 
     const scaledW = MAP_W * cam.zoom;
     const scaledH = MAP_H * cam.zoom;
 
-    // 1. Draw lossless 1726x887 seamless world map (tiled horizontally for infinite globe drag!)
     if (mapReady) {
       for (let tile = -1; tile <= 2; tile++) {
         const dx = cam.x + tile * scaledW;
@@ -284,7 +300,6 @@ window.EVO_WORLD_UI = (() => {
       }
     }
 
-    // Helper: draw something at all visible wrapped tile offsets
     const forEachVisibleX = (wx, pad, fn) => {
       for (let tile = -1; tile <= 2; tile++) {
         const sx = cam.x + tile * scaledW + wx * cam.zoom;
@@ -292,15 +307,15 @@ window.EVO_WORLD_UI = (() => {
       }
     };
 
-    // 2. Dotted hand-inked journey arc from Japan -> China (exact look of 03-日本起点-选关预览.png!)
-    const jp = WORLD.PLACES[0];
-    const cn = WORLD.PLACES[1];
-    if (jp && cn) {
-      const jpCleared = isPlaceCleared(jp);
-      const ax = (jp.x / 100) * MAP_W;
-      const ay = (jp.y / 100) * MAP_H;
-      const bx = (cn.x / 100) * MAP_W;
-      const by = (cn.y / 100) * MAP_H;
+    // Battle-Cats-style crisp ivory/crimson dotted route ONLY when next country is revealed!
+    const visible = getVisiblePlaces();
+    if (visible.length >= 2) {
+      const a = visible[0].place;
+      const b = visible[1].place;
+      const ax = (a.x / 100) * MAP_W;
+      const ay = (a.y / 100) * MAP_H;
+      const bx = (b.x / 100) * MAP_W;
+      const by = (b.y / 100) * MAP_H;
       for (let tile = -1; tile <= 2; tile++) {
         const x1 = cam.x + tile * scaledW + ax * cam.zoom;
         const y1 = cam.y + ay * cam.zoom;
@@ -308,13 +323,21 @@ window.EVO_WORLD_UI = (() => {
         const y2 = cam.y + by * cam.zoom;
         if (Math.max(x1, x2) < -40 || Math.min(x1, x2) > w + 40) continue;
         const mx = (x1 + x2) * 0.5;
-        const my = (y1 + y2) * 0.5 - 26 * cam.zoom;
+        const my = (y1 + y2) * 0.5 - 24 * cam.zoom;
         ctx.save();
-        ctx.strokeStyle = jpCleared ? '#9e261d' : 'rgba(116, 86, 62, 0.72)';
-        ctx.lineWidth = jpCleared ? 3.2 : 2.6;
+        // Crisp dark outline + cream dot core (Battle Cats style!)
         ctx.lineCap = 'round';
-        ctx.setLineDash([1.5, 9.5]);
-        if (jpCleared) ctx.lineDashOffset = -(elapsed * 18);
+        ctx.setLineDash([1.5, 11]);
+        ctx.lineDashOffset = -(elapsed * 16);
+        ctx.strokeStyle = 'rgba(46, 30, 18, 0.72)';
+        ctx.lineWidth = 5.4;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.quadraticCurveTo(mx, my, x2, y2);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#fbf1d8';
+        ctx.lineWidth = 2.8;
         ctx.beginPath();
         ctx.moveTo(x1, y1);
         ctx.quadraticCurveTo(mx, my, x2, y2);
@@ -323,80 +346,22 @@ window.EVO_WORLD_UI = (() => {
       }
     }
 
-    // 3. Warm subtle watercolor beacon aura + curling smoke wisps behind Japan's real castle!
-    smokeAccum += dt;
-    const spawnSmoke = smokeAccum >= 0.48;
-    if (spawnSmoke) smokeAccum = 0;
-
-    const jpx = (jp.x / 100) * MAP_W;
-    const jpy = (jp.y / 100) * MAP_H;
-    const jpCleared = isPlaceCleared(jp);
-    const jpGrand = jp.grandStage && isCleared(jp.grandStage.id);
-    const glowR = (52 + Math.sin(elapsed * 2.8) * 6) * cam.zoom;
-    forEachVisibleX(jpx, 90, sx => {
-      const sy = cam.y + jpy * cam.zoom - 16 * cam.zoom;
-      const g = ctx.createRadialGradient(sx, sy, 4, sx, sy, glowR);
-      if (jpGrand) {
-        g.addColorStop(0, 'rgba(232, 178, 56, 0.34)');
-        g.addColorStop(1, 'rgba(232, 178, 56, 0)');
-      } else if (jpCleared) {
-        g.addColorStop(0, 'rgba(46, 148, 134, 0.28)');
-        g.addColorStop(1, 'rgba(46, 148, 134, 0)');
-      } else {
-        g.addColorStop(0, 'rgba(196, 74, 52, 0.26)');
-        g.addColorStop(1, 'rgba(196, 74, 52, 0)');
-      }
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.arc(sx, sy, glowR, 0, Math.PI * 2);
-      ctx.fill();
-    });
-
-    if (spawnSmoke) {
-      smokePuffs.push({
-        wx: jpx - 8 + (Math.random() - 0.5) * 6,
-        wy: jpy - 28,
-        vx: 4 + Math.random() * 3.5,
-        vy: -10 - Math.random() * 5,
-        r: 2.2 + Math.random() * 1.8,
-        life: 2.1,
-        maxLife: 2.1,
-      });
-    }
-    for (let i = smokePuffs.length - 1; i >= 0; i--) {
-      const sp = smokePuffs[i];
-      sp.life -= dt;
-      if (sp.life <= 0) { smokePuffs.splice(i, 1); continue; }
-      sp.wx += sp.vx * dt;
-      sp.wy += sp.vy * dt;
-      sp.r += dt * 2.8;
-      const alpha = (sp.life / sp.maxLife) * 0.34;
-      forEachVisibleX(sp.wx, 30, sx => {
-        const sy = cam.y + sp.wy * cam.zoom;
-        ctx.fillStyle = `rgba(248, 240, 224, ${alpha.toFixed(3)})`;
-        ctx.beginPath();
-        ctx.arc(sx, sy, sp.r * cam.zoom, 0, Math.PI * 2);
-        ctx.fill();
-      });
-    }
-
-    // 4. Crisp hand-inked tiny sailing ships cruising on ocean lanes!
+    // Crisp hand-inked tiny sailing ships
     for (const sh of ships) {
       sh.x += sh.vx * dt;
       if (sh.x > sh.maxX) sh.vx = -Math.abs(sh.vx);
       if (sh.x < sh.minX) sh.vx = Math.abs(sh.vx);
       const dir = sh.vx >= 0 ? 1 : -1;
-      const bob = Math.sin(elapsed * 2.5 + sh.phase) * 1.5;
+      const bob = Math.sin(elapsed * 2.4 + sh.phase) * 1.4;
       const tilt = Math.sin(elapsed * 2.0 + sh.phase) * 0.05;
       forEachVisibleX(sh.x, 40, sx => {
         const sy = cam.y + sh.y * cam.zoom + bob;
         ctx.save();
         ctx.translate(sx, sy);
-        // Subtle foam wakes
-        ctx.strokeStyle = 'rgba(252, 246, 232, 0.55)';
+        ctx.strokeStyle = 'rgba(252, 246, 232, 0.52)';
         ctx.lineWidth = 1.1;
         for (let k = 1; k <= 2; k++) {
-          ctx.globalAlpha = 0.52 - k * 0.16;
+          ctx.globalAlpha = 0.5 - k * 0.16;
           ctx.beginPath();
           ctx.moveTo(-dir * (8 + k * 5), 5 + k * 0.7);
           ctx.lineTo(-dir * (13 + k * 7), 5.6 + k * 0.8);
@@ -426,9 +391,9 @@ window.EVO_WORLD_UI = (() => {
       });
     }
 
-    // 5. Crisp tiny migrating sepia ink birds
-    ctx.strokeStyle = 'rgba(62, 44, 28, 0.58)';
-    ctx.lineWidth = 1.2;
+    // Crisp migrating sepia ink birds
+    ctx.strokeStyle = 'rgba(62, 44, 28, 0.55)';
+    ctx.lineWidth = 1.15;
     ctx.lineCap = 'round';
     for (const b of birds) {
       b.x = (b.x + b.speed * dt) % MAP_W;
@@ -440,15 +405,15 @@ window.EVO_WORLD_UI = (() => {
           const by = sy + (k % 2 === 0 ? -k * 3.5 : k * 3.6);
           const flap = Math.sin(elapsed * 7.8 + b.phase + k * 0.85) * 3.0;
           ctx.beginPath();
-          ctx.moveTo(bx - 3.8, by - flap);
-          ctx.quadraticCurveTo(bx - 1.6, by - 2.2, bx, by);
-          ctx.quadraticCurveTo(bx + 1.6, by - 2.2, bx + 3.8, by - flap);
+          ctx.moveTo(bx - 3.6, by - flap);
+          ctx.quadraticCurveTo(bx - 1.5, by - 2.1, bx, by);
+          ctx.quadraticCurveTo(bx + 1.5, by - 2.1, bx + 3.6, by - flap);
           ctx.stroke();
         }
       });
     }
 
-    // 6. Delicate watercolor cloud wisps (subtle & feathery, zero muddy white ovals!)
+    // Subtle wispy parchment clouds
     for (const cl of clouds) {
       cl.x = (cl.x + cl.speed * dt) % MAP_W;
       forEachVisibleX(cl.x, 140, sx => {
@@ -457,7 +422,7 @@ window.EVO_WORLD_UI = (() => {
         const ch = cl.h * cam.zoom;
         const grad = ctx.createRadialGradient(sx, sy, cw * 0.08, sx, sy, cw * 0.56);
         grad.addColorStop(0, `rgba(255, 250, 238, ${cl.alpha.toFixed(3)})`);
-        grad.addColorStop(0.65, `rgba(255, 248, 234, ${(cl.alpha * 0.45).toFixed(3)})`);
+        grad.addColorStop(0.65, `rgba(255, 248, 234, ${(cl.alpha * 0.42).toFixed(3)})`);
         grad.addColorStop(1, 'rgba(255, 248, 234, 0)');
         ctx.fillStyle = grad;
         ctx.beginPath();
@@ -469,17 +434,10 @@ window.EVO_WORLD_UI = (() => {
     ctx.restore();
   }
 
-  // ---- Position 1:1 Screen-Space Crisp Landmarks (ZERO CSS scale blur!) ----
-  function updateLandmarkScreenPositions() {
-    WORLD.PLACES.forEach((place, idx) => {
-      const el = landmarkEls.get(place.id);
+  function updateDotPositions() {
+    getVisiblePlaces().forEach(({ place }) => {
+      const el = dotEls.get(place.id);
       if (!el) return;
-      const st = getPlaceStatus(place, idx);
-      if (!st.visible) {
-        el.hidden = true;
-        return;
-      }
-      el.hidden = false;
       const wx = (place.x / 100) * MAP_W;
       const wy = (place.y / 100) * MAP_H;
       const sx = Math.round(worldToScreenX(wx));
@@ -497,11 +455,9 @@ window.EVO_WORLD_UI = (() => {
     lastNow = now;
     elapsed += dt;
 
-    // Update smooth focus or inertia glide
     if (cam.target) {
       const scaledW = MAP_W * cam.zoom;
       let dx = cam.target.x - cam.x;
-      // Take shortest horizontal path across seamless seam!
       if (dx > scaledW * 0.5) dx -= scaledW;
       if (dx < -scaledW * 0.5) dx += scaledW;
       const dy = cam.target.y - cam.y;
@@ -522,7 +478,7 @@ window.EVO_WORLD_UI = (() => {
     }
 
     renderCanvasFrame(dt);
-    updateLandmarkScreenPositions();
+    updateDotPositions();
     rafId = requestAnimationFrame(tick);
   }
 
@@ -548,284 +504,277 @@ window.EVO_WORLD_UI = (() => {
     el.textContent = msg;
     el.hidden = false;
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => { el.hidden = true; }, 2200);
+    toastTimer = setTimeout(() => { el.hidden = true; }, 2100);
   }
 
-  // ---- Build Crisp 1:1 Screen-Space Real Illustrated Landmarks ----
-  function renderLandmarks() {
+  // ---- Minimal Crisp Map Icons ONLY (ZERO castles, ZERO characters, ZERO giant boxes on map!) ----
+  function renderMapDots() {
     const layer = $('atlas-landmarks');
     if (!layer) return;
     layer.replaceChildren();
-    landmarkEls.clear();
+    dotEls.clear();
 
-    WORLD.PLACES.forEach((place, idx) => {
-      const st = getPlaceStatus(place, idx);
-      if (!st.visible) return;
+    const entries = getCarouselEntries();
+    const activeEntry = entries[selectedEntryIndex] || entries[0];
+    const activePlaceId = activeEntry ? activeEntry.place.id : 'japan';
 
+    getVisiblePlaces().forEach(({ place }) => {
       const wrap = document.createElement('div');
-      wrap.className = 'landmark-anchor';
+      wrap.className = 'map-dot-anchor';
 
-      if (st.comingSoon) {
-        // Exact 03-日本起点-选关预览.png quiet sepia horizon dot + bare ink name!
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = `horizon-node${st.unlocked ? ' unlocked' : ''}`;
-        btn.innerHTML = `
-          <span class="horizon-dot" aria-hidden="true"></span>
-          <span class="horizon-name">${place.name}</span>
-        `;
-        btn.addEventListener('click', ev => {
-          ev.stopPropagation();
-          if (cam.wasDragging) return;
-          if (st.unlocked) {
-            showToast(`前往「${place.name}」的航线已打通 · 后续章节筹备中`);
-          } else {
-            showToast(`通关「日本」两关后开启前往「${place.name}」的航线`);
-          }
-        });
-        wrap.appendChild(btn);
+      const isSelected = place.id === activePlaceId;
+      const clearedCount = place.implemented ? place.stages.filter(s => isCleared(s.id)).length : 0;
+      const cleared = isPlaceCleared(place);
+      const grandCleared = place.grandStage ? isCleared(place.grandStage.id) : false;
+
+      // Single clean iconic marker per country (like Battle Cats' red dot / active icon!)
+      let markerInner = '';
+      if (!place.implemented) {
+        markerInner = `<span class="dot-core soon-dot"></span>`;
+      } else if (grandCleared) {
+        markerInner = `<span class="dot-core grand-dot">${ICO_CROWN}</span>`;
+      } else if (cleared) {
+        // Clean conquered antique flag icon!
+        markerInner = `<span class="dot-core cleared-dot"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4.5" y1="2.5" x2="4.5" y2="15.5"/><polygon points="4.5,3 14.5,6 4.5,10" fill="currentColor"/></svg></span>`;
       } else {
-        // Exact 03-日本起点-选关预览.png REAL pen-drawn Castle + Warrior + tilted parchment ribbon!
-        const castleImg = st.cleared
-          ? 'assets/styles/pen/castle_p_2.png'
-          : st.clearedCount >= 1
-            ? 'assets/styles/pen/castle_p_1.png'
-            : 'assets/styles/pen/castle_p_0.png';
-        const warriorImg = st.cleared
-          ? 'assets/styles/pen/unit_musketeer.png'
-          : st.clearedCount >= 1
-            ? 'assets/styles/pen/unit_archer.png'
-            : 'assets/styles/pen/unit_slinger.png';
-
-        let tagMain = `${place.name} · 第一关`;
-        let tagSub = `${st.clearedCount}/${st.totalStages}`;
-        if (st.grandCleared) {
-          tagMain = `${place.name} · 全流程制霸`;
-          tagSub = '';
-        } else if (st.cleared) {
-          tagMain = `${place.name} · 已通关`;
-          tagSub = '困难已开';
-        } else if (st.clearedCount === 1) {
-          tagMain = `${place.name} · 第二关`;
-        }
-
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = `diorama-node${st.cleared ? ' cleared' : ''}${st.grandCleared ? ' grand' : ''}`;
-        btn.innerHTML = `
-          <div class="diorama-art">
-            <img class="diorama-castle" src="${castleImg}" alt="${place.name}堡垒" draggable="false">
-            <img class="diorama-warrior" src="${warriorImg}" alt="先锋战士" draggable="false">
-          </div>
-          <span class="diorama-ribbon">
-            <strong>${tagMain}</strong>
-            ${tagSub ? `<em>${tagSub}</em>` : ''}
+        // Clean crimson dot (with crisp SVG ring showing 0/2 or 1/2 progress around the single dot!)
+        const arcDash = clearedCount === 1 ? '44 44' : '0 88';
+        markerInner = `
+          <span class="dot-core active-dot">
+            <svg class="dot-prog-svg" viewBox="0 0 36 36">
+              <circle cx="18" cy="18" r="14" class="dot-prog-track"/>
+              <circle cx="18" cy="18" r="14" class="dot-prog-fill" stroke-dasharray="${arcDash}"/>
+            </svg>
+            <i class="dot-center-pip"></i>
           </span>
         `;
-        btn.addEventListener('click', ev => {
-          ev.stopPropagation();
-          if (cam.wasDragging) return;
-          selectedPlaceId = place.id;
-          dispatchOpen = true;
-          ensureValidStageSelection(place);
-          focusPlace(place, Math.max(getMinZoom() * 1.15, 1.06), true);
-          renderHud();
-        });
-        wrap.appendChild(btn);
       }
 
-      layer.appendChild(wrap);
-      landmarkEls.set(place.id, wrap);
-    });
-
-    updateLandmarkScreenPositions();
-  }
-
-  // ---- Frameless Diegetic Top Ribbon + Bottom-Right Angled Parchment Stage Strips ----
-  function renderHud() {
-    // 1. Top-Left bare campaign index (zero SaaS box!)
-    const nav = $('atlas-campaign-links');
-    if (nav) {
-      nav.replaceChildren();
-      WORLD.CAMPAIGNS.forEach((camp, idx) => {
-        if (idx > 0) {
-          const sep = document.createElement('span');
-          sep.className = 'camp-sep';
-          sep.textContent = '·';
-          nav.appendChild(sep);
-        }
-        let unlocked = Boolean(camp.unlocked);
-        if (camp.unlockedByPlace) unlocked = isPlaceCleared(findPlace(camp.unlockedByPlace));
-
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = `camp-ink-link${activeCampaign === camp.id ? ' active' : ''}${!unlocked ? ' locked' : ''}`;
-        btn.innerHTML = `${!unlocked ? ICO_LOCK : (camp.id === 'hard' ? ICO_CROWN : '')}<span>${camp.label}</span>`;
-        btn.addEventListener('click', () => {
-          if (camp.comingSoon) {
-            showToast('邻国会战（BC / AD 史实跨国战役）将在后续国家开放');
-            return;
-          }
-          if (!unlocked) {
-            showToast('通关「日本」两关后解封困难全流程');
-            return;
-          }
-          activeCampaign = camp.id;
-          const place = findPlace(selectedPlaceId);
-          if (camp.id === 'hard' && place.grandStage) {
-            selectedStageId = place.grandStage.id;
-            dispatchOpen = true;
-          } else {
-            const normal = place.stages.find(s => isStageUnlocked(s) && !isCleared(s.id)) || place.stages[0];
-            if (normal) selectedStageId = normal.id;
-            dispatchOpen = true;
-          }
-          renderHud();
-        });
-        nav.appendChild(btn);
-      });
-    }
-
-    // 2. Bottom-Right Frameless Torn-Parchment Stage Ribbons + Organic Crimson Wax Seal
-    const dispatch = $('atlas-dispatch');
-    if (!dispatch) return;
-    const place = findPlace(selectedPlaceId);
-    if (!dispatchOpen || !place || !place.implemented) {
-      dispatch.hidden = true;
-      return;
-    }
-    dispatch.hidden = false;
-
-    const picked = ensureValidStageSelection(place);
-    const list = $('dispatch-ribbons');
-    list.replaceChildren();
-
-    getAllStagesOfPlace(place).forEach(stage => {
-      const unlocked = isStageUnlocked(stage);
-      const done = isCleared(stage.id);
-      const isSelected = picked && picked.id === stage.id;
-      const isGrand = Boolean(stage.hardMode);
+      // Tiny clean state label right beneath the single icon (ONLY place name + minimal progress!)
+      let tinyProg = '';
+      if (!place.implemented) tinyProg = '';
+      else if (grandCleared) tinyProg = '制霸';
+      else if (cleared) tinyProg = '通关';
+      else tinyProg = `${clearedCount}/2`;
 
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = [
-        'stage-ribbon',
-        isGrand ? 'grand' : '',
-        isSelected ? 'selected' : '',
-        done ? 'done' : '',
-        !unlocked ? 'locked' : '',
-      ].filter(Boolean).join(' ');
-
-      const iconHtml = !unlocked ? ICO_LOCK : (done ? ICO_CHECK : (isGrand ? ICO_CROWN : ''));
-      const rightMeta = !unlocked ? '未解锁' : (done ? '已通关' : stage.eraTag);
-
+      btn.className = `map-pin-btn${isSelected ? ' selected' : ''}${cleared ? ' cleared' : ''}${grandCleared ? ' grand' : ''}`;
       btn.innerHTML = `
-        <span class="sr-left">
-          ${iconHtml}
-          <strong>${stage.label}</strong>
-          <em>${stage.shortLabel}</em>
-        </span>
-        <span class="sr-right">
-          <small class="sr-date">${stage.date}</small>
-          <span class="sr-era">${rightMeta}</span>
-        </span>
+        ${isSelected ? '<span class="active-pointer" aria-hidden="true"></span>' : ''}
+        ${markerInner}
+        <span class="pin-bare-name">${place.name}${tinyProg ? ` <em>${tinyProg}</em>` : ''}</span>
       `;
 
-      btn.addEventListener('click', () => {
-        if (!unlocked) {
-          showToast(isGrand ? '通关第一关与第二关后解封困难全流程' : '请先通关第一关');
-          return;
+      btn.addEventListener('click', ev => {
+        ev.stopPropagation();
+        if (cam.wasDragging) return;
+        const matchIdx = entries.findIndex(e => e.place.id === place.id && e.unlocked && !e.cleared);
+        const fallbackIdx = entries.findIndex(e => e.place.id === place.id);
+        const pickIdx = matchIdx >= 0 ? matchIdx : fallbackIdx;
+        if (pickIdx >= 0) {
+          selectedEntryIndex = pickIdx;
+          focusPlace(place, Math.max(getMinZoom() * 1.15, 1.06), true);
+          renderAll();
         }
-        selectedStageId = stage.id;
-        activeCampaign = isGrand ? 'hard' : 'main';
-        renderHud();
       });
-      list.appendChild(btn);
+
+      wrap.appendChild(btn);
+      layer.appendChild(wrap);
+      dotEls.set(place.id, wrap);
     });
 
-    const sealBtn = $('btn-wax-launch');
-    if (sealBtn && picked) {
-      sealBtn.disabled = !isStageUnlocked(picked);
-      sealBtn.classList.toggle('gold-seal', Boolean(picked.hardMode));
-      sealBtn.querySelector('.seal-cn').textContent = picked.hardMode ? '挑战' : '出征';
+    updateDotPositions();
+  }
+
+  // ---- Battle-Cats Top Horizontal Stage Carousel + Bottom-Right Attack Button ----
+  function renderTopCarouselAndControls() {
+    const entries = getCarouselEntries();
+    if (selectedEntryIndex >= entries.length) selectedEntryIndex = Math.max(0, entries.length - 1);
+    const active = entries[selectedEntryIndex] || entries[0];
+
+    // Top Header progress text
+    const jp = WORLD.PLACES[0];
+    const doneStages = [jp.stages[0], jp.stages[1], jp.grandStage].filter(s => isCleared(s.id)).length;
+    const progEl = $('bc-top-progress');
+    if (progEl) {
+      progEl.textContent = isPlaceCleared(jp)
+        ? (isCleared(jp.grandStage.id) ? '日本 · 全流程制霸' : '日本 · 已通关')
+        : `日本 · ${doneStages}/2`;
+    }
+
+    // Horizontal Carousel Cards (exact Battle Cats top strip layout: prev | CENTER ACTIVE | next!)
+    const track = $('bc-carousel-track');
+    if (track) {
+      track.replaceChildren();
+      entries.forEach((entry, idx) => {
+        const diff = idx - selectedEntryIndex;
+        if (Math.abs(diff) > 2) return; // Show at most 2 neighbors on each side just like Battle Cats!
+
+        const card = document.createElement('button');
+        card.type = 'button';
+        const isCenter = diff === 0;
+        card.className = [
+          'bc-stage-card',
+          isCenter ? 'is-center' : 'is-side',
+          entry.isGrand ? 'is-grand' : '',
+          !entry.unlocked ? 'is-locked' : '',
+          entry.cleared ? 'is-cleared' : '',
+        ].filter(Boolean).join(' ');
+
+        const clearStamp = entry.cleared ? `<span class="bc-clear-stamp">CLEAR</span>` : '';
+        const lockPrefix = !entry.unlocked && !entry.comingSoon ? ICO_LOCK : (entry.isGrand ? ICO_CROWN : '');
+        const subLine = isCenter
+          ? `<div class="bc-center-meta"><span>${entry.sub}</span><em>${entry.eraTag}</em></div>`
+          : `<div class="bc-side-meta">${entry.unlocked ? entry.eraTag : (entry.comingSoon ? '敬请期待' : '未解锁')}</div>`;
+
+        card.innerHTML = `
+          ${clearStamp}
+          <div class="bc-card-plate">
+            <strong>${lockPrefix}${entry.title}</strong>
+          </div>
+          ${subLine}
+        `;
+
+        card.addEventListener('click', () => {
+          selectedEntryIndex = idx;
+          focusPlace(entry.place, Math.max(getMinZoom() * 1.15, 1.06), true);
+          renderAll();
+        });
+        track.appendChild(card);
+      });
+    }
+
+    const prevBtn = $('bc-prev-btn');
+    const nextBtn = $('bc-next-btn');
+    if (prevBtn) prevBtn.disabled = selectedEntryIndex <= 0;
+    if (nextBtn) nextBtn.disabled = selectedEntryIndex >= entries.length - 1;
+
+    // Bottom-Right Iconic Battle-Cats Attack Button (styled in pure antique pen-ink parchment!)
+    const attackBtn = $('bc-attack-btn');
+    const attackHint = $('bc-attack-hint');
+    if (attackBtn && active) {
+      const canLaunch = Boolean(active.unlocked && active.stage);
+      attackBtn.disabled = !canLaunch;
+      attackBtn.classList.toggle('is-grand', Boolean(active.isGrand));
+      attackBtn.querySelector('strong').textContent = !canLaunch
+        ? (active.comingSoon ? '筹备中' : '未解锁')
+        : (active.isGrand ? '困难挑战' : '战斗开始');
+      if (attackHint) {
+        attackHint.textContent = canLaunch
+          ? `${active.title} · ${active.stage.desc}`
+          : (active.comingSoon ? '后续国家战役敬请期待' : '通关前一关后自动解锁');
+      }
     }
   }
 
   function renderAll() {
-    renderLandmarks();
-    renderHud();
+    renderMapDots();
+    renderTopCarouselAndControls();
   }
 
-  function bindPanAndZoom() {
+  function bindEvents() {
     const vp = $('atlas-viewport');
-    if (!vp) return;
+    if (vp) {
+      vp.addEventListener('pointerdown', ev => {
+        if (ev.button !== 0 && ev.pointerType === 'mouse') return;
+        if (ev.target.closest('.bc-top-strip, .bc-carousel-bar, .bc-bottom-br, .bc-bottom-bl')) return;
+        cam.dragging = true;
+        cam.wasDragging = false;
+        cam.pointerId = ev.pointerId;
+        cam.target = null;
+        cam.vx = 0;
+        cam.vy = 0;
+        cam.downX = ev.clientX;
+        cam.downY = ev.clientY;
+        cam.lastX = ev.clientX;
+        cam.lastY = ev.clientY;
+        vp.classList.add('grabbing');
+        try { vp.setPointerCapture(ev.pointerId); } catch {}
+      });
 
-    vp.addEventListener('pointerdown', ev => {
-      if (ev.button !== 0 && ev.pointerType === 'mouse') return;
-      if (ev.target.closest('.atlas-title-corner, .atlas-tools-tr, #atlas-dispatch')) return;
-      cam.dragging = true;
-      cam.wasDragging = false;
-      cam.pointerId = ev.pointerId;
-      cam.target = null;
-      cam.vx = 0;
-      cam.vy = 0;
-      cam.downX = ev.clientX;
-      cam.downY = ev.clientY;
-      cam.lastX = ev.clientX;
-      cam.lastY = ev.clientY;
-      vp.classList.add('grabbing');
-      try { vp.setPointerCapture(ev.pointerId); } catch {}
-    });
-
-    vp.addEventListener('pointermove', ev => {
-      if (!cam.dragging || ev.pointerId !== cam.pointerId) return;
-      const dx = ev.clientX - cam.lastX;
-      const dy = ev.clientY - cam.lastY;
-      cam.lastX = ev.clientX;
-      cam.lastY = ev.clientY;
-      if (!cam.wasDragging && Math.hypot(ev.clientX - cam.downX, ev.clientY - cam.downY) > 6) {
-        cam.wasDragging = true;
-      }
-      cam.x += dx;
-      cam.y += dy;
-      cam.vx = dx * 0.86;
-      cam.vy = dy * 0.86;
-      clampCamera();
-    });
-
-    const endDrag = ev => {
-      if (!cam.dragging || ev.pointerId !== cam.pointerId) return;
-      cam.dragging = false;
-      vp.classList.remove('grabbing');
-      try { vp.releasePointerCapture(ev.pointerId); } catch {}
-      if (cam.wasDragging) {
-        setTimeout(() => { cam.wasDragging = false; }, 30);
-      } else if (!ev.target.closest('.diorama-node, .horizon-node')) {
-        if (dispatchOpen) {
-          dispatchOpen = false;
-          renderHud();
+      vp.addEventListener('pointermove', ev => {
+        if (!cam.dragging || ev.pointerId !== cam.pointerId) return;
+        const dx = ev.clientX - cam.lastX;
+        const dy = ev.clientY - cam.lastY;
+        cam.lastX = ev.clientX;
+        cam.lastY = ev.clientY;
+        if (!cam.wasDragging && Math.hypot(ev.clientX - cam.downX, ev.clientY - cam.downY) > 6) {
+          cam.wasDragging = true;
         }
-      }
-    };
-    vp.addEventListener('pointerup', endDrag);
-    vp.addEventListener('pointercancel', endDrag);
+        cam.x += dx;
+        cam.y += dy;
+        cam.vx = dx * 0.86;
+        cam.vy = dy * 0.86;
+        clampCamera();
+      });
 
-    vp.addEventListener('wheel', ev => {
-      ev.preventDefault();
-      cam.target = null;
-      cam.vx = 0;
-      cam.vy = 0;
-      const rect = vp.getBoundingClientRect();
-      const mx = ev.clientX - rect.left;
-      const my = ev.clientY - rect.top;
-      const wx = (mx - cam.x) / cam.zoom;
-      const wy = (my - cam.y) / cam.zoom;
-      const factor = ev.deltaY < 0 ? 1.10 : 0.91;
-      cam.zoom = Math.max(getMinZoom(), Math.min(getMaxZoom(), cam.zoom * factor));
-      cam.x = mx - wx * cam.zoom;
-      cam.y = my - wy * cam.zoom;
-      clampCamera();
-    }, { passive: false });
+      const endDrag = ev => {
+        if (!cam.dragging || ev.pointerId !== cam.pointerId) return;
+        cam.dragging = false;
+        vp.classList.remove('grabbing');
+        try { vp.releasePointerCapture(ev.pointerId); } catch {}
+        if (cam.wasDragging) {
+          setTimeout(() => { cam.wasDragging = false; }, 30);
+        }
+      };
+      vp.addEventListener('pointerup', endDrag);
+      vp.addEventListener('pointercancel', endDrag);
+
+      vp.addEventListener('wheel', ev => {
+        ev.preventDefault();
+        cam.target = null;
+        cam.vx = 0;
+        cam.vy = 0;
+        const rect = vp.getBoundingClientRect();
+        const mx = ev.clientX - rect.left;
+        const my = ev.clientY - rect.top;
+        const wx = (mx - cam.x) / cam.zoom;
+        const wy = (my - cam.y) / cam.zoom;
+        const factor = ev.deltaY < 0 ? 1.10 : 0.91;
+        cam.zoom = Math.max(getMinZoom(), Math.min(getMaxZoom(), cam.zoom * factor));
+        cam.x = mx - wx * cam.zoom;
+        cam.y = my - wy * cam.zoom;
+        clampCamera();
+      }, { passive: false });
+    }
+
+    $('bc-prev-btn')?.addEventListener('click', () => {
+      if (selectedEntryIndex > 0) {
+        selectedEntryIndex--;
+        const entry = getCarouselEntries()[selectedEntryIndex];
+        if (entry) focusPlace(entry.place, Math.max(getMinZoom() * 1.15, 1.06), true);
+        renderAll();
+      }
+    });
+
+    $('bc-next-btn')?.addEventListener('click', () => {
+      const entries = getCarouselEntries();
+      if (selectedEntryIndex < entries.length - 1) {
+        selectedEntryIndex++;
+        const entry = entries[selectedEntryIndex];
+        if (entry) focusPlace(entry.place, Math.max(getMinZoom() * 1.15, 1.06), true);
+        renderAll();
+      }
+    });
+
+    $('bc-attack-btn')?.addEventListener('click', () => {
+      const entry = getCarouselEntries()[selectedEntryIndex];
+      if (!entry || !entry.unlocked || !entry.stage) {
+        showToast(entry && entry.comingSoon ? '后续国家战役制作中' : '请先通关前一关');
+        return;
+      }
+      if (callbacks.onLaunch) callbacks.onLaunch({ place: entry.place, stage: entry.stage });
+    });
+
+    $('btn-atlas-locate')?.addEventListener('click', () => {
+      const entry = getCarouselEntries()[selectedEntryIndex];
+      focusPlace(entry ? entry.place : WORLD.PLACES[0], Math.max(getMinZoom() * 1.15, 1.06), true);
+    });
+
+    $('btn-atlas-mute')?.addEventListener('click', () => {
+      if (callbacks.onToggleMute) callbacks.onToggleMute();
+    });
 
     window.addEventListener('resize', clampCamera);
   }
@@ -855,10 +804,10 @@ window.EVO_WORLD_UI = (() => {
       saveProgress();
     }
     const nowCleared = mission.place ? isPlaceCleared(mission.place) : false;
-    ensureValidStageSelection(mission.place || WORLD.PLACES[0], true);
+    selectBestDefaultEntry();
     renderAll();
     if (!prevCleared && nowCleared) {
-      showToast('日本已通关 · 困难全流程与华夏航线已解锁');
+      showToast('日本已通关 · 困难全流程与下一站航线已解锁');
     }
   }
 
@@ -872,43 +821,14 @@ window.EVO_WORLD_UI = (() => {
   function init(opts = {}) {
     callbacks = { ...callbacks, ...opts };
     loadProgress();
-    bindPanAndZoom();
-
-    $('btn-atlas-locate')?.addEventListener('click', () => {
-      const target = WORLD.PLACES[0];
-      selectedPlaceId = target.id;
-      dispatchOpen = true;
-      renderHud();
-      focusPlace(target, Math.max(getMinZoom() * 1.15, 1.06), true);
-    });
-
-    $('btn-atlas-mute')?.addEventListener('click', () => {
-      if (callbacks.onToggleMute) callbacks.onToggleMute();
-    });
-
-    $('btn-wax-launch')?.addEventListener('click', () => {
-      const place = findPlace(selectedPlaceId);
-      const stage = ensureValidStageSelection(place);
-      if (stage && isStageUnlocked(stage) && callbacks.onLaunch) {
-        callbacks.onLaunch({ place, stage });
-      }
-    });
-
-    const params = new URLSearchParams(window.location.search);
-    if (params.get('dock') === '0') dispatchOpen = false;
-    ensureValidStageSelection(findPlace(selectedPlaceId), true);
+    bindEvents();
+    selectBestDefaultEntry();
     renderAll();
 
     requestAnimationFrame(() => {
-      if (params.get('view') === 'world') {
-        cam.zoom = getMinZoom();
-        cam.x = 0;
-        cam.y = 0;
-        clampCamera();
-      } else {
-        focusPlace(WORLD.PLACES[0], Math.max(getMinZoom() * 1.15, 1.06), false);
-      }
-      updateLandmarkScreenPositions();
+      const entry = getCarouselEntries()[selectedEntryIndex];
+      focusPlace(entry ? entry.place : WORLD.PLACES[0], Math.max(getMinZoom() * 1.15, 1.06), false);
+      updateDotPositions();
     });
   }
 
@@ -918,9 +838,6 @@ window.EVO_WORLD_UI = (() => {
     hide,
     recordVictory,
     syncMute,
-    closeDrawer: () => {
-      dispatchOpen = false;
-      renderHud();
-    },
+    closeDrawer: () => {},
   };
 })();

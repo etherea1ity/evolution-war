@@ -820,9 +820,9 @@ body[data-style="pen"] .key-hints b { background: #2b211a; color: #f6e7c8; }
 
 
 
+
 /* =====================================================================
-   PURE HAND-INKED WORLD MAP (1:1 DNA of 03-日本起点-选关预览.png)
-   ZERO boxes · ZERO rounded SaaS cards · ZERO emojis · 1:1 Retina Crisp
+   BATTLE-CATS LAYOUT x PURE ANTIQUE PEN-INK WORLD MAP (03-钢笔线描)
    ===================================================================== */
 body.in-atlas .top-bar,
 body.in-atlas .hud-bar,
@@ -837,7 +837,7 @@ body.in-atlas #overlay {
   background: #8fa4aa;
   overflow: hidden;
   font-family: "Songti SC", "STSong", "Noto Serif SC", "SimSun", "Georgia", serif;
-  color: #2b1d14;
+  color: #261a12;
 }
 .world-home[hidden] { display: none; }
 
@@ -859,7 +859,7 @@ body.in-atlas #overlay {
   display: block;
 }
 
-/* 1:1 Screen-Space Crisp Landmark Layer (ZERO CSS scale blur!) */
+/* ---- 1:1 Screen-Space Minimal Country Icons (NO castles, NO warriors!) ---- */
 .atlas-landmarks {
   position: absolute;
   inset: 0;
@@ -868,7 +868,7 @@ body.in-atlas #overlay {
   overflow: hidden;
 }
 
-.landmark-anchor {
+.map-dot-anchor {
   position: absolute;
   top: 0;
   left: 0;
@@ -876,431 +876,463 @@ body.in-atlas #overlay {
   pointer-events: none;
 }
 
-/* ---- Real Pen-Ink Castle + Warrior Standing on Japan (Exact 03-日本起点-选关预览.png!) ---- */
-.diorama-node {
+.map-pin-btn {
   position: relative;
-  transform: translate(-50%, -62%);
+  transform: translate(-50%, -44%);
   pointer-events: auto;
   background: transparent;
   border: none;
-  padding: 0;
+  padding: 6px;
   cursor: pointer;
   display: flex;
   flex-direction: column;
   align-items: center;
-  transition: filter 0.16s ease;
+  gap: 3px;
+  transition: transform 0.14s ease;
 }
-.diorama-node:hover {
-  filter: drop-shadow(0 6px 14px rgba(128, 32, 22, 0.34));
+.map-pin-btn:hover {
+  transform: translate(-50%, -48%) scale(1.08);
 }
 
-.diorama-art {
+/* Bouncing Antique Ink Pointer Above Currently Selected Country (like Battle Cats active marker!) */
+.active-pointer {
+  width: 0;
+  height: 0;
+  border-left: 7px solid transparent;
+  border-right: 7px solid transparent;
+  border-top: 10px solid #a6241c;
+  filter: drop-shadow(0 2px 2px rgba(248, 238, 214, 0.95));
+  margin-bottom: 1px;
+  animation: pointerBob 0.9s ease-in-out infinite alternate;
+}
+.map-pin-btn.cleared .active-pointer { border-top-color: #1f6b62; }
+.map-pin-btn.grand .active-pointer   { border-top-color: #b47812; }
+
+@keyframes pointerBob {
+  from { transform: translateY(0); }
+  to   { transform: translateY(-5px); }
+}
+
+.dot-core {
   position: relative;
-  width: 118px;
-  height: 88px;
-  pointer-events: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  transition: transform 0.15s ease;
 }
 
-.diorama-castle {
+.active-dot {
+  background: rgba(250, 240, 216, 0.94);
+  border: 2px solid #2b1d14;
+  box-shadow: 0 3px 9px rgba(32, 18, 10, 0.36);
+}
+.dot-prog-svg {
   position: absolute;
-  left: 2px;
-  bottom: 0;
-  height: 82px;
-  width: auto;
+  inset: -2px;
+  width: calc(100% + 4px);
+  height: calc(100% + 4px);
+  transform: rotate(-90deg);
+}
+.dot-prog-track {
+  fill: none;
+  stroke: rgba(44, 30, 20, 0.15);
+  stroke-width: 3;
+}
+.dot-prog-fill {
+  fill: none;
+  stroke: #a6241c;
+  stroke-width: 3.2;
+  stroke-linecap: round;
+}
+.dot-center-pip {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #a6241c;
+  border: 2px solid #2b1d14;
   display: block;
-  filter: drop-shadow(0 4px 5px rgba(34, 22, 12, 0.38));
-  transition: transform 0.16s ease;
-}
-.diorama-node:hover .diorama-castle {
-  transform: translateY(-2px) scale(1.03);
 }
 
-.diorama-warrior {
-  position: absolute;
-  right: 4px;
-  bottom: 0;
-  height: 54px;
-  width: auto;
-  display: block;
-  filter: drop-shadow(0 3px 4px rgba(34, 22, 12, 0.36));
-  animation: warriorIdleBob 2.2s ease-in-out infinite alternate;
+.cleared-dot {
+  background: #23746a;
+  border: 2.2px solid #f9efd8;
+  color: #fdf2da;
+  box-shadow: 0 0 0 2px #2b1d14, 0 4px 10px rgba(24, 28, 24, 0.38);
 }
-@keyframes warriorIdleBob {
-  0%   { transform: translateY(0) scaleY(1); }
-  100% { transform: translateY(-2.5px) scaleY(1.025); }
-}
+.cleared-dot svg { width: 17px; height: 17px; }
 
-/* Hand-Cut Tilted Parchment Strip with Single Thin Crimson Ink Rule */
-.diorama-ribbon {
-  position: relative;
-  margin-top: -4px;
-  background: rgba(249, 238, 212, 0.96);
-  border-bottom: 2.5px solid #96281f;
-  padding: 5px 16px 5px 15px;
-  transform: rotate(-1.6deg);
-  box-shadow: 0 4px 10px rgba(34, 20, 10, 0.24);
-  display: inline-flex;
-  align-items: baseline;
-  gap: 8px;
-  white-space: nowrap;
-  clip-path: polygon(1% 0%, 99% 2%, 100% 100%, 0% 98%);
+.grand-dot {
+  background: #c98818;
+  border: 2.2px solid #fbf2d8;
+  color: #fff6dc;
+  box-shadow: 0 0 0 2px #2b1d14, 0 4px 12px rgba(64, 38, 8, 0.42);
 }
-.diorama-node.cleared .diorama-ribbon {
-  border-bottom-color: #1f6b62;
-}
-.diorama-node.grand .diorama-ribbon {
-  border-bottom-color: #b47812;
-  background: rgba(254, 245, 214, 0.98);
-}
+.grand-dot svg { width: 17px; height: 17px; }
 
-.diorama-ribbon strong {
-  font-size: 16px;
-  font-weight: 900;
-  color: #5c1e16;
-  letter-spacing: 0.06em;
-}
-.diorama-node.cleared .diorama-ribbon strong { color: #1a544c; }
-.diorama-node.grand .diorama-ribbon strong   { color: #7e4e06; }
-
-.diorama-ribbon em {
-  font-style: normal;
-  font-size: 12.5px;
-  font-weight: 800;
-  color: #4f3a2a;
-}
-
-/* ---- Quiet Horizon Next Stop (Exact 03-日本起点-选关预览.png China Dot!) ---- */
-.horizon-node {
-  position: relative;
-  transform: translate(-50%, -32%);
-  pointer-events: auto;
-  background: transparent;
-  border: none;
-  padding: 4px;
-  cursor: pointer;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 5px;
-  opacity: 0.84;
-  transition: opacity 0.15s ease, transform 0.15s ease;
-}
-.horizon-node:hover {
-  opacity: 1;
-  transform: translate(-50%, -36%) scale(1.06);
-}
-
-.horizon-dot {
+.soon-dot {
   width: 18px;
   height: 18px;
-  border-radius: 50%;
-  background: #776652;
-  border: 2px solid rgba(248, 238, 214, 0.85);
-  box-shadow: 0 2px 5px rgba(34, 22, 12, 0.25);
-  position: relative;
-}
-.horizon-dot::after {
-  content: "";
-  position: absolute;
-  inset: 5px;
-  border-radius: 50%;
-  background: #f5ebd2;
-}
-.horizon-node.unlocked .horizon-dot {
-  background: #96281f;
+  background: #a6241c;
+  border: 2.5px solid #fbf2da;
+  box-shadow: 0 0 0 1.8px #2b1d14, 0 3px 7px rgba(32, 18, 10, 0.34);
 }
 
-.horizon-name {
-  font-size: 15px;
+.pin-bare-name {
+  font-size: 14.5px;
+  font-weight: 900;
+  color: #24170f;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  text-shadow: 0 0 6px rgba(252, 243, 222, 0.98), 0 1px 3px rgba(252, 243, 222, 0.98), 0 -1px 3px rgba(252, 243, 222, 0.95);
+}
+.pin-bare-name em {
+  font-style: normal;
+  font-size: 11.5px;
   font-weight: 800;
-  color: #3d2c1e;
-  letter-spacing: 0.12em;
-  text-shadow: 0 1px 4px rgba(250, 240, 218, 0.95), 0 0 8px rgba(250, 240, 218, 0.9);
+  color: #8f221b;
+  margin-left: 2px;
 }
+.map-pin-btn.cleared .pin-bare-name em { color: #1b655c; }
+.map-pin-btn.grand .pin-bare-name em   { color: #9c6109; }
 
-/* ---- Top-Left Frameless Parchment Ribbon (Exact 03-日本起点-选关预览.png!) ---- */
-.atlas-title-corner {
+/* ---- Slim Antique Top Header Bar (like Battle Cats "關卡選擇") ---- */
+.bc-top-strip {
   position: fixed;
-  top: 20px;
-  left: 22px;
-  z-index: 20;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 42px;
+  z-index: 22;
+  background: linear-gradient(180deg, rgba(46, 32, 22, 0.94), rgba(34, 23, 15, 0.90));
+  border-bottom: 2px solid #b89866;
+  box-shadow: 0 3px 12px rgba(20, 12, 6, 0.36);
+  padding: 0 22px;
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 7px;
-  pointer-events: none;
+  align-items: center;
+  justify-content: space-between;
+  color: #f7ead0;
 }
 
-.title-swash {
-  pointer-events: auto;
+.bc-top-left {
   display: inline-flex;
   align-items: baseline;
-  gap: 16px;
-  background: linear-gradient(90deg, rgba(250, 240, 216, 0.95) 0%, rgba(247, 236, 208, 0.82) 82%, rgba(247, 236, 208, 0) 100%);
-  border-left: 3.5px solid #8c241c;
-  padding: 7px 36px 8px 15px;
-  filter: drop-shadow(0 2px 6px rgba(32, 20, 10, 0.16));
+  gap: 12px;
 }
-.ts-kicker {
+.bc-top-left strong {
   font-size: 18px;
   font-weight: 900;
-  color: #2b1d14;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.1em;
+  color: #f6d57c;
 }
-.ts-chapter {
-  font-size: 18px;
-  font-weight: 900;
-  color: #2b1d14;
-  letter-spacing: 0.10em;
-}
-
-/* Bare Antique Ink Book-Index Links over Soft Parchment Watercolor Wash (ZERO box!) */
-.atlas-campaign-links {
-  pointer-events: auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 3px 28px 4px 15px;
-  background: linear-gradient(90deg, rgba(249, 238, 212, 0.88) 0%, rgba(248, 237, 210, 0.72) 78%, rgba(248, 237, 210, 0) 100%);
-}
-
-.camp-ink-link {
-  background: transparent;
-  border: none;
-  border-bottom: 1.8px solid transparent;
-  padding: 2px 2px 3px;
-  cursor: pointer;
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 800;
-  color: #3a2a1d;
+.bc-top-left span {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: rgba(247, 234, 208, 0.78);
   letter-spacing: 0.06em;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  text-shadow: 0 1px 4px rgba(250, 240, 218, 0.95), 0 0 10px rgba(250, 240, 218, 0.92);
-  transition: color 0.14s ease, border-color 0.14s ease, opacity 0.14s ease;
-}
-.camp-ink-link:hover { color: #8c241c; }
-.camp-ink-link.active {
-  color: #8c241c;
-  border-bottom-color: #8c241c;
-}
-.camp-ink-link.locked {
-  opacity: 0.56;
-}
-.camp-sep {
-  color: rgba(58, 42, 29, 0.55);
-  font-weight: 900;
-  text-shadow: 0 1px 3px rgba(250, 240, 218, 0.9);
 }
 
-.ink-ico {
-  width: 13px;
-  height: 13px;
-  flex-shrink: 0;
-  display: inline-block;
-}
-
-/* ---- Top-Right Bare Sepia Ink Icons (ZERO square buttons!) ---- */
-.atlas-tools-tr {
-  position: fixed;
-  top: 22px;
-  right: 24px;
-  z-index: 20;
+.bc-top-right {
   display: inline-flex;
   align-items: center;
   gap: 14px;
 }
-
-.bare-map-ico {
+.bc-top-progress {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #f6e6c2;
+  letter-spacing: 0.05em;
+}
+.bc-top-ico {
   background: transparent;
   border: none;
   padding: 4px;
-  color: #2b1d14;
+  color: #f6e6c2;
   cursor: pointer;
   display: grid;
   place-items: center;
-  opacity: 0.84;
-  filter: drop-shadow(0 0 5px rgba(250, 240, 218, 0.95)) drop-shadow(0 1px 2px rgba(250, 240, 218, 0.9));
+  opacity: 0.88;
   transition: opacity 0.14s ease, transform 0.12s ease;
 }
-.bare-map-ico svg { width: 22px; height: 22px; }
-.bare-map-ico:hover { opacity: 1; transform: scale(1.12); }
-.bare-map-ico.muted { opacity: 0.42; }
+.bc-top-ico svg { width: 19px; height: 19px; }
+.bc-top-ico:hover { opacity: 1; transform: scale(1.1); }
+.bc-top-ico.muted { opacity: 0.42; }
 
-/* ---- Bottom-Right Frameless Torn-Parchment Stage Ribbons + Organic Wax Seal ---- */
-.atlas-dispatch {
+/* ---- Iconic Battle-Cats Top Horizontal Stage Carousel ---- */
+.bc-carousel-bar {
   position: fixed;
-  right: 26px;
-  bottom: 24px;
+  top: 52px;
+  left: 50%;
+  transform: translateX(-50%);
   z-index: 20;
   display: flex;
-  align-items: flex-end;
-  gap: 18px;
-}
-.atlas-dispatch[hidden] { display: none; }
-
-.dispatch-ribbons {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 7px;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 12px;
+  max-width: calc(100vw - 32px);
+  pointer-events: none;
 }
 
-.stage-ribbon {
-  width: 286px;
-  background: linear-gradient(90deg, rgba(249, 238, 211, 0.94), rgba(240, 224, 188, 0.88));
-  border: none;
-  border-left: 3.5px solid rgba(92, 68, 46, 0.45);
-  border-bottom: 1.5px solid rgba(72, 50, 34, 0.34);
-  padding: 7px 14px 7px 13px;
-  clip-path: polygon(0% 0%, 100% 0%, 97% 100%, 0% 98%);
+.bc-arrow-btn {
+  pointer-events: auto;
+  margin-top: 8px;
+  width: 34px;
+  height: 44px;
+  background: rgba(248, 238, 212, 0.90);
+  border: 2px solid #2c1e15;
+  color: #2c1e15;
+  display: grid;
+  place-items: center;
   cursor: pointer;
-  font-family: inherit;
-  color: #2b1d14;
+  box-shadow: 0 3px 8px rgba(26, 16, 8, 0.25);
+  transition: transform 0.12s ease, background 0.14s ease, opacity 0.15s ease;
+}
+.bc-arrow-btn svg { width: 18px; height: 18px; }
+.bc-arrow-btn:not(:disabled):hover {
+  background: #fff8e4;
+  transform: scale(1.06);
+}
+.bc-arrow-btn:disabled {
+  opacity: 0.34;
+  cursor: default;
+}
+
+.bc-carousel-track {
+  pointer-events: auto;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  align-items: flex-start;
+  justify-content: center;
   gap: 10px;
-  filter: drop-shadow(0 3px 7px rgba(28, 18, 8, 0.24));
-  transition: transform 0.13s ease, background 0.14s ease, border-color 0.14s ease;
-}
-.stage-ribbon:hover {
-  transform: translateX(-4px);
-  background: linear-gradient(90deg, rgba(254, 247, 228, 0.98), rgba(246, 232, 198, 0.95));
-}
-.stage-ribbon.selected {
-  transform: translateX(-6px);
-  border-left-color: #96241b;
-  border-bottom-color: #96241b;
-  background: linear-gradient(90deg, #fff9ea, #f5e4be);
-}
-.stage-ribbon.done {
-  border-left-color: #1f6b62;
-}
-.stage-ribbon.grand:not(.locked) {
-  border-left-color: #b47812;
-  background: linear-gradient(90deg, #fdf1cb, #f0d797);
-}
-.stage-ribbon.locked {
-  opacity: 0.62;
-  background: linear-gradient(90deg, rgba(235, 222, 194, 0.82), rgba(224, 209, 178, 0.72));
 }
 
-.sr-left {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  white-space: nowrap;
-}
-.sr-left strong {
-  font-size: 14.5px;
-  font-weight: 900;
-  color: #24170f;
-}
-.sr-left em {
-  font-style: normal;
-  font-size: 12px;
-  font-weight: 700;
-  color: #6b4e34;
-}
-
-.sr-right {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  line-height: 1.2;
-  white-space: nowrap;
-}
-.sr-date {
-  font-size: 10px;
-  font-weight: 800;
-  color: #8c281f;
-  letter-spacing: 0.03em;
-}
-.sr-era {
-  font-size: 10.5px;
-  font-weight: 800;
-  color: #3a5b54;
-}
-.stage-ribbon.locked .sr-era { color: #6a5540; }
-
-/* Organic Hand-Stamped Irregular Wax Seal (NOT a generic CSS circle!) */
-.wax-stamp-btn {
+.bc-stage-card {
   position: relative;
-  width: 86px;
-  height: 86px;
   background: transparent;
   border: none;
   padding: 0;
   cursor: pointer;
+  font-family: inherit;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transition: transform 0.16s ease, opacity 0.16s ease;
+}
+
+.bc-card-plate {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(244, 232, 204, 0.88);
+  border: 2px solid #4a3625;
+  box-shadow: 0 3px 8px rgba(26, 16, 8, 0.24);
+  color: #36261a;
+  white-space: nowrap;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+
+.bc-stage-card.is-side .bc-card-plate {
+  min-width: 150px;
+  height: 40px;
+  padding: 0 14px;
+  margin-top: 6px;
+}
+.bc-stage-card.is-side .bc-card-plate strong {
+  font-size: 13.5px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.bc-stage-card.is-side:hover .bc-card-plate {
+  background: #fcf4df;
+  border-color: #2b1d14;
+}
+
+/* CENTER SELECTED PLAQUE (Bigger, crisp ivory parchment, bold ink frame!) */
+.bc-stage-card.is-center .bc-card-plate {
+  min-width: 224px;
+  height: 52px;
+  padding: 0 22px;
+  background: #fffaf0;
+  border: 3px solid #261910;
+  box-shadow: inset 0 0 0 2px #c8a66e, 0 6px 16px rgba(24, 14, 6, 0.34);
+}
+.bc-stage-card.is-center .bc-card-plate strong {
+  font-size: 19px;
+  font-weight: 900;
+  color: #24160e;
+  letter-spacing: 0.06em;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.bc-stage-card.is-center.is-grand .bc-card-plate {
+  background: #fff6db;
+  border-color: #8a560b;
+  box-shadow: inset 0 0 0 2px #dfb04a, 0 6px 18px rgba(74, 42, 6, 0.36);
+}
+.bc-stage-card.is-locked {
+  opacity: 0.72;
+}
+.bc-stage-card.is-locked .bc-card-plate {
+  background: rgba(226, 214, 188, 0.82);
+  border-style: dashed;
+}
+
+/* Tilted Crimson Ink CLEAR Rubber Stamp (Exact Battle Cats top-left stamp!) */
+.bc-clear-stamp {
+  position: absolute;
+  top: -6px;
+  left: -6px;
+  z-index: 3;
+  background: #9e241b;
+  color: #fdf2da;
+  border: 1.5px solid #2b1d14;
+  padding: 1px 6px;
+  font-size: 9.5px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  transform: rotate(-7deg);
+  box-shadow: 0 2px 5px rgba(24, 10, 6, 0.35);
+}
+
+.bc-center-meta {
+  margin-top: 5px;
+  background: rgba(250, 240, 216, 0.90);
+  border-bottom: 1.5px solid #8c261d;
+  padding: 2px 12px 3px;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #36261a;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(26, 16, 8, 0.18);
+}
+.bc-center-meta span { color: #8c241b; }
+.bc-center-meta em   { font-style: normal; color: #20635a; }
+
+.bc-side-meta {
+  margin-top: 4px;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #3a2a1d;
+  text-shadow: 0 0 5px rgba(252, 243, 222, 0.96), 0 1px 2px rgba(252, 243, 222, 0.96);
+  white-space: nowrap;
+}
+
+.ink-ico {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  display: inline-block;
+}
+
+/* ---- Bottom-Left Crisp Locate Button ---- */
+.bc-bottom-bl {
+  position: fixed;
+  left: 22px;
+  bottom: 22px;
+  z-index: 20;
+}
+.bc-locate-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgba(249, 238, 212, 0.94);
+  border: 2.2px solid #2b1d14;
+  color: #2b1d14;
   display: grid;
   place-items: center;
-  filter: drop-shadow(0 6px 12px rgba(48, 16, 10, 0.42));
-  transition: transform 0.14s ease, filter 0.15s ease;
+  cursor: pointer;
+  box-shadow: 0 4px 10px rgba(26, 16, 8, 0.30);
+  transition: transform 0.12s ease, background 0.14s ease;
 }
-.wax-stamp-btn:not(:disabled):hover {
-  transform: scale(1.08) rotate(-3deg);
-  filter: drop-shadow(0 8px 16px rgba(68, 18, 10, 0.52));
+.bc-locate-btn svg { width: 20px; height: 20px; }
+.bc-locate-btn:hover { transform: scale(1.08); background: #fff9e8; }
+
+/* ---- Bottom-Right Iconic Battle-Cats Start Battle Button (Antique Pen-Ink Gold/Crimson!) ---- */
+.bc-bottom-br {
+  position: fixed;
+  right: 24px;
+  bottom: 22px;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
 }
-.wax-stamp-btn:not(:disabled):active {
-  transform: scale(0.95);
+
+.bc-attack-hint {
+  background: rgba(250, 240, 216, 0.90);
+  border-right: 3px solid #8c241b;
+  padding: 3px 11px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #362519;
+  box-shadow: 0 2px 6px rgba(26, 16, 8, 0.18);
+  white-space: nowrap;
 }
-.wax-stamp-btn:disabled {
-  opacity: 0.5;
+
+.bc-attack-btn {
+  min-width: 216px;
+  height: 58px;
+  padding: 0 30px;
+  background: linear-gradient(180deg, #f2cb62 0%, #dca02e 100%);
+  border: 3px solid #261910;
+  box-shadow: inset 0 2px 0 rgba(255, 246, 212, 0.75), inset 0 -3px 0 rgba(128, 76, 12, 0.45), 0 6px 16px rgba(28, 16, 6, 0.38);
+  color: #26160c;
+  font-family: inherit;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: transform 0.12s ease, filter 0.14s ease;
+}
+.bc-attack-btn strong {
+  font-size: 23px;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  margin-left: 3px;
+  text-shadow: 0 1px 0 rgba(255, 246, 214, 0.72);
+}
+.bc-attack-btn.is-grand:not(:disabled) {
+  background: linear-gradient(180deg, #c94436 0%, #922019 100%);
+  color: #fdf2da;
+  box-shadow: inset 0 2px 0 rgba(255, 198, 168, 0.42), inset 0 -3px 0 rgba(72, 12, 8, 0.55), 0 6px 18px rgba(56, 14, 8, 0.44);
+}
+.bc-attack-btn.is-grand:not(:disabled) strong {
+  text-shadow: 0 1px 2px rgba(48, 10, 6, 0.7);
+}
+.bc-attack-btn:not(:disabled):hover {
+  transform: translateY(-2px) scale(1.03);
+  filter: brightness(1.06);
+}
+.bc-attack-btn:not(:disabled):active {
+  transform: translateY(1px) scale(0.98);
+}
+.bc-attack-btn:disabled {
+  background: linear-gradient(180deg, #cdc0a6, #b3a488);
+  color: #5b4d3e;
+  box-shadow: 0 3px 8px rgba(26, 16, 8, 0.22);
   cursor: not-allowed;
 }
 
-.wax-blob-svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-.wax-outer {
-  fill: #9b241c;
-  stroke: #66130e;
-  stroke-width: 2.2;
-}
-.wax-ring {
-  fill: none;
-  stroke: rgba(250, 232, 194, 0.58);
-  stroke-width: 1.6;
-  stroke-dasharray: 4 3;
-}
-.wax-stamp-btn.gold-seal .wax-outer {
-  fill: #b47614;
-  stroke: #724606;
-}
-
-.seal-cn {
-  position: relative;
-  z-index: 2;
-  font-family: inherit;
-  font-size: 21px;
-  font-weight: 900;
-  color: #fbf0d8;
-  letter-spacing: 0.12em;
-  margin-left: 2px;
-  text-shadow: 0 1px 2px rgba(48, 12, 8, 0.65);
-}
-
-/* Minimal Ink Whisper Toast (ZERO pill badge!) */
 .atlas-toast {
   position: fixed;
   left: 50%;
-  top: 26px;
+  bottom: 92px;
   transform: translateX(-50%);
   z-index: 30;
-  background: rgba(249, 238, 212, 0.96);
-  color: #3a2316;
-  border-bottom: 2px solid #8c241c;
-  padding: 6px 20px;
+  background: rgba(42, 28, 18, 0.94);
+  color: #fbf0d8;
+  border: 1.5px solid #c8a66e;
+  padding: 6px 18px;
   font-size: 13px;
   font-weight: 800;
-  letter-spacing: 0.06em;
-  box-shadow: 0 4px 14px rgba(28, 18, 8, 0.24);
+  letter-spacing: 0.05em;
+  box-shadow: 0 6px 18px rgba(18, 10, 6, 0.36);
   pointer-events: none;
 }
 .atlas-toast[hidden] { display: none; }
