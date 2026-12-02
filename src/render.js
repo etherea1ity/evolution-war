@@ -43,10 +43,12 @@ window.EVO_RENDER = (() => {
     ['turret_0', 'assets/handink/turret_0.png'],
     ['turret_1', 'assets/handink/turret_1.png'],
     ['turret_2', 'assets/handink/turret_2.png'],
-    // Pen-crosshatched castles & turrets
+    // Pen-crosshatched castles (ALL 3 eras for both sides!) & turrets
+    ['pen_castle_p_0', 'assets/styles/pen/castle_p_0.png'],
     ['pen_castle_p_1', 'assets/styles/pen/castle_p_1.png'],
     ['pen_castle_p_2', 'assets/styles/pen/castle_p_2.png'],
     ['pen_castle_e_0', 'assets/styles/pen/castle_e_0.png'],
+    ['pen_castle_e_1', 'assets/styles/pen/castle_e_1.png'],
     ['pen_castle_e_2', 'assets/styles/pen/castle_e_2.png'],
     ['pen_turret_0', 'assets/styles/pen/turret_0.png'],
     ['pen_turret_1', 'assets/styles/pen/turret_1.png'],
@@ -65,7 +67,7 @@ window.EVO_RENDER = (() => {
   const moonCache = {};
   const readyCallbacks = [];
   let loadedCount = 0;
-  let currentStyle = 'anime'; // 'stickman' | 'anime' | 'pen'
+  let currentStyle = 'pen'; // Default locked style: 03-钢笔线描 ('stickman' | 'anime' | 'pen')
 
   function setStyle(style) {
     if (style === 'stickman' || style === 'anime' || style === 'pen') {
@@ -140,6 +142,20 @@ window.EVO_RENDER = (() => {
   //       Bronze Keep (right). We overlay hit-flash / evolution upgrades &
   //       live animated rooftop turrets right on the exact flat roof pads!
   // =========================================================================
+  // Exact per-era rooftop turret seating metrics for transparent castle sprites (dh = 224, bottom = baseY + 12)
+  const CASTLE_ROOF = {
+    player: [
+      { rx: -10, ry: -176 }, // Era 0 Stone Megalith flat slab
+      { rx: -2,  ry: -176 }, // Era 1 Bronze Sun Temple flat roof
+      { rx: 4,   ry: -146 }, // Era 2 Gunpowder Bastion inner deck
+    ],
+    enemy: [
+      { rx: 10,  ry: -162 }, // Era 0 Enemy Stone Cave flat slab
+      { rx: 2,   ry: -178 }, // Era 1 Enemy Bronze Pyramid flat roof
+      { rx: -4,  ry: -146 }, // Era 2 Enemy Iron Keep inner deck
+    ],
+  };
+
   function drawStageCastleAndTurret(ctx, state, side, tNow) {
     const camp = state[side];
     const isPlayer = side === 'player';
@@ -147,35 +163,16 @@ window.EVO_RENDER = (() => {
     const dir = isPlayer ? 1 : -1;
     const era = camp.era;
 
-    // Exact roof & doorway coordinates aligned 1:1 to anime/bg.jpg & pen/bg.jpg (1280x720)!
-    const baseX = isPlayer ? 105 : 1172;
+    // Pen stage (pen/bg.jpg) is 100% castle-free -> draw ALL 3 eras cleanly as transparent pen castles!
+    // Anime stage (anime/bg.jpg) has built-in Left Era 0 & Right Era 1 castles.
+    const drawSpriteCastle = isPen || (isPlayer ? era >= 1 : era !== 1);
+    const baseX = isPlayer ? 124 : 1156;
     const baseY = 472;
-    const roofX = isPlayer ? 92 : 1192;
-    const roofY = isPlayer ? (era === 0 ? 250 : 232) : 212;
+    const roofSpec = CASTLE_ROOF[side][era] || CASTLE_ROOF[side][0];
+    const roofX = drawSpriteCastle ? (baseX + roofSpec.rx) : (isPlayer ? 92 : 1192);
+    const roofY = drawSpriteCastle ? (baseY + roofSpec.ry) : (isPlayer ? 250 : 212);
 
-    // Keep castle art 100% synced with actual Era!
-    // Built-in background has Left = Era 0 Stone Cave, Right = Era 1 Bronze Keep.
-    // Whenever Left >= 1 OR Right !== 1 (i.e. Right Era 0 Stone Cave OR Era 2 Gunpowder),
-    // cleanly mask the old built-in castle/flagpad and render the true Era fortress!
-    const needOverlayCastle = isPlayer ? era >= 1 : era !== 1;
-    if (needOverlayCastle) {
-      // Mask out old built-in flagpole/castle silhouette seamlessly with stage sky & road tones!
-      ctx.save();
-      if (isPlayer) {
-        const skyFill = isPen ? '#d9cde0' : '#1b274b';
-        ctx.fillStyle = skyFill;
-        ctx.beginPath(); ctx.ellipse(98, 225, 118, 128, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = isPen ? '#f3dfc0' : '#8a7e9e';
-        ctx.fillRect(0, 345, 220, 145);
-      } else {
-        const skyFill = isPen ? '#d9cde0' : '#1b274b';
-        ctx.fillStyle = skyFill;
-        ctx.beginPath(); ctx.ellipse(1182, 235, 126, 126, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = isPen ? '#f3dfc0' : '#8a7e9e';
-        ctx.fillRect(1055, 345, 225, 145);
-      }
-      ctx.restore();
-
+    if (drawSpriteCastle) {
       const cKey = (isPen ? 'pen_' : '') + `castle_${isPlayer ? 'p' : 'e'}_${era}`;
       const cImg = (!isPen && moonCache[cKey]) ? moonCache[cKey] : sprites[cKey];
       if (cImg) {
@@ -183,10 +180,16 @@ window.EVO_RENDER = (() => {
         const scY = 1 + Math.sin(pop * Math.PI * 2.6) * pop * 0.25;
         const scX = 1 - Math.sin(pop * Math.PI * 2.6) * pop * 0.14;
         ctx.save();
-        ctx.translate(baseX + (isPlayer ? 22 : -22), baseY + 10);
+        ctx.translate(baseX, baseY + 12);
+        // Grounded soft sepia/indigo contact shadow (ZERO purple circles or flat rectangles!)
+        ctx.fillStyle = isPen ? 'rgba(46, 32, 22, 0.28)' : 'rgba(18, 16, 36, 0.45)';
+        ctx.beginPath();
+        ctx.ellipse(isPlayer ? 6 : -6, -6, 108, 26, 0, 0, Math.PI * 2);
+        ctx.fill();
+
         ctx.scale(scX, scY);
         if (camp.castleHitFlash > 0) ctx.translate((Math.random() - 0.5) * 6, 0);
-        const dh = 232;
+        const dh = 224;
         const dw = (cImg.width / cImg.height) * dh;
         ctx.drawImage(cImg, -dw * 0.5, -dh + 10, dw, dh);
         if (camp.castleHitFlash > 0 && flashCache[cKey]) {
@@ -196,12 +199,12 @@ window.EVO_RENDER = (() => {
         ctx.restore();
       }
     } else if (camp.castleHitFlash > 0) {
-      // Subtle impact flash pulse on the built-in 1:1 Stone Cave / Bronze Keep!
+      // Subtle impact flash pulse on built-in Anime Stone Cave / Bronze Keep
       ctx.save();
       ctx.globalCompositeOperation = 'screen';
       ctx.fillStyle = `rgba(255, 228, 175, ${Math.min(0.45, camp.castleHitFlash * 2.4)})`;
       ctx.beginPath();
-      ctx.ellipse(baseX, baseY - 105, 118, 108, 0, 0, Math.PI * 2);
+      ctx.ellipse(isPlayer ? 105 : 1172, baseY - 105, 118, 108, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     }

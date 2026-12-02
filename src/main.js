@@ -15,7 +15,7 @@
 
   const styleBtns = [...document.querySelectorAll('.style-btn')];
   const urlParams = new URLSearchParams(window.location.search);
-  let activeStyle = 'stickman'; // 'stickman' | 'anime' | 'pen'
+  let activeStyle = 'pen'; // Locked favorite style: 03-钢笔线描!
   try {
     const saved = localStorage.getItem(STYLE_KEY);
     if (saved === 'stickman' || saved === 'anime' || saved === 'pen') activeStyle = saved;
@@ -450,11 +450,21 @@
   setupTitleShowcase();
   if (urlParams.get('demo') === '1') {
     startNewBattle(Number(urlParams.get('ch')) || 0);
-    // Fast-forward a few seconds of lively battle so screenshots capture real combat!
-    for (let i = 0; i < 240; i++) {
+    const forcedEra = urlParams.get('era');
+    if (forcedEra !== null) {
+      const er = Math.max(0, Math.min(2, Number(forcedEra) || 0));
+      state.player.era = er;
+      state.player.turretEra = er;
+      state.player.turretLevel = er >= 1 ? 2 : 1;
+      state.enemy.era = Math.min(2, er + 1);
+      state.enemy.turretEra = state.enemy.era;
+      state.enemy.turretLevel = 1;
+      state.player.energy = 260;
+    }
+    for (let i = 0; i < 180; i++) {
       if (i === 10 || i === 80) ENGINE.deployUnit(state, 0);
-      if (i === 40 || i === 130) ENGINE.deployUnit(state, 1);
-      if (i === 180) ENGINE.deployUnit(state, 2);
+      if (i === 40 || i === 120) ENGINE.deployUnit(state, 1);
+      if (i === 150) ENGINE.deployUnit(state, 2);
       ENGINE.step(state, 0.05);
     }
     updateHud();
