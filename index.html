@@ -213,26 +213,21 @@
           </div>
         </header>
 
-        <!-- Iconic Battle-Cats Top Horizontal Stage Carousel -->
-        <nav class="bc-carousel-bar" aria-label="关卡切换">
-          <button id="bc-prev-btn" class="bc-arrow-btn" type="button" aria-label="上一关">
-            <svg viewBox="0 0 24 24" fill="currentColor"><polygon points="16,4 6,12 16,20"/></svg>
-          </button>
-          <div id="bc-carousel-track" class="bc-carousel-track"></div>
-          <button id="bc-next-btn" class="bc-arrow-btn" type="button" aria-label="下一关">
-            <svg viewBox="0 0 24 24" fill="currentColor"><polygon points="8,4 18,12 8,20"/></svg>
-          </button>
+        <!-- Draggable Top Country Flag Progression Rail: 日本 —— 英国(lock) -> 日本 —— 英国 —— 印度(lock) -->
+        <nav id="flag-rail-viewport" class="flag-rail-viewport" aria-label="国家进军路线">
+          <div id="flag-rail-track" class="flag-rail-track"></div>
         </nav>
 
         <!-- Bottom-Left Crisp Round Locate Button -->
         <div class="bc-bottom-bl">
-          <button id="btn-atlas-locate" class="bc-locate-btn" type="button" title="定位当前关卡" aria-label="定位当前关卡">
+          <button id="btn-atlas-locate" class="bc-locate-btn" type="button" title="定位当前国家" aria-label="定位当前国家">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="6"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="2" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="22" y2="12"/></svg>
           </button>
         </div>
 
-        <!-- Bottom-Right Iconic Battle-Cats Start Battle Button (Antique Pen-Ink Style!) -->
+        <!-- Bottom-Right Compact Stage Switcher + Bold Start Battle Button -->
         <div class="bc-bottom-br">
+          <div id="bc-stage-tabs" class="bc-stage-tabs" role="tablist"></div>
           <div id="bc-attack-hint" class="bc-attack-hint"></div>
           <button id="bc-attack-btn" class="bc-attack-btn" type="button">
             <strong>战斗开始</strong>

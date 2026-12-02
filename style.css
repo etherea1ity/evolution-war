@@ -821,8 +821,9 @@ body[data-style="pen"] .key-hints b { background: #2b211a; color: #f6e7c8; }
 
 
 
+
 /* =====================================================================
-   BATTLE-CATS LAYOUT x PURE ANTIQUE PEN-INK WORLD MAP (03-钢笔线描)
+   PURE PEN-INK WORLD MAP — CIRCULAR FLAG 4-STATE BADGES + DRAGGABLE RAIL
    ===================================================================== */
 body.in-atlas .top-bar,
 body.in-atlas .hud-bar,
@@ -859,7 +860,133 @@ body.in-atlas #overlay {
   display: block;
 }
 
-/* ---- 1:1 Screen-Space Minimal Country Icons (NO castles, NO warriors!) ---- */
+/* ---- Shared Circular National Flag Medallion (All 4 States Keep the Flag!) ---- */
+.flag-medallion {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.flag-ring-svg {
+  position: absolute;
+  inset: -4px;
+  width: calc(100% + 8px);
+  height: calc(100% + 8px);
+  transform: rotate(-90deg);
+  pointer-events: none;
+}
+.flag-ring-track {
+  fill: none;
+  stroke: rgba(44, 30, 20, 0.24);
+  stroke-width: 3.4;
+}
+.flag-ring-fill {
+  fill: none;
+  stroke: #b0241d;
+  stroke-width: 3.8;
+  stroke-linecap: round;
+  transition: stroke-dasharray 0.25s ease;
+}
+
+.flag-disc {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 2px solid #2b1d14;
+  box-shadow: 0 3px 8px rgba(28, 18, 10, 0.34);
+  display: block;
+  background: #fbf5e6;
+}
+.flag-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* State 0 (没打 0/2): Clean flag + dark ink rim */
+.flag-medallion.state-tier0 .flag-disc {
+  border-color: #2b1d14;
+}
+
+/* State 1 (第一关过 1/2): Half crimson progress arc around flag */
+.flag-medallion.state-tier1 .flag-ring-fill {
+  stroke: #b82820;
+}
+
+/* State 2 (第二关过 / 普通通关 2/2): Complete teal conquered ring around flag */
+.flag-medallion.state-tier2 .flag-ring-fill {
+  stroke: #1f7a6f;
+}
+.flag-medallion.state-tier2 .flag-disc {
+  border-color: #195e55;
+}
+
+/* State 3 (全部通关含困难总关卡): Gilded gold ring + crown on top of flag! */
+.flag-medallion.state-tier3 .flag-ring-fill {
+  stroke: #d4941a;
+  stroke-width: 4.2;
+}
+.flag-medallion.state-tier3 .flag-disc {
+  border-color: #8c5a08;
+  box-shadow: 0 0 0 2px rgba(242, 198, 76, 0.55), 0 4px 12px rgba(72, 42, 6, 0.42);
+}
+
+/* Locked Country: Muted desaturated flag + lock badge */
+.flag-medallion.state-locked .flag-disc {
+  filter: grayscale(85%) brightness(0.92);
+  opacity: 0.72;
+  border-style: dashed;
+  border-color: #5c4938;
+}
+.flag-medallion.state-locked .flag-ring-track {
+  stroke-dasharray: 4 4;
+  stroke: rgba(72, 54, 38, 0.32);
+}
+
+/* Reached Coming-Soon Country (e.g. Britain unlocked after Japan 2/2) */
+.flag-medallion.state-soon .flag-ring-track {
+  stroke: rgba(154, 42, 34, 0.45);
+  stroke-dasharray: 5 4;
+}
+
+.flag-corner-badge {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  border: 1.5px solid #fbf2da;
+  display: grid;
+  place-items: center;
+  font-size: 10px;
+  font-weight: 900;
+  color: #fdf4dc;
+  box-shadow: 0 2px 4px rgba(24, 14, 6, 0.4);
+}
+.flag-corner-badge .ink-ico { width: 10px; height: 10px; }
+.lock-badge   { background: #5a4838; }
+.stage1-badge { background: #b4261e; }
+.clear-badge  { background: #1e786c; }
+.gold-badge   { background: #c58412; }
+
+.flag-crown-top {
+  position: absolute;
+  top: -11px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: #d99714;
+  filter: drop-shadow(0 1px 1px #2b1a06);
+  display: grid;
+  place-items: center;
+}
+.flag-crown-top .ink-ico { width: 16px; height: 16px; }
+
+/* ---- 1:1 Screen-Space Circular Flag Pins on the World Map ---- */
 .atlas-landmarks {
   position: absolute;
   inset: 0;
@@ -876,7 +1003,7 @@ body.in-atlas #overlay {
   pointer-events: none;
 }
 
-.map-pin-btn {
+.map-flag-btn {
   position: relative;
   transform: translate(-50%, -44%);
   pointer-events: auto;
@@ -887,100 +1014,33 @@ body.in-atlas #overlay {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 3px;
+  gap: 4px;
   transition: transform 0.14s ease;
 }
-.map-pin-btn:hover {
+.map-flag-btn:hover {
   transform: translate(-50%, -48%) scale(1.08);
 }
 
-/* Bouncing Antique Ink Pointer Above Currently Selected Country (like Battle Cats active marker!) */
 .active-pointer {
   width: 0;
   height: 0;
-  border-left: 7px solid transparent;
-  border-right: 7px solid transparent;
-  border-top: 10px solid #a6241c;
-  filter: drop-shadow(0 2px 2px rgba(248, 238, 214, 0.95));
+  border-left: 6px solid transparent;
+  border-right: 6px solid transparent;
+  border-top: 9px solid #a6241c;
+  filter: drop-shadow(0 1px 2px rgba(250, 240, 216, 0.96));
   margin-bottom: 1px;
   animation: pointerBob 0.9s ease-in-out infinite alternate;
 }
-.map-pin-btn.cleared .active-pointer { border-top-color: #1f6b62; }
-.map-pin-btn.grand .active-pointer   { border-top-color: #b47812; }
+.map-flag-btn.state-tier2 .active-pointer { border-top-color: #1f7a6f; }
+.map-flag-btn.state-tier3 .active-pointer { border-top-color: #c58412; }
 
 @keyframes pointerBob {
   from { transform: translateY(0); }
   to   { transform: translateY(-5px); }
 }
 
-.dot-core {
-  position: relative;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  transition: transform 0.15s ease;
-}
-
-.active-dot {
-  background: rgba(250, 240, 216, 0.94);
-  border: 2px solid #2b1d14;
-  box-shadow: 0 3px 9px rgba(32, 18, 10, 0.36);
-}
-.dot-prog-svg {
-  position: absolute;
-  inset: -2px;
-  width: calc(100% + 4px);
-  height: calc(100% + 4px);
-  transform: rotate(-90deg);
-}
-.dot-prog-track {
-  fill: none;
-  stroke: rgba(44, 30, 20, 0.15);
-  stroke-width: 3;
-}
-.dot-prog-fill {
-  fill: none;
-  stroke: #a6241c;
-  stroke-width: 3.2;
-  stroke-linecap: round;
-}
-.dot-center-pip {
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: #a6241c;
-  border: 2px solid #2b1d14;
-  display: block;
-}
-
-.cleared-dot {
-  background: #23746a;
-  border: 2.2px solid #f9efd8;
-  color: #fdf2da;
-  box-shadow: 0 0 0 2px #2b1d14, 0 4px 10px rgba(24, 28, 24, 0.38);
-}
-.cleared-dot svg { width: 17px; height: 17px; }
-
-.grand-dot {
-  background: #c98818;
-  border: 2.2px solid #fbf2d8;
-  color: #fff6dc;
-  box-shadow: 0 0 0 2px #2b1d14, 0 4px 12px rgba(64, 38, 8, 0.42);
-}
-.grand-dot svg { width: 17px; height: 17px; }
-
-.soon-dot {
-  width: 18px;
-  height: 18px;
-  background: #a6241c;
-  border: 2.5px solid #fbf2da;
-  box-shadow: 0 0 0 1.8px #2b1d14, 0 3px 7px rgba(32, 18, 10, 0.34);
-}
-
 .pin-bare-name {
-  font-size: 14.5px;
+  font-size: 14px;
   font-weight: 900;
   color: #24170f;
   letter-spacing: 0.08em;
@@ -989,25 +1049,26 @@ body.in-atlas #overlay {
 }
 .pin-bare-name em {
   font-style: normal;
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 800;
   color: #8f221b;
   margin-left: 2px;
 }
-.map-pin-btn.cleared .pin-bare-name em { color: #1b655c; }
-.map-pin-btn.grand .pin-bare-name em   { color: #9c6109; }
+.map-flag-btn.state-tier2 .pin-bare-name em { color: #1b6b61; }
+.map-flag-btn.state-tier3 .pin-bare-name em { color: #9c6109; }
+.map-flag-btn.state-soon .pin-bare-name em  { color: #6e5236; }
 
-/* ---- Slim Antique Top Header Bar (like Battle Cats "關卡選擇") ---- */
+/* ---- Slim Antique Top Header Bar ---- */
 .bc-top-strip {
   position: fixed;
   top: 0;
   left: 0;
   right: 0;
-  height: 42px;
+  height: 40px;
   z-index: 22;
   background: linear-gradient(180deg, rgba(46, 32, 22, 0.94), rgba(34, 23, 15, 0.90));
   border-bottom: 2px solid #b89866;
-  box-shadow: 0 3px 12px rgba(20, 12, 6, 0.36);
+  box-shadow: 0 3px 12px rgba(20, 12, 6, 0.34);
   padding: 0 22px;
   display: flex;
   align-items: center;
@@ -1021,13 +1082,13 @@ body.in-atlas #overlay {
   gap: 12px;
 }
 .bc-top-left strong {
-  font-size: 18px;
+  font-size: 17px;
   font-weight: 900;
   letter-spacing: 0.1em;
   color: #f6d57c;
 }
 .bc-top-left span {
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 700;
   color: rgba(247, 234, 208, 0.78);
   letter-spacing: 0.06em;
@@ -1039,7 +1100,7 @@ body.in-atlas #overlay {
   gap: 14px;
 }
 .bc-top-progress {
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 800;
   color: #f6e6c2;
   letter-spacing: 0.05em;
@@ -1059,173 +1120,92 @@ body.in-atlas #overlay {
 .bc-top-ico:hover { opacity: 1; transform: scale(1.1); }
 .bc-top-ico.muted { opacity: 0.42; }
 
-/* ---- Iconic Battle-Cats Top Horizontal Stage Carousel ---- */
-.bc-carousel-bar {
+/* ---- Top Draggable Horizontal Progression Line: 日本 —— 英国(lock) -> 日本 —— 英国 —— 印度 ---- */
+.flag-rail-viewport {
   position: fixed;
-  top: 52px;
+  top: 46px;
   left: 50%;
   transform: translateX(-50%);
+  max-width: calc(100vw - 44px);
   z-index: 20;
-  display: flex;
+  overflow-x: auto;
+  overflow-y: visible;
+  scrollbar-width: none;
+  cursor: grab;
+  padding: 12px 26px 8px;
+  background: linear-gradient(90deg, rgba(250, 240, 216, 0) 0%, rgba(250, 240, 216, 0.86) 10%, rgba(250, 240, 216, 0.86) 90%, rgba(250, 240, 216, 0) 100%);
+  touch-action: pan-x;
+}
+.flag-rail-viewport::-webkit-scrollbar { display: none; }
+.flag-rail-viewport.grabbing { cursor: grabbing; }
+
+.flag-rail-track {
+  display: inline-flex;
   align-items: flex-start;
   justify-content: center;
-  gap: 12px;
-  max-width: calc(100vw - 32px);
-  pointer-events: none;
+  min-width: 100%;
+  gap: 0;
 }
 
-.bc-arrow-btn {
-  pointer-events: auto;
-  margin-top: 8px;
-  width: 34px;
-  height: 44px;
-  background: rgba(248, 238, 212, 0.90);
-  border: 2px solid #2c1e15;
-  color: #2c1e15;
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-  box-shadow: 0 3px 8px rgba(26, 16, 8, 0.25);
-  transition: transform 0.12s ease, background 0.14s ease, opacity 0.15s ease;
+.rail-connector {
+  width: 78px;
+  height: 3px;
+  margin-top: 21px;
+  flex-shrink: 0;
+  background: #8f241c;
+  opacity: 0.85;
 }
-.bc-arrow-btn svg { width: 18px; height: 18px; }
-.bc-arrow-btn:not(:disabled):hover {
-  background: #fff8e4;
-  transform: scale(1.06);
-}
-.bc-arrow-btn:disabled {
-  opacity: 0.34;
-  cursor: default;
+.rail-connector.locked {
+  height: 0;
+  border-top: 2.5px dashed rgba(76, 56, 38, 0.52);
+  background: transparent;
 }
 
-.bc-carousel-track {
-  pointer-events: auto;
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 10px;
-}
-
-.bc-stage-card {
-  position: relative;
+.rail-node {
   background: transparent;
   border: none;
-  padding: 0;
+  padding: 0 8px;
   cursor: pointer;
   font-family: inherit;
   display: flex;
   flex-direction: column;
   align-items: center;
-  transition: transform 0.16s ease, opacity 0.16s ease;
+  gap: 4px;
+  flex-shrink: 0;
+  transition: transform 0.14s ease;
+}
+.rail-node:hover {
+  transform: translateY(-2px);
+}
+.rail-node.selected .flag-medallion {
+  transform: scale(1.1);
+}
+.rail-node.selected .rail-node-name {
+  color: #8f221b;
 }
 
-.bc-card-plate {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(244, 232, 204, 0.88);
-  border: 2px solid #4a3625;
-  box-shadow: 0 3px 8px rgba(26, 16, 8, 0.24);
-  color: #36261a;
-  white-space: nowrap;
-  transition: background 0.14s ease, border-color 0.14s ease;
-}
-
-.bc-stage-card.is-side .bc-card-plate {
-  min-width: 150px;
-  height: 40px;
-  padding: 0 14px;
-  margin-top: 6px;
-}
-.bc-stage-card.is-side .bc-card-plate strong {
+.rail-node-name {
   font-size: 13.5px;
-  font-weight: 800;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-.bc-stage-card.is-side:hover .bc-card-plate {
-  background: #fcf4df;
-  border-color: #2b1d14;
-}
-
-/* CENTER SELECTED PLAQUE (Bigger, crisp ivory parchment, bold ink frame!) */
-.bc-stage-card.is-center .bc-card-plate {
-  min-width: 224px;
-  height: 52px;
-  padding: 0 22px;
-  background: #fffaf0;
-  border: 3px solid #261910;
-  box-shadow: inset 0 0 0 2px #c8a66e, 0 6px 16px rgba(24, 14, 6, 0.34);
-}
-.bc-stage-card.is-center .bc-card-plate strong {
-  font-size: 19px;
   font-weight: 900;
-  color: #24160e;
-  letter-spacing: 0.06em;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.bc-stage-card.is-center.is-grand .bc-card-plate {
-  background: #fff6db;
-  border-color: #8a560b;
-  box-shadow: inset 0 0 0 2px #dfb04a, 0 6px 18px rgba(74, 42, 6, 0.36);
-}
-.bc-stage-card.is-locked {
-  opacity: 0.72;
-}
-.bc-stage-card.is-locked .bc-card-plate {
-  background: rgba(226, 214, 188, 0.82);
-  border-style: dashed;
-}
-
-/* Tilted Crimson Ink CLEAR Rubber Stamp (Exact Battle Cats top-left stamp!) */
-.bc-clear-stamp {
-  position: absolute;
-  top: -6px;
-  left: -6px;
-  z-index: 3;
-  background: #9e241b;
-  color: #fdf2da;
-  border: 1.5px solid #2b1d14;
-  padding: 1px 6px;
-  font-size: 9.5px;
-  font-weight: 900;
+  color: #261a12;
   letter-spacing: 0.08em;
-  transform: rotate(-7deg);
-  box-shadow: 0 2px 5px rgba(24, 10, 6, 0.35);
-}
-
-.bc-center-meta {
-  margin-top: 5px;
-  background: rgba(250, 240, 216, 0.90);
-  border-bottom: 1.5px solid #8c261d;
-  padding: 2px 12px 3px;
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 11.5px;
-  font-weight: 800;
-  color: #36261a;
   white-space: nowrap;
-  box-shadow: 0 2px 6px rgba(26, 16, 8, 0.18);
+  text-shadow: 0 1px 3px rgba(252, 244, 224, 0.95);
 }
-.bc-center-meta span { color: #8c241b; }
-.bc-center-meta em   { font-style: normal; color: #20635a; }
-
-.bc-side-meta {
-  margin-top: 4px;
-  font-size: 10.5px;
+.rail-node-sub {
+  font-size: 10px;
   font-weight: 800;
-  color: #3a2a1d;
-  text-shadow: 0 0 5px rgba(252, 243, 222, 0.96), 0 1px 2px rgba(252, 243, 222, 0.96);
+  color: #6b5038;
+  margin-top: -2px;
   white-space: nowrap;
 }
+.rail-node.state-tier2 .rail-node-sub { color: #1b6b61; }
+.rail-node.state-tier3 .rail-node-sub { color: #9c6109; }
+.rail-node.state-locked .rail-node-name { color: #635140; }
 
 .ink-ico {
-  width: 14px;
-  height: 14px;
+  width: 13px;
+  height: 13px;
   flex-shrink: 0;
   display: inline-block;
 }
@@ -1253,7 +1233,7 @@ body.in-atlas #overlay {
 .bc-locate-btn svg { width: 20px; height: 20px; }
 .bc-locate-btn:hover { transform: scale(1.08); background: #fff9e8; }
 
-/* ---- Bottom-Right Iconic Battle-Cats Start Battle Button (Antique Pen-Ink Gold/Crimson!) ---- */
+/* ---- Bottom-Right Compact Stage Switcher + Bold Start Battle Button ---- */
 .bc-bottom-br {
   position: fixed;
   right: 24px;
@@ -1262,11 +1242,58 @@ body.in-atlas #overlay {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
+  gap: 7px;
+}
+
+.bc-stage-tabs {
+  display: inline-flex;
+  align-items: center;
   gap: 6px;
 }
 
+.compact-stage-tab {
+  background: rgba(248, 238, 212, 0.92);
+  border: 1.8px solid #4a3524;
+  padding: 5px 11px;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #2b1d14;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  box-shadow: 0 2px 6px rgba(26, 16, 8, 0.20);
+  transition: transform 0.12s ease, background 0.14s ease, border-color 0.14s ease;
+}
+.compact-stage-tab:hover {
+  background: #fff9ea;
+}
+.compact-stage-tab.active {
+  background: #2b1d14;
+  border-color: #2b1d14;
+  color: #fbf0d8;
+}
+.compact-stage-tab.done:not(.active) {
+  border-color: #1f6b62;
+  color: #18574f;
+}
+.compact-stage-tab.grand:not(.locked) {
+  border-color: #a66c0c;
+}
+.compact-stage-tab.grand.active {
+  background: #98221b;
+  border-color: #261910;
+  color: #fdf2da;
+}
+.compact-stage-tab.locked {
+  opacity: 0.62;
+  border-style: dashed;
+  background: rgba(230, 218, 192, 0.80);
+}
+
 .bc-attack-hint {
-  background: rgba(250, 240, 216, 0.90);
+  background: rgba(250, 240, 216, 0.92);
   border-right: 3px solid #8c241b;
   padding: 3px 11px;
   font-size: 12px;
@@ -1277,8 +1304,8 @@ body.in-atlas #overlay {
 }
 
 .bc-attack-btn {
-  min-width: 216px;
-  height: 58px;
+  min-width: 220px;
+  height: 56px;
   padding: 0 30px;
   background: linear-gradient(180deg, #f2cb62 0%, #dca02e 100%);
   border: 3px solid #261910;
@@ -1291,7 +1318,7 @@ body.in-atlas #overlay {
   transition: transform 0.12s ease, filter 0.14s ease;
 }
 .bc-attack-btn strong {
-  font-size: 23px;
+  font-size: 22px;
   font-weight: 900;
   letter-spacing: 0.14em;
   margin-left: 3px;
