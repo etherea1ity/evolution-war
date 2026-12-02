@@ -1,21 +1,32 @@
-// Main game loop, 3-chapter selector, stars persistence, HUD binding & BGM hooks
+// Main game loop, 2200px scrollable camera + minimap, 3-slot castle turret popover, 7-era HUD & Meta Specials
 (() => {
   'use strict';
 
-  const { FIELD, ERAS, INCOME_LEVELS, CHAPTERS } = window.EVO_DATA;
+  const {
+    FIELD,
+    ERAS,
+    INCOME_LEVELS,
+    CHAPTERS,
+    getTurretDef,
+    getMetaSpecial,
+  } = window.EVO_DATA;
   const ENGINE = window.EVO_ENGINE;
   const RENDER = window.EVO_RENDER;
   const AUDIO = window.EVO_AUDIO;
   const WORLD_UI = window.EVO_WORLD_UI;
 
-  const STORAGE_KEY = 'evolution-war.storybook.stars.v1';
+  const STORAGE_KEY = 'evolution-war.storybook.stars.v2';
   const canvas = document.getElementById('game-canvas');
   const ctx = canvas.getContext('2d');
+  const minimapCanvas = document.getElementById('minimap-canvas');
+  const minimapCtx = minimapCanvas ? minimapCanvas.getContext('2d') : null;
   const $ = id => document.getElementById(id);
 
   const urlParams = new URLSearchParams(window.location.search);
-  document.body.dataset.style = 'pen'; // 100% Pure 03-钢笔线描 Art Direction!
+  document.body.dataset.style = 'pen';
   let lastEraDrawn = -1;
+  let lastSpecialIcon = null;
+  let lastPopoverKey = '';
 
   let savedStars = [0, 0, 0];
   try {
@@ -32,10 +43,21 @@
   let state = ENGINE.createState(selectedChapter);
   let lastFrame = performance.now();
 
+  const keysHeld = { left: false, right: false };
   const unitButtons = [...document.querySelectorAll('.unit-btn')];
+
+  function maxCamX() {
+    return Math.max(0, FIELD.width - FIELD.viewWidth);
+  }
+
+  function setCamX(val) {
+    state.camTargetX = null;
+    state.camX = Math.max(0, Math.min(maxCamX(), val));
+  }
 
   function openWorldAtlas() {
     AUDIO.stopBgm();
+    closeTurretPopover();
     setupTitleShowcase();
     $('overlay').hidden = true;
     if (WORLD_UI) WORLD_UI.show();
@@ -51,6 +73,7 @@
 
   function renderChapterPicker() {
     const picker = $('chapter-picker');
+    if (!picker) return;
     picker.replaceChildren();
     CHAPTERS.forEach((ch, idx) => {
       const btn = document.createElement('button');
@@ -58,7 +81,7 @@
       btn.className = `chapter-pill${idx === selectedChapter ? ' active' : ''}`;
       const s = savedStars[idx] || 0;
       const starStr = '★'.repeat(s) + '☆'.repeat(3 - s);
-      btn.innerHTML = `<strong>Ch.${idx + 1} · ${ch.cnTitle}</strong><small>${ch.title}</small><span class="stars">${starStr}</span>`;
+      btn.innerHTML = `<strong>Ch.${idx + 1} · ${ch.cnTitle}</strong><small>${ch.subtitle}</small><span class="stars">${starStr}</span>`;
       btn.addEventListener('click', () => {
         selectedChapter = idx;
         setupTitleShowcase();
@@ -71,6 +94,7 @@
     AUDIO.stopBgm();
     state = ENGINE.createState(selectedChapter);
     state.phase = 'title';
+    state.camX = 0;
     ENGINE.spawnUnit(state, 'player', 'clubman');
     ENGINE.spawnUnit(state, 'player', 'slinger');
     ENGINE.spawnUnit(state, 'player', 'brute');
@@ -78,14 +102,9 @@
     ENGINE.spawnUnit(state, 'enemy', 'slinger');
     state.units[0].x = 460; state.units[0].y = 432; state.units[0].z = 0;
     state.units[1].x = 345; state.units[1].y = 462; state.units[1].z = 0;
-    state.units[2].x = 560; state.units[2].y = 398; state.units[2].z = 0;
+    state.units[2].x = 560; state.units[2].y = 415; state.units[2].z = 0;
     state.units[3].x = 760; state.units[3].y = 436; state.units[3].z = 0;
     state.units[4].x = 875; state.units[4].y = 464; state.units[4].z = 0;
-    state.player.turretEra = -1;
-    state.player.turretLevel = 0;
-    state.enemy.era = 1;
-    state.enemy.turretEra = 0;
-    state.enemy.turretLevel = 1;
     lastEraDrawn = -1;
     renderChapterPicker();
     syncOverlay();
@@ -102,25 +121,30 @@
       startEra: stage.startEra,
       maxEra: stage.maxEra,
       hardMode: stage.hardMode,
+      equippedSpecial: activeMission.equippedSpecial || null,
     } : null;
     state = ENGINE.createState(selectedChapter, opts);
     state.phase = 'playing';
+    state.camX = 0;
+    closeTurretPopover();
     lastEraDrawn = -1;
+    lastSpecialIcon = null;
     syncOverlay();
     updateHud();
     AUDIO.play('spawn');
-    AUDIO.startBgm(state.player.era);
+    AUDIO.startBgm(Math.min(2, state.player.era));
   }
 
   function togglePause() {
     if (state.phase === 'playing') {
       state.phase = 'paused';
+      closeTurretPopover();
       AUDIO.stopBgm();
       syncOverlay();
     } else if (state.phase === 'paused') {
       state.phase = 'playing';
       lastFrame = performance.now();
-      AUDIO.startBgm(state.player.era);
+      AUDIO.startBgm(Math.min(2, state.player.era));
       syncOverlay();
     }
   }
@@ -163,8 +187,8 @@
       picker.hidden = false;
       tag.textContent = ch.tag;
       title.textContent = ch.cnTitle;
-      subtitle.textContent = '石器时代 → 青铜时代 → 火药时代';
-      desc.textContent = ch.cnDesc || ch.desc;
+      subtitle.textContent = ch.subtitle;
+      desc.textContent = ch.cnDesc;
       startBtn.textContent = '开始战斗';
     } else if (state.phase === 'paused') {
       const mLabel = activeMission && activeMission.stage
@@ -173,10 +197,11 @@
       tag.textContent = `已暂停 · ${mLabel}`;
       title.textContent = '暂歇片刻';
       subtitle.textContent = `已战斗 ${formatTime(state.time)}`;
-      desc.textContent = '大军正在原地待命，随时继续推进或返回世界地图。';
+      desc.textContent = '大军正在原地待命，按 A/D 或拖动战场可观察全局，点击城堡炮台位可随时调整城防。';
       startBtn.textContent = '继续战斗';
       restartBtn.hidden = false;
     } else if (state.phase === 'victory') {
+      closeTurretPopover();
       const stars = ENGINE.computeStars(state);
       if (stars > (savedStars[selectedChapter] || 0)) {
         savedStars[selectedChapter] = stars;
@@ -192,14 +217,14 @@
       tag.textContent = `胜利 · ${mLabel} 通关！`;
       title.textContent = '攻破敌方要塞！';
       subtitle.textContent = `通关时代：${era.cn}`;
-      desc.textContent = '胜利已刻录在世界地图上，返回地图即可推进下一关！';
+      desc.textContent = '胜利已刻录在世界地图上，返回地图即可推进下一关并装备新解锁的局外大招！';
       starsBox.hidden = false;
       starsBox.textContent = '★'.repeat(stars) + '☆'.repeat(3 - stars);
       stats.hidden = false;
       stats.innerHTML = `
-        <div class="stat-chip">⏱ 用时 ${formatTime(state.time)}</div>
-        <div class="stat-chip">⚔ 击杀 ${state.stats.kills}</div>
-        <div class="stat-chip">✨ 进化 ${state.stats.evolutions} 次</div>
+        <div class="stat-chip">用时 ${formatTime(state.time)}</div>
+        <div class="stat-chip">击杀 ${state.stats.kills}</div>
+        <div class="stat-chip">进化 ${state.stats.evolutions} 次</div>
       `;
       startBtn.textContent = '再来一局';
       if (!activeMission && selectedChapter + 1 < CHAPTERS.length) {
@@ -207,14 +232,15 @@
       }
       renderChapterPicker();
     } else if (state.phase === 'defeat') {
+      closeTurretPopover();
       tag.textContent = '战败 · 城堡陷落';
       title.textContent = '再试一次！';
-      subtitle.textContent = '提示：前期升产能、屋顶架城防，关键时刻用进化冲击波翻盘！';
-      desc.textContent = '不要只出单一低费兵，合理搭配前排与远程并及时进化时代。';
+      subtitle.textContent = '提示：开局先升产能并架设城防炮台，中后期按兵种克制破甲推进！';
+      desc.textContent = '前期出兵慢，靠城防顶住第一波的同时提升产能，攒足军费与经验果断进化。';
       stats.hidden = false;
       stats.innerHTML = `
-        <div class="stat-chip">⏱ 坚持 ${formatTime(state.time)}</div>
-        <div class="stat-chip">⚔ 击杀 ${state.stats.kills}</div>
+        <div class="stat-chip">坚持 ${formatTime(state.time)}</div>
+        <div class="stat-chip">击杀 ${state.stats.kills}</div>
       `;
       startBtn.textContent = '重新挑战';
       picker.hidden = Boolean(activeMission);
@@ -222,36 +248,234 @@
   }
 
   const TURRET_SVGS = [
-    // Stone Catapult
     `<svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="33" x2="37" y2="33"/><path d="M13 33L22 17L30 33"/><line x1="22" y1="26" x2="36" y2="11"/><circle cx="37" cy="10" r="3.8" fill="currentColor" stroke="none"/><circle cx="13" cy="36" r="4" fill="none"/><circle cx="31" cy="36" r="4" fill="none"/></svg>`,
-    // Bronze Ballista
     `<svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M16 37L22 25L28 37M12 37h20"/><path d="M26 10Q36 22 26 32"/><line x1="8" y1="21" x2="38" y2="21"/><polygon points="39,21 32,17 32,25" fill="currentColor" stroke="none"/></svg>`,
-    // Gunpowder Cannon
     `<svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 25L34 15L37 22L13 31Z" fill="currentColor" opacity="0.22"/><path d="M10 25L34 15L37 22L13 31Z"/><circle cx="21" cy="33" r="6"/><circle cx="21" cy="33" r="1.8" fill="currentColor"/><path d="M8 23L5 19" stroke-width="2"/></svg>`,
   ];
 
-  const SPECIAL_SVGS = [
-    // Rockslide
-    `<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><line x1="16" y1="7" x2="10" y2="19"/><line x1="25" y1="6" x2="19" y2="17"/><line x1="33" y1="11" x2="27" y2="21"/><polygon points="10,23 15,25 13,31 7,29" fill="currentColor" stroke="none"/><polygon points="22,20 29,22 27,29 19,27" fill="currentColor" stroke="none"/><polygon points="30,27 35,28 34,34 28,32" fill="currentColor" stroke="none"/></svg>`,
-    // Arrow Storm
-    `<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="15" y1="7" x2="7" y2="26"/><line x1="24" y1="7" x2="16" y2="29"/><line x1="33" y1="9" x2="25" y2="30"/><polygon points="6,29 11,24 6,22" fill="currentColor" stroke="none"/><polygon points="15,32 20,27 15,25" fill="currentColor" stroke="none"/><polygon points="24,33 29,28 24,26" fill="currentColor" stroke="none"/></svg>`,
-    // Cannon Barrage
-    `<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="15" cy="24" r="6.5" fill="currentColor" stroke="none"/><circle cx="27" cy="28" r="5" fill="currentColor" stroke="none"/><path d="M18 17L24 9M28 21L33 13M10 15L14 8"/></svg>`,
-  ];
+  const META_SPECIAL_SVGS = {
+    wind_rush: `<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 15h18a4 4 0 1 0-3-6.5"/><path d="M4 22h25a4.5 4.5 0 1 1-3.2 7.5"/><path d="M9 29h12"/></svg>`,
+    ink_wave: `<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 29c6-2 9-12 15-16 6-4 13-1 13 4 0 4-4 5-6 3-2-2 1-5 3-4"/><path d="M5 33h30"/><path d="M10 29c3-5 7-9 11-10"/></svg>`,
+  };
 
   function redrawUnitPortraits() {
     const era = ERAS[state.player.era];
     lastEraDrawn = state.player.era;
     unitButtons.forEach((btn, idx) => {
       const def = era.units[idx];
-      const nameEl = btn.querySelector('.u-name');
-      if (nameEl) nameEl.textContent = def.name;
       btn.querySelector('.u-cn').textContent = def.cn;
       btn.querySelector('.u-cost').textContent = `${def.cost}`;
       RENDER.drawPortrait(btn.querySelector('canvas'), def.id, 'player');
     });
-    $('turret-ico').innerHTML = TURRET_SVGS[state.player.era] || TURRET_SVGS[0];
-    $('special-ico').innerHTML = SPECIAL_SVGS[state.player.era] || SPECIAL_SVGS[0];
+    const iconIdx = state.player.era <= 0 ? 0 : state.player.era <= 2 ? 1 : 2;
+    $('turret-ico').innerHTML = TURRET_SVGS[iconIdx];
+  }
+
+  // ---- 3-Slot Independent Castle Turret Popover ----
+  function openTurretPopover(slotIdx = 0) {
+    if (state.phase !== 'playing') return;
+    state.selectedTurretSlot = Math.max(0, Math.min(2, slotIdx));
+    if (state.camX > 180) state.camTargetX = 0; // Pan back smoothly to inspect castle & range arcs!
+    lastPopoverKey = '';
+    renderTurretPopover();
+  }
+
+  function closeTurretPopover() {
+    state.selectedTurretSlot = -1;
+    lastPopoverKey = '';
+    const pop = $('turret-popover');
+    if (pop) pop.hidden = true;
+  }
+
+  function renderTurretPopover() {
+    const pop = $('turret-popover');
+    if (!pop) return;
+    if (state.phase !== 'playing' || state.selectedTurretSlot < 0) {
+      pop.hidden = true;
+      return;
+    }
+
+    const p = state.player;
+    const slot = state.selectedTurretSlot;
+    const t = p.turrets[slot];
+    const isUnlocked = slot < p.unlockedSlots;
+    const exp = ENGINE.getNextRackExpansion(state);
+    const lDef = getTurretDef(p.era, 'light');
+    const hDef = getTurretDef(p.era, 'heavy');
+    const upCost = t ? ENGINE.getTurretUpgradeCost(t) : null;
+
+    // Build compact dirty-key so we only rebuild DOM when state/affordability changes!
+    const key = [
+      slot, p.era, p.unlockedSlots,
+      t ? `${t.era}:${t.kind}:${t.level}` : 'empty',
+      p.energy >= (lDef ? lDef.cost : 9999),
+      p.energy >= (hDef ? hDef.cost : 9999),
+      upCost !== null && p.energy >= upCost,
+      exp ? p.energy >= exp.cost : false,
+    ].join('|');
+
+    if (key === lastPopoverKey && !pop.hidden) return;
+    lastPopoverKey = key;
+    pop.hidden = false;
+
+    const slotNames = ['1号·顶垛', '2号·中楼', '3号·门楼'];
+    const tabsHtml = slotNames.map((nm, i) => {
+      const unlocked = i < p.unlockedSlots;
+      const occupied = Boolean(p.turrets[i]);
+      const cls = ['tp-tab', i === slot ? 'active' : '', !unlocked ? 'locked' : ''].filter(Boolean).join(' ');
+      const mark = !unlocked ? '锁' : occupied ? `★${p.turrets[i].level}` : '空';
+      return `<button type="button" class="${cls}" data-tp-slot="${i}">${nm} ${mark}</button>`;
+    }).join('');
+
+    let bodyHtml = '';
+    if (!isUnlocked) {
+      if (exp && exp.slot === slot) {
+        const canAfford = p.energy >= exp.cost;
+        bodyHtml = `
+          <div class="tp-info"><span>未解锁炮台架</span><span>扩建永久 +${exp.hpBonus} 城防血量</span></div>
+          <button type="button" class="tp-btn expand-opt" data-tp-action="expand" ${canAfford ? '' : 'disabled'}>
+            <span class="tp-btn-main">
+              <strong>扩建 ${exp.name}</strong>
+              <small>新增独立武器槽位 · 越往上越坚固</small>
+            </span>
+            <span class="tp-btn-cost">${exp.cost} 金</span>
+          </button>
+        `;
+      } else {
+        bodyHtml = `<div class="tp-info"><span>需先扩建 2号·中楼炮台架</span><span>当前 ${p.unlockedSlots}/3 格</span></div>`;
+      }
+    } else if (!t) {
+      const lAff = p.energy >= lDef.cost;
+      const hAff = p.energy >= hDef.cost;
+      const hTag = hDef.splash ? '范围溅射' : hDef.pierce ? `贯穿×${hDef.pierce}` : '重击破甲';
+      bodyHtml = `
+        <div class="tp-info"><span>${ERAS[p.era].cn} · 空炮台位</span><span>场上虚线即真实射程</span></div>
+        <button type="button" class="tp-btn light-opt" data-tp-action="build-light" ${lAff ? '' : 'disabled'}>
+          <span class="tp-btn-main">
+            <strong>轻型 · ${lDef.cn}</strong>
+            <small>射程 ${lDef.range} · 高频速射 · 伤害 ${lDef.dmg}</small>
+          </span>
+          <span class="tp-btn-cost">${lDef.cost} 金</span>
+        </button>
+        <button type="button" class="tp-btn heavy-opt" data-tp-action="build-heavy" ${hAff ? '' : 'disabled'}>
+          <span class="tp-btn-main">
+            <strong>重型 · ${hDef.cn}</strong>
+            <small>射程 ${hDef.range} · ${hTag} · 伤害 ${hDef.dmg}</small>
+          </span>
+          <span class="tp-btn-cost">${hDef.cost} 金</span>
+        </button>
+      `;
+    } else {
+      const stats = ENGINE.getTurretStats(t);
+      const refund = ENGINE.getTurretSellRefund(t);
+      const upAff = upCost !== null && p.energy >= upCost;
+      const upTxt = upCost === null
+        ? '已满级 Lv.3'
+        : t.level === 2
+          ? `升级 Lv.3 (双发连射)`
+          : `升级 Lv.2 (+38%伤)`;
+      bodyHtml = `
+        <div class="tp-info">
+          <span>${stats.def.cn} · Lv.${t.level}</span>
+          <span>射程 ${stats.range} · 伤害 ${stats.dmg}${stats.shots > 1 ? '×2' : ''}</span>
+        </div>
+        <div class="tp-row-2">
+          <button type="button" class="tp-btn light-opt" data-tp-action="upgrade" ${upAff ? '' : 'disabled'}>
+            <span class="tp-btn-main">
+              <strong>${upTxt}</strong>
+              <small>${upCost === null ? '顶级火力' : `射程 +35`}</small>
+            </span>
+            <span class="tp-btn-cost">${upCost === null ? 'MAX' : `${upCost}金`}</span>
+          </button>
+          <button type="button" class="tp-btn sell-opt" data-tp-action="sell">
+            <span class="tp-btn-main">
+              <strong>拆除换代</strong>
+              <small>返还 65%</small>
+            </span>
+            <span class="tp-btn-cost">+${refund}</span>
+          </button>
+        </div>
+      `;
+    }
+
+    pop.innerHTML = `
+      <div class="tp-head">
+        <div class="tp-tabs">${tabsHtml}</div>
+        <button type="button" class="tp-close" data-tp-action="close" aria-label="关闭">×</button>
+      </div>
+      <div class="tp-body">${bodyHtml}</div>
+    `;
+  }
+
+  // Event delegation on #turret-popover
+  $('turret-popover')?.addEventListener('click', ev => {
+    ev.stopPropagation();
+    const tab = ev.target.closest('[data-tp-slot]');
+    if (tab) {
+      openTurretPopover(Number(tab.dataset.tpSlot));
+      return;
+    }
+    const actBtn = ev.target.closest('[data-tp-action]');
+    if (!actBtn) return;
+    const action = actBtn.dataset.tpAction;
+    const slot = state.selectedTurretSlot;
+    AUDIO.unlock();
+    if (action === 'close') {
+      closeTurretPopover();
+    } else if (action === 'expand') {
+      if (ENGINE.expandTurretRack(state)) { lastPopoverKey = ''; updateHud(); }
+    } else if (action === 'build-light') {
+      if (ENGINE.buildTurret(state, slot, 'light')) { lastPopoverKey = ''; updateHud(); }
+    } else if (action === 'build-heavy') {
+      if (ENGINE.buildTurret(state, slot, 'heavy')) { lastPopoverKey = ''; updateHud(); }
+    } else if (action === 'upgrade') {
+      if (ENGINE.upgradeTurret(state, slot)) { lastPopoverKey = ''; updateHud(); }
+    } else if (action === 'sell') {
+      if (ENGINE.sellTurret(state, slot)) { lastPopoverKey = ''; updateHud(); }
+    }
+  });
+
+  // ---- Slim Frameless Battlefield Minimap Rendering ----
+  function renderMinimap() {
+    if (!minimapCtx) return;
+    const w = minimapCanvas.width;
+    const h = minimapCanvas.height;
+    minimapCtx.clearRect(0, 0, w, h);
+
+    // Subtle sepia road baseline
+    minimapCtx.fillStyle = 'rgba(214, 192, 152, 0.45)';
+    minimapCtx.fillRect(0, 0, w, h);
+    minimapCtx.strokeStyle = 'rgba(64, 46, 30, 0.35)';
+    minimapCtx.lineWidth = 1;
+    minimapCtx.beginPath();
+    minimapCtx.moveTo(4, h * 0.5);
+    minimapCtx.lineTo(w - 4, h * 0.5);
+    minimapCtx.stroke();
+
+    // Left & Right Castle ticks
+    const lx = (FIELD.leftCastleX / FIELD.width) * w;
+    const rx = (FIELD.rightCastleX / FIELD.width) * w;
+    minimapCtx.fillStyle = '#247c73';
+    minimapCtx.fillRect(lx - 3, 2, 6, h - 4);
+    minimapCtx.fillStyle = '#a8332c';
+    minimapCtx.fillRect(rx - 3, 2, 6, h - 4);
+
+    // Live Unit Dots
+    for (const u of state.units) {
+      if (u.dead) continue;
+      const ux = (u.x / FIELD.width) * w;
+      const uy = 3 + ((u.y - FIELD.roadTop) / (FIELD.roadBottom - FIELD.roadTop)) * (h - 6);
+      minimapCtx.fillStyle = u.isBoss ? '#d98a12' : u.side === 'player' ? '#1f9488' : '#c93a3a';
+      const sz = u.isBoss ? 4.5 : 2.6;
+      minimapCtx.fillRect(ux - sz * 0.5, uy - sz * 0.5, sz, sz);
+    }
+
+    // Current Camera Viewport Frame!
+    const vx = (state.camX / FIELD.width) * w;
+    const vw = (FIELD.viewWidth / FIELD.width) * w;
+    minimapCtx.strokeStyle = '#24170f';
+    minimapCtx.lineWidth = 1.8;
+    minimapCtx.strokeRect(vx + 0.5, 0.5, vw - 1, h - 1);
   }
 
   function updateHud() {
@@ -267,13 +491,13 @@
     $('enemy-era-label').textContent = eEra.cn;
     $('battle-timer').textContent = formatTime(state.time);
 
-    // Top-Left & Top-Right Segmented Castle HP
+    // Castle HP Bars
     $('player-hp-text').textContent = `${Math.ceil(Math.max(0, p.hp))}/${p.maxHp}`;
     $('player-hp-fill').style.width = `${Math.max(0, Math.min(100, (p.hp / p.maxHp) * 100))}%`;
     $('enemy-hp-text').textContent = `${Math.ceil(Math.max(0, e.hp))}/${e.maxHp}`;
     $('enemy-hp-fill').style.width = `${Math.max(0, Math.min(100, (e.hp / e.maxHp) * 100))}%`;
 
-    // Energy & Frameless Income
+    // Energy & Slow-Start 8-Level Income
     $('energy-val').textContent = Math.floor(p.energy);
     const inc = INCOME_LEVELS[p.incomeLevel];
     const effectiveRate = (inc.rate * state.chapter.incomeMult).toFixed(1);
@@ -284,71 +508,193 @@
       $('income-cost').textContent = '已满';
       incBtn.disabled = true;
     } else {
-      $('income-cost').textContent = `⚡ ${inc.upgradeCost}`;
+      $('income-cost').textContent = `${inc.upgradeCost} 金`;
       incBtn.disabled = !playing || p.energy < inc.upgradeCost;
     }
 
-    // 3 Frameless Unit Buttons + Live Energy-Charge Ribbon Sweep!
+    // 3 Frameless Unit Buttons + Per-Unit Independent Training Cooldown!
     unitButtons.forEach((btn, idx) => {
       const def = pEra.units[idx];
-      const canBuy = playing && p.energy >= def.cost && p.spawnCooldown <= 0;
+      const cd = p.unitCooldowns[idx] || 0;
+      const canBuy = playing && p.energy >= def.cost && cd <= 0;
       btn.disabled = !canBuy;
       const pct = Math.min(100, Math.round((p.energy / def.cost) * 100));
       const fillEl = btn.querySelector('.ribbon-fill');
       if (fillEl) fillEl.style.setProperty('--fill', `${pct}%`);
+      const cdEl = btn.querySelector('.cd-overlay');
+      if (cdEl) {
+        if (cd > 0.05) {
+          cdEl.hidden = false;
+          cdEl.textContent = `${cd.toFixed(1)}s`;
+        } else {
+          cdEl.hidden = true;
+        }
+      }
     });
 
-    // Bottom-Right Frameless Castle Weapon Icon
+    // Bottom-Right Castle Turret Rack Button (Always clickable during play to open 3-slot popover!)
     const turretBtn = $('btn-turret');
-    const act = ENGINE.getTurretAction(state);
-    if (!act) {
-      $('turret-name').textContent = '城防';
-      $('turret-cost').textContent = '满级';
-      turretBtn.disabled = true;
-    } else {
-      $('turret-name').textContent = act.mode === 'LV.2' ? '强城防' : '城防';
-      $('turret-cost').textContent = `${act.cost}`;
-      turretBtn.disabled = !playing || p.energy < act.cost;
-    }
+    const builtCount = p.turrets.filter(Boolean).length;
+    $('turret-name').textContent = '城防架';
+    $('turret-cost').textContent = `${builtCount}/${p.unlockedSlots}格`;
+    turretBtn.disabled = !playing;
 
-    // Top-Left Frameless Evolution Line -> Glowing Golden Ribbon when Ready!
+    // Top-Left Dual-Cost Evolution Indicator (XP + Gold!)
     const evoBtn = $('btn-evolve');
     const evoFill = $('evolve-fill');
     const evoCta = $('evolve-label');
     const evoXp = $('evolve-xp');
     const nextEra = (p.era < state.maxEra) ? ERAS[p.era + 1] : null;
     if (!nextEra) {
-      evoXp.textContent = p.era < ERAS.length - 1 ? '本关上限' : '满级';
+      evoXp.textContent = p.era < ERAS.length - 1 ? '本关上限' : '已达终极时代';
       evoCta.hidden = true;
       evoFill.style.width = '100%';
       evoBtn.disabled = true;
       evoBtn.classList.remove('ready');
     } else {
       const needed = pEra.evoXpNeeded;
+      const gCost = pEra.evoGoldCost || 0;
       const pct = Math.min(100, (p.xp / needed) * 100);
       const ready = ENGINE.canEvolve(state);
       evoFill.style.width = `${pct}%`;
-      evoXp.textContent = `${Math.floor(p.xp)} / ${needed}`;
+      if (p.xp >= needed && p.energy < gCost) {
+        evoXp.textContent = `经验满 · 需 ${gCost}金`;
+      } else {
+        evoXp.textContent = `${Math.floor(p.xp)}/${needed} · ${gCost}金`;
+      }
       evoCta.hidden = !ready;
-      evoCta.textContent = `✨ 进化${nextEra.cn}`;
+      evoCta.textContent = `进化 ${nextEra.cn} (-${gCost}金)`;
       evoBtn.disabled = !playing || !ready;
       evoBtn.classList.toggle('ready', playing && ready);
     }
 
-    // Bottom-Right Frameless Special Action + Live Radial Cooldown Ring!
+    // Meta Special Button — 100% HIDDEN when state.equippedSpecial is null!
     const specBtn = $('btn-special');
-    const specRing = $('special-ring');
-    const spec = pEra.special;
-    const readyPct = Math.round((1 - Math.min(1, p.specialCooldown / spec.cooldown)) * 100);
-    const specReady = p.specialCooldown <= 0;
-    $('special-name').textContent = spec.cn;
-    $('special-status').textContent = specReady ? '就绪' : `${Math.ceil(p.specialCooldown)}s`;
-    specRing.style.setProperty('--pct', String(readyPct));
-    specBtn.disabled = !playing || !specReady;
-    specBtn.classList.toggle('ready', playing && specReady);
+    const specDef = state.equippedSpecial ? getMetaSpecial(state.equippedSpecial) : null;
+    if (!specDef) {
+      specBtn.hidden = true;
+    } else {
+      specBtn.hidden = false;
+      if (lastSpecialIcon !== specDef.id) {
+        lastSpecialIcon = specDef.id;
+        $('special-ico').innerHTML = META_SPECIAL_SVGS[specDef.id] || META_SPECIAL_SVGS.wind_rush;
+      }
+      const specRing = $('special-ring');
+      const readyPct = Math.round((1 - Math.min(1, p.specialCooldown / specDef.cooldown)) * 100);
+      const specReady = p.specialCooldown <= 0;
+      $('special-name').textContent = specDef.shortName;
+      $('special-status').textContent = specReady ? '就绪' : `${Math.ceil(p.specialCooldown)}s`;
+      specRing.style.setProperty('--pct', String(readyPct));
+      specBtn.disabled = !playing || !specReady;
+      specBtn.classList.toggle('ready', playing && specReady);
+    }
+
+    renderTurretPopover();
   }
 
-  // Click bindings
+  // ---- Screen-to-World Coordinate Conversion (handles object-fit: cover + camX!) ----
+  function eventToWorld(ev) {
+    const rect = canvas.getBoundingClientRect();
+    const scale = Math.max(rect.width / FIELD.viewWidth, rect.height / FIELD.height);
+    const offsetX = (rect.width - FIELD.viewWidth * scale) / 2;
+    const offsetY = (rect.height - FIELD.height * scale) / 2;
+    const vx = (ev.clientX - rect.left - offsetX) / scale;
+    const vy = (ev.clientY - rect.top - offsetY) / scale;
+    return { wx: vx + state.camX, wy: vy, vx, vy, scale };
+  }
+
+  function hitTestPlayerTurretSlot(wx, wy) {
+    for (let slot = 0; slot < 3; slot++) {
+      if (slot > state.player.unlockedSlots) continue; // Can click unlocked slots + next expandable slot!
+      const pos = RENDER.getTurretSlotPos('player', slot);
+      if (Math.hypot(wx - pos.x, wy - (pos.y - 10)) <= 34) return slot;
+    }
+    return -1;
+  }
+
+  // ---- Canvas Horizontal Camera Drag + Direct Castle Turret Slot Click ----
+  const camDrag = { active: false, moved: false, startX: 0, startCamX: 0, pointerId: null };
+
+  canvas.addEventListener('pointerdown', ev => {
+    if (state.phase !== 'playing') return;
+    if (ev.button !== 0 && ev.pointerType === 'mouse') return;
+    camDrag.active = true;
+    camDrag.moved = false;
+    camDrag.startX = ev.clientX;
+    camDrag.startCamX = state.camX;
+    camDrag.pointerId = ev.pointerId;
+    try { canvas.setPointerCapture(ev.pointerId); } catch {}
+  });
+
+  canvas.addEventListener('pointermove', ev => {
+    if (state.phase !== 'playing') return;
+    const pt = eventToWorld(ev);
+    if (camDrag.active && ev.pointerId === camDrag.pointerId) {
+      const dx = ev.clientX - camDrag.startX;
+      if (!camDrag.moved && Math.abs(dx) > 7) camDrag.moved = true;
+      if (camDrag.moved) {
+        setCamX(camDrag.startCamX - dx / pt.scale);
+      }
+      return;
+    }
+    state.hoverTurretSlot = hitTestPlayerTurretSlot(pt.wx, pt.wy);
+    canvas.style.cursor = state.hoverTurretSlot >= 0 ? 'pointer' : 'grab';
+  });
+
+  function endCanvasDrag(ev) {
+    if (!camDrag.active || ev.pointerId !== camDrag.pointerId) return;
+    const wasMoved = camDrag.moved;
+    camDrag.active = false;
+    try { canvas.releasePointerCapture(ev.pointerId); } catch {}
+
+    if (!wasMoved && state.phase === 'playing') {
+      const pt = eventToWorld(ev);
+      const slot = hitTestPlayerTurretSlot(pt.wx, pt.wy);
+      if (slot >= 0) {
+        AUDIO.unlock();
+        if (state.selectedTurretSlot === slot) closeTurretPopover();
+        else openTurretPopover(slot);
+      } else if (pt.wx > 20 && pt.wx < 230 && pt.wy > 210 && pt.wy < 500) {
+        AUDIO.unlock();
+        openTurretPopover(0);
+      } else if (state.selectedTurretSlot >= 0) {
+        closeTurretPopover();
+      }
+    }
+  }
+  canvas.addEventListener('pointerup', endCanvasDrag);
+  canvas.addEventListener('pointercancel', endCanvasDrag);
+
+  canvas.addEventListener('wheel', ev => {
+    if (state.phase !== 'playing') return;
+    ev.preventDefault();
+    const delta = Math.abs(ev.deltaX) > Math.abs(ev.deltaY) ? ev.deltaX : ev.deltaY;
+    setCamX(state.camX + delta * 0.9);
+  }, { passive: false });
+
+  // ---- Minimap Click / Drag to Pan Camera ----
+  let minimapDragging = false;
+  function panFromMinimap(ev) {
+    if (!minimapCanvas) return;
+    const rect = minimapCanvas.getBoundingClientRect();
+    const ratio = Math.max(0, Math.min(1, (ev.clientX - rect.left) / rect.width));
+    setCamX(ratio * FIELD.width - FIELD.viewWidth * 0.5);
+  }
+  minimapCanvas?.addEventListener('pointerdown', ev => {
+    if (state.phase !== 'playing') return;
+    minimapDragging = true;
+    panFromMinimap(ev);
+    try { minimapCanvas.setPointerCapture(ev.pointerId); } catch {}
+  });
+  minimapCanvas?.addEventListener('pointermove', ev => {
+    if (minimapDragging) panFromMinimap(ev);
+  });
+  minimapCanvas?.addEventListener('pointerup', ev => {
+    minimapDragging = false;
+    try { minimapCanvas.releasePointerCapture(ev.pointerId); } catch {}
+  });
+
+  // ---- HUD Button Bindings ----
   $('btn-start').addEventListener('click', () => {
     if (state.phase === 'paused') togglePause();
     else startNewBattle(selectedChapter);
@@ -360,6 +706,7 @@
   $('btn-world-map')?.addEventListener('click', openWorldAtlas);
   $('btn-top-map')?.addEventListener('click', openWorldAtlas);
   $('btn-pause').addEventListener('click', togglePause);
+
   const SVG_SOUND_ON = `<svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="4,8 8.5,8 13,4 13,18 8.5,14 4,14" fill="currentColor" stroke="none"/><path d="M16 7.5a5 5 0 0 1 0 7"/><path d="M18.6 5a8.5 8.5 0 0 1 0 12"/></svg>`;
   const SVG_SOUND_OFF = `<svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="4,8 8.5,8 13,4 13,18 8.5,14 4,14" fill="currentColor" stroke="none"/><line x1="16" y1="8" x2="21" y2="14"/><line x1="21" y1="8" x2="16" y2="14"/></svg>`;
   function handleToggleMute() {
@@ -384,14 +731,15 @@
   const turretBtnEl = $('btn-turret');
   turretBtnEl.addEventListener('click', () => {
     AUDIO.unlock();
-    if (ENGINE.buildOrUpgradeTurret(state)) updateHud();
+    if (state.selectedTurretSlot >= 0) closeTurretPopover();
+    else openTurretPopover(0);
   });
   turretBtnEl.addEventListener('mouseenter', () => { state.hoverTurretRange = true; });
   turretBtnEl.addEventListener('mouseleave', () => { state.hoverTurretRange = false; });
 
   $('btn-evolve').addEventListener('click', () => {
     AUDIO.unlock();
-    if (ENGINE.evolvePlayer(state)) updateHud();
+    if (ENGINE.evolvePlayer(state)) { lastPopoverKey = ''; updateHud(); }
   });
 
   $('btn-special').addEventListener('click', () => {
@@ -399,28 +747,20 @@
     if (ENGINE.triggerSpecial(state)) updateHud();
   });
 
-  // Click directly on player castle roof to build/fortify castle weapon!
-  canvas.addEventListener('click', (ev) => {
-    if (state.phase !== 'playing') return;
-    const rect = canvas.getBoundingClientRect();
-    const scale = Math.max(rect.width / FIELD.width, rect.height / FIELD.height);
-    const offsetX = (rect.width - FIELD.width * scale) / 2;
-    const offsetY = (rect.height - FIELD.height * scale) / 2;
-    const cx = (ev.clientX - rect.left - offsetX) / scale;
-    const cy = (ev.clientY - rect.top - offsetY) / scale;
-    if (cx > 15 && cx < 225 && cy > 180 && cy < 495) {
-      AUDIO.unlock();
-      if (ENGINE.buildOrUpgradeTurret(state)) updateHud();
-    }
-  });
-
-  window.addEventListener('keydown', (ev) => {
+  window.addEventListener('keydown', ev => {
+    const k = ev.key.toLowerCase();
+    if (k === 'a' || ev.key === 'ArrowLeft') keysHeld.left = true;
+    if (k === 'd' || ev.key === 'ArrowRight') keysHeld.right = true;
     if (ev.repeat) return;
+
     if (document.body.classList.contains('in-atlas')) {
       if (ev.key === 'Escape' && WORLD_UI) WORLD_UI.closeDrawer();
       return;
     }
-    const k = ev.key.toLowerCase();
+    if (ev.key === 'Escape') {
+      closeTurretPopover();
+      return;
+    }
     if (k === ' ') {
       ev.preventDefault();
       if (state.phase === 'title') startNewBattle(selectedChapter);
@@ -432,10 +772,19 @@
     else if (k === '2') ENGINE.deployUnit(state, 1);
     else if (k === '3') ENGINE.deployUnit(state, 2);
     else if (k === 'i') ENGINE.upgradeIncome(state);
-    else if (k === 'b') ENGINE.buildOrUpgradeTurret(state);
+    else if (k === 'b') {
+      if (state.selectedTurretSlot >= 0) closeTurretPopover();
+      else openTurretPopover(0);
+    }
     else if (k === 'e') ENGINE.evolvePlayer(state);
     else if (k === 'q') ENGINE.triggerSpecial(state);
     updateHud();
+  });
+
+  window.addEventListener('keyup', ev => {
+    const k = ev.key.toLowerCase();
+    if (k === 'a' || ev.key === 'ArrowLeft') keysHeld.left = false;
+    if (k === 'd' || ev.key === 'ArrowRight') keysHeld.right = false;
   });
 
   let hudAccum = 0;
@@ -443,8 +792,10 @@
     const dt = Math.min(0.05, (now - lastFrame) / 1000);
     lastFrame = now;
 
-    // Keep title showcase 3D warriors gently marching/breathing in the diorama!
-    if (state.phase === 'title') {
+    if (state.phase === 'playing') {
+      if (keysHeld.left) setCamX(state.camX - 700 * dt);
+      if (keysHeld.right) setCamX(state.camX + 700 * dt);
+    } else if (state.phase === 'title') {
       state.time += dt;
       for (const u of state.units) {
         u.idlePhase += dt * 3.2;
@@ -457,6 +808,7 @@
     if (state.phase !== prevPhase) syncOverlay();
 
     RENDER.render(ctx, state);
+    renderMinimap();
 
     hudAccum += dt;
     if (hudAccum >= 0.08) {
@@ -473,35 +825,76 @@
     });
   }
 
-  if (urlParams.get('demo') === '1' || urlParams.get('demo') === 'stage2') {
-    setupTitleShowcase();
-    if (urlParams.get('demo') === 'stage2' && window.EVO_WORLD) {
-      const jp = window.EVO_WORLD.PLACES[0];
-      launchFromWorld({ place: jp, stage: jp.stages[1] });
-    } else {
-      startNewBattle(Number(urlParams.get('ch')) || 0);
-    }
-    const forcedEra = urlParams.get('era');
-    if (forcedEra !== null) {
-      const er = Math.max(0, Math.min(2, Number(forcedEra) || 0));
-      state.player.era = er;
-      state.player.turretEra = er;
-      state.player.turretLevel = er >= 1 ? 2 : 1;
-      state.enemy.era = Math.min(2, er + 1);
-      state.enemy.turretEra = state.enemy.era;
-      state.enemy.turretLevel = 1;
-      state.player.energy = 260;
-    }
-    for (let i = 0; i < 180; i++) {
-      if (i === 10 || i === 80) ENGINE.deployUnit(state, 0);
-      if (i === 40 || i === 120) ENGINE.deployUnit(state, 1);
-      if (i === 150) ENGINE.deployUnit(state, 2);
-      ENGINE.step(state, 0.05);
+  // ---- Automated Visual QA Demo Hooks ----
+  const demo = urlParams.get('demo');
+  if (demo) {
+    const jp = window.EVO_WORLD ? window.EVO_WORLD.PLACES[0] : null;
+    if (demo === 'jp1' || demo === 'turret') {
+      launchFromWorld({ place: jp, stage: jp.stages[0], equippedSpecial: null });
+      state.player.energy = 115;
+      ENGINE.deployUnit(state, 0);
+      ENGINE.deployUnit(state, 1);
+      for (let i = 0; i < 160; i++) ENGINE.step(state, 0.05);
+      if (demo === 'turret') openTurretPopover(0);
+    } else if (demo === 'feudal') {
+      launchFromWorld({ place: jp, stage: jp.stages[0], equippedSpecial: null });
+      state.player.era = 2;
+      state.enemy.era = 2;
+      state.player.unlockedSlots = 2;
+      state.player.energy = 600;
+      ENGINE.buildTurret(state, 0, 'heavy');
+      ENGINE.buildTurret(state, 1, 'light');
+      ENGINE.spawnUnit(state, 'player', 'ashigaru');
+      ENGINE.spawnUnit(state, 'player', 'samurai_bow');
+      ENGINE.spawnUnit(state, 'player', 'red_samurai');
+      ENGINE.spawnUnit(state, 'enemy', 'ashigaru');
+      ENGINE.spawnUnit(state, 'enemy', 'red_samurai');
+      state.units[0].x = 520; state.units[1].x = 390; state.units[2].x = 580;
+      state.units[3].x = 760; state.units[4].x = 840;
+      state.camX = 0;
+      for (let i = 0; i < 45; i++) ENGINE.step(state, 0.05);
+    } else if (demo === 'modern') {
+      launchFromWorld({ place: jp, stage: jp.stages[1], equippedSpecial: 'wind_rush' });
+      state.player.era = 5;
+      state.enemy.era = 5;
+      state.player.unlockedSlots = 3;
+      state.player.energy = 1400;
+      ENGINE.buildTurret(state, 0, 'heavy');
+      ENGINE.buildTurret(state, 1, 'light');
+      ENGINE.spawnUnit(state, 'player', 'assault');
+      ENGINE.spawnUnit(state, 'player', 'at_rocket');
+      ENGINE.spawnUnit(state, 'player', 'mbt_tank');
+      ENGINE.spawnUnit(state, 'enemy', 'mbt_tank');
+      ENGINE.spawnUnit(state, 'enemy', 'at_rocket');
+      state.units[0].x = 920; state.units[1].x = 790; state.units[2].x = 1010;
+      state.units[3].x = 1230; state.units[4].x = 1350;
+      state.camX = 460;
+      for (let i = 0; i < 35; i++) ENGINE.step(state, 0.05);
+    } else if (demo === 'surreal') {
+      launchFromWorld({ place: jp, stage: jp.stages[1], equippedSpecial: 'ink_wave' });
+      state.player.era = 6;
+      state.enemy.era = 6;
+      state.player.unlockedSlots = 3;
+      state.player.energy = 2400;
+      state.player.specialCooldown = 0;
+      ENGINE.buildTurret(state, 0, 'heavy');
+      ENGINE.buildTurret(state, 1, 'light');
+      ENGINE.spawnUnit(state, 'player', 'shikigami');
+      ENGINE.spawnUnit(state, 'player', 'onmyoji');
+      ENGINE.spawnUnit(state, 'player', 'origami_titan');
+      ENGINE.spawnUnit(state, 'enemy', 'shikigami');
+      ENGINE.spawnUnit(state, 'enemy', 'origami_titan');
+      state.units[0].x = 560; state.units[1].x = 420; state.units[2].x = 640;
+      state.units[3].x = 890; state.units[4].x = 980;
+      ENGINE.triggerSpecial(state);
+      state.camX = 0;
+      for (let i = 0; i < 16; i++) ENGINE.step(state, 0.05);
     }
     updateHud();
   } else {
     openWorldAtlas();
   }
+
   RENDER.onReady(() => {
     lastEraDrawn = -1;
     updateHud();

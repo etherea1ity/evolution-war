@@ -4,10 +4,12 @@ window.EVO_WORLD_UI = (() => {
 
   const WORLD = window.EVO_WORLD;
   const PROGRESS_KEY = 'evolution-war.world.japan.v2';
+  const SPECIAL_KEY = 'evolution-war.meta.special.v1';
   const MAP_W = WORLD.MAP_SIZE.width;   // 1726 lossless PNG
   const MAP_H = WORLD.MAP_SIZE.height;  // 887  lossless PNG
 
   let progress = {};
+  let equippedSpecial = null;
   let selectedPlaceId = 'japan';
   let selectedStageId = 'jp_1';
   let sheetOpen = false;
@@ -97,16 +99,40 @@ window.EVO_WORLD_UI = (() => {
     } catch {
       progress = {};
     }
+    try {
+      equippedSpecial = localStorage.getItem(SPECIAL_KEY) || null;
+    } catch {
+      equippedSpecial = null;
+    }
     const demoProg = new URLSearchParams(window.location.search).get('demo_progress');
     if (demoProg === '1') progress = { jp_1: 3 };
     else if (demoProg === '2') progress = { jp_1: 3, jp_2: 3 };
     else if (demoProg === '3') progress = { jp_1: 3, jp_2: 3, jp_grand: 3 };
+    ensureValidEquippedSpecial();
   }
 
   function saveProgress() {
     try {
       localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress));
+      if (equippedSpecial) localStorage.setItem(SPECIAL_KEY, equippedSpecial);
+      else localStorage.removeItem(SPECIAL_KEY);
     } catch {}
+  }
+
+  function getUnlockedSpecials() {
+    const specs = (window.EVO_DATA && window.EVO_DATA.META_SPECIALS) || [];
+    return specs.filter(s => isCleared(s.unlockBy));
+  }
+
+  function ensureValidEquippedSpecial() {
+    const unlocked = getUnlockedSpecials();
+    if (!unlocked.length) {
+      equippedSpecial = null;
+      return;
+    }
+    if (!equippedSpecial || !unlocked.some(s => s.id === equippedSpecial)) {
+      equippedSpecial = unlocked[0].id;
+    }
   }
 
   function getStars(stageId) {
@@ -762,6 +788,36 @@ window.EVO_WORLD_UI = (() => {
       launchBtn.classList.toggle('is-grand', Boolean(picked.hardMode));
       launchBtn.querySelector('strong').textContent = picked.hardMode ? '困难挑战' : '战斗开始';
     }
+
+    // Meta Special Picker inside Stage Sheet (COMPLETELY HIDDEN until player clears jp_1!)
+    const specRow = $('sheet-special-row');
+    if (specRow) {
+      const unlockedSpecs = getUnlockedSpecials();
+      if (!unlockedSpecs.length) {
+        specRow.hidden = true;
+      } else {
+        ensureValidEquippedSpecial();
+        specRow.hidden = false;
+        specRow.replaceChildren();
+        const lbl = document.createElement('span');
+        lbl.className = 'sheet-special-lbl';
+        lbl.textContent = '局外大招：';
+        specRow.appendChild(lbl);
+        unlockedSpecs.forEach(spec => {
+          const chip = document.createElement('button');
+          chip.type = 'button';
+          chip.className = `sheet-special-chip${equippedSpecial === spec.id ? ' active' : ''}`;
+          chip.title = spec.desc;
+          chip.textContent = spec.name;
+          chip.addEventListener('click', () => {
+            equippedSpecial = spec.id;
+            saveProgress();
+            renderStageSheet();
+          });
+          specRow.appendChild(chip);
+        });
+      }
+    }
   }
 
   function renderAll() {
@@ -886,9 +942,10 @@ window.EVO_WORLD_UI = (() => {
       const place = findPlace(selectedPlaceId);
       const stage = ensureValidStageSelection(place);
       if (!stage || !isStageUnlocked(stage)) return;
+      ensureValidEquippedSpecial();
       sheetOpen = false;
       renderStageSheet();
-      if (callbacks.onLaunch) callbacks.onLaunch({ place, stage });
+      if (callbacks.onLaunch) callbacks.onLaunch({ place, stage, equippedSpecial });
     });
 
     $('btn-atlas-locate')?.addEventListener('click', () => {
@@ -922,16 +979,24 @@ window.EVO_WORLD_UI = (() => {
     if (!mission || !mission.stage || !mission.stage.id) return;
     const id = mission.stage.id;
     const prevCleared = mission.place ? isPlaceCleared(mission.place) : false;
+    const prevSpecs = getUnlockedSpecials().map(s => s.id);
     const clamped = Math.max(1, Math.min(3, Number(stars) || 1));
     if (clamped > getStars(id)) {
       progress[id] = clamped;
+      saveProgress();
+    }
+    const newSpecs = getUnlockedSpecials().filter(s => !prevSpecs.includes(s.id));
+    if (newSpecs.length > 0) {
+      equippedSpecial = newSpecs[0].id;
       saveProgress();
     }
     const nowCleared = mission.place ? isPlaceCleared(mission.place) : false;
     ensureValidStageSelection(mission.place || WORLD.PLACES[0], true);
     renderAll();
     if (!prevCleared && nowCleared) {
-      showToast('日本已通关 · 困难全流程与英国航线已解锁');
+      showToast('日本已通关 · 解锁「浮世大浪」、困难全流程与英国航线');
+    } else if (newSpecs.length > 0) {
+      showToast(`已解锁局外大招「${newSpecs[0].name}」`);
     }
   }
 

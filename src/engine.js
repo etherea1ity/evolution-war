@@ -1,8 +1,17 @@
-// Real-time 2.5D combat simulation engine with chapters, bosses, Lv.2 turrets, knockback & hitstop
+// 2200px Scrollable 7-Era Combat Engine — 3-Slot Upgradeable Turrets, Armor/AP, Shields, Meta Specials & Telegraphed Enemy Barrages
 window.EVO_ENGINE = (() => {
   'use strict';
 
-  const { FIELD, ERAS, INCOME_LEVELS, CHAPTERS, getUnitDef } = window.EVO_DATA;
+  const {
+    FIELD,
+    ERAS,
+    INCOME_LEVELS,
+    TURRET_RACK_EXPANSIONS,
+    CHAPTERS,
+    getUnitDef,
+    getTurretDef,
+    getMetaSpecial,
+  } = window.EVO_DATA;
   const AUDIO = window.EVO_AUDIO;
 
   function createState(chapterIndex = 0, opts = null) {
@@ -13,28 +22,54 @@ window.EVO_ENGINE = (() => {
       ? Math.max(startEra, Math.min(ERAS.length - 1, Number(cfg.maxEra)))
       : ERAS.length - 1;
     const hardMode = Boolean(cfg.hardMode);
-    const halfScale = maxEra < ERAS.length - 1 ? 0.80 : 1.0;
-    const enemyHp = Math.round(ch.enemyHp * halfScale * (hardMode ? 1.18 : 1.0));
-    const startEnergy = startEra >= 1 ? Math.max(ch.startEnergy, 75) : ch.startEnergy;
+    const equippedSpecial = cfg.equippedSpecial || null; // null at start -> special button hidden!
+    const specDef = equippedSpecial ? getMetaSpecial(equippedSpecial) : null;
+
+    const enemyHp = Math.round(ch.enemyHp * (hardMode ? 1.15 : 1.0));
     const enemyStartEra = Math.min(maxEra, Math.max(ch.enemyStartEra, startEra));
+    const enemyTurrets = [null, null, null];
+    if (ch.enemyStartTurret) {
+      const et = ch.enemyStartTurret;
+      const tEra = Math.min(maxEra, et.era);
+      const tDef = getTurretDef(tEra, et.kind || 'light');
+      if (tDef) {
+        enemyTurrets[et.slot || 0] = {
+          era: tEra,
+          kind: et.kind || 'light',
+          level: 1,
+          spent: tDef.cost,
+          cooldown: 1.5,
+          recoil: 0,
+        };
+      }
+    }
+
     return {
       chapterIndex: ch.id,
       chapter: ch,
       startEra,
       maxEra,
       hardMode,
+      equippedSpecial: specDef ? specDef.id : null,
       time: 0,
-      phase: 'title', // 'title' | 'playing' | 'paused' | 'victory' | 'defeat'
+      phase: 'title',
+      camX: 0,
+      camTargetX: null,
       hitstop: 0,
       shake: 0,
       banner: null,
       nextUid: 1,
       waveCursor: 0,
       eventCursor: 0,
-      bossTriggeredByHp: false,
+      bossTriggered: (ch.bossThresholds || []).map(() => false),
       enemyQueue: [],
       enemyQueueTimer: 0,
       enemyContinuousTimer: 0,
+      enemySpecialTimer: (ch.enemySpecialInterval || 48) * 0.85,
+      enemyWarnings: [],
+      inkWaves: [],
+      selectedTurretSlot: -1, // -1 = none open, 0..2 = slot popover open + range preview
+      hoverTurretSlot: -1,
       hoverTurretRange: false,
       stats: {
         kills: 0,
@@ -46,15 +81,15 @@ window.EVO_ENGINE = (() => {
         era: startEra,
         hp: ch.playerHp,
         maxHp: ch.playerHp,
-        energy: startEnergy,
-        incomeLevel: 0,
+        energy: ch.startEnergy,
+        incomeLevel: ch.startIncomeLevel || 0,
         xp: 0,
-        turretEra: -1, // -1 = none, 0 = catapult, 1 = ballista, 2 = cannon
-        turretLevel: 0, // 0 = none, 1 = standard, 2 = fortified (double/heavy!)
-        turretCooldown: 0,
-        turretRecoil: 0,
-        specialCooldown: 12,
-        spawnCooldown: 0,
+        unlockedSlots: 1, // Starts with 1 turret rack slot! Expands up to 3!
+        turrets: [null, null, null],
+        unitCooldowns: [0, 0, 0],
+        unitCooldownMax: [1, 1, 1],
+        specialCooldown: specDef ? Math.round(specDef.cooldown * 0.45) : 0,
+        hasteTimer: 0,
         castlePop: 0,
         castleHitFlash: 0,
       },
@@ -62,10 +97,8 @@ window.EVO_ENGINE = (() => {
         era: enemyStartEra,
         hp: enemyHp,
         maxHp: enemyHp,
-        turretEra: ch.enemyStartTurret >= 0 ? Math.min(maxEra, ch.enemyStartTurret) : -1,
-        turretLevel: ch.enemyStartTurret >= 0 ? 1 : 0,
-        turretCooldown: 1.5,
-        turretRecoil: 0,
+        unlockedSlots: 2,
+        turrets: enemyTurrets,
         castlePop: 0,
         castleHitFlash: 0,
       },
@@ -84,35 +117,19 @@ window.EVO_ENGINE = (() => {
   }
 
   function addShake(state, amount) {
-    state.shake = Math.min(22, Math.max(state.shake, amount));
+    state.shake = Math.min(20, Math.max(state.shake, amount));
   }
 
   function addHitstop(state, seconds) {
     state.hitstop = Math.max(state.hitstop, seconds);
   }
 
-  function addPopup(state, x, y, text, color = '#fff5cc', size = 18) {
-    state.popups.push({
-      x,
-      y,
-      vy: -52,
-      text,
-      color,
-      size,
-      life: 0.95,
-      maxLife: 0.95,
-    });
+  function addPopup(state, x, y, text, color = '#fff5cc', size = 17) {
+    state.popups.push({ x, y, vy: -50, text, color, size, life: 0.92, maxLife: 0.92 });
   }
 
   function addVfx(state, kind, x, y, extra = {}) {
-    state.vfx.push({
-      kind,
-      x,
-      y,
-      age: 0,
-      life: extra.life || 0.35,
-      ...extra,
-    });
+    state.vfx.push({ kind, x, y, age: 0, life: extra.life || 0.35, ...extra });
   }
 
   function spawnDust(state, x, y, count = 4, color = '#f7e6c4') {
@@ -135,9 +152,9 @@ window.EVO_ENGINE = (() => {
 
   function spawnConfetti(state) {
     const colors = ['#ffe066', '#2ec4b6', '#ff6b6b', '#f8efd9', '#ff9f1c', '#7bf1a8'];
-    for (let i = 0; i < 90; i++) {
+    for (let i = 0; i < 95; i++) {
       state.confetti.push({
-        x: FIELD.width * 0.15 + Math.random() * FIELD.width * 0.7,
+        x: state.camX + FIELD.viewWidth * (0.1 + Math.random() * 0.8),
         y: -20 - Math.random() * 180,
         vx: (Math.random() - 0.5) * 180,
         vy: 110 + Math.random() * 170,
@@ -152,9 +169,9 @@ window.EVO_ENGINE = (() => {
 
   function spawnExplosion(state, x, y, radius = 64, showWord = false) {
     addVfx(state, 'explosion', x, y, { radius, life: 0.44 });
-    addShake(state, Math.min(14, radius * 0.14));
-    if (showWord && Math.random() < 0.55) {
-      addPopup(state, x, y - 55, 'BOOM!', '#ffbe0b', 22);
+    addShake(state, Math.min(13, radius * 0.13));
+    if (showWord && Math.random() < 0.45) {
+      addPopup(state, x, y - 55, '轰！', '#ffbe0b', 20);
     }
     for (let i = 0; i < 12; i++) {
       const a = Math.random() * Math.PI * 2;
@@ -176,38 +193,39 @@ window.EVO_ENGINE = (() => {
   function spawnUnit(state, side, unitId, isBoss = false) {
     let baseDef = getUnitDef(unitId);
     if (!baseDef) return null;
-    // Never spawn enemies from eras higher than the stage's maxEra cap (e.g. Stage 1 Stone -> Bronze)!
     if (side === 'enemy' && baseDef.eraIndex > state.maxEra) {
       const capEra = ERAS[state.maxEra];
       const match = capEra.units.find(u => u.role === baseDef.role) || capEra.units[0];
       baseDef = getUnitDef(match.id) || baseDef;
     }
-    const hardScale = (side === 'enemy' && state.hardMode) ? 1.08 : 1.0;
+    const hardScale = (side === 'enemy' && state.hardMode) ? 1.09 : 1.0;
     const scaledBase = hardScale !== 1.0
-      ? { ...baseDef, hp: Math.round(baseDef.hp * hardScale), dmg: Math.round(baseDef.dmg * 1.06) }
+      ? { ...baseDef, hp: Math.round(baseDef.hp * hardScale), dmg: Math.round(baseDef.dmg * 1.07) }
       : baseDef;
+
     const def = isBoss
       ? {
           ...scaledBase,
-          name: `Boss ${scaledBase.name}`,
-          hp: Math.round(scaledBase.hp * 2.8),
-          dmg: Math.round(scaledBase.dmg * 1.45),
-          scale: scaledBase.scale * 1.32,
-          knockback: Math.round(scaledBase.knockback * 1.45),
-          splash: Math.max(scaledBase.splash || 0, 75),
-          xp: 90,
-          bounty: 105,
+          name: `统领 ${scaledBase.cn}`,
+          hp: Math.round(scaledBase.hp * 2.1),
+          dmg: Math.round(scaledBase.dmg * 1.22),
+          shieldMax: scaledBase.shieldMax ? Math.round(scaledBase.shieldMax * 1.45) : 0,
+          scale: scaledBase.scale * 1.26,
+          knockback: Math.round((scaledBase.knockback || 40) * 1.3),
+          splash: Math.max(scaledBase.splash || 0, 76),
+          xp: Math.round((scaledBase.xp || 40) * 2.4),
+          bounty: Math.round((scaledBase.bounty || 30) * 2.8),
         }
       : scaledBase;
 
     const isPlayer = side === 'player';
-    // Step cleanly out of the ground gate arch (not elevated above doorway!)
     const x = isPlayer ? FIELD.leftCastleX + 68 : FIELD.rightCastleX - 68;
     const roadSpan = FIELD.roadBottom - FIELD.roadTop;
     const y = isBoss
       ? FIELD.roadTop + roadSpan * 0.5
       : FIELD.roadTop + 26 + Math.random() * (roadSpan - 52);
 
+    const maxShield = def.shieldMax || 0;
     const unit = {
       uid: state.nextUid++,
       side,
@@ -223,6 +241,9 @@ window.EVO_ENGINE = (() => {
       vz: 48,
       hp: def.hp,
       maxHp: def.hp,
+      shield: maxShield,
+      maxShield,
+      shieldRegenDelay: 0,
       attackTimer: 0.25,
       windup: 0,
       windupMax: 0.18,
@@ -248,18 +269,21 @@ window.EVO_ENGINE = (() => {
     return unit;
   }
 
-  // Player actions
+  // ---- Player Unit Deployment (Per-Unit Independent Cooldown!) ----
   function deployUnit(state, slotIndex) {
     if (state.phase !== 'playing') return false;
     const p = state.player;
     const era = ERAS[p.era];
     const def = era.units[slotIndex];
-    if (!def || p.energy < def.cost || p.spawnCooldown > 0) return false;
+    if (!def || p.energy < def.cost) return false;
+    if ((p.unitCooldowns[slotIndex] || 0) > 0) return false;
     const allyCount = state.units.filter(u => u.side === 'player' && !u.dead).length;
-    if (allyCount >= 28) return false;
+    if (allyCount >= 32) return false;
 
     p.energy -= def.cost;
-    p.spawnCooldown = 0.26;
+    const cd = def.trainCd || 2.5;
+    p.unitCooldowns[slotIndex] = cd;
+    p.unitCooldownMax[slotIndex] = cd;
     state.stats.unitsSpawned++;
     spawnUnit(state, 'player', def.id);
     AUDIO.play('spawn');
@@ -273,92 +297,198 @@ window.EVO_ENGINE = (() => {
     if (!cur || cur.upgradeCost === null || p.energy < cur.upgradeCost) return false;
     p.energy -= cur.upgradeCost;
     p.incomeLevel++;
-    addPopup(state, FIELD.leftCastleX + 24, FIELD.roadTop - 95, `Income Lv.${p.incomeLevel + 1}!`, '#7bf1a8', 19);
+    addPopup(state, FIELD.leftCastleX + 24, FIELD.roadTop - 95, `产能 Lv.${p.incomeLevel + 1}!`, '#7bf1a8', 19);
     AUDIO.play('upgrade');
     return true;
   }
 
-  function getTurretAction(state) {
-    const p = state.player;
-    const eraTurret = ERAS[p.era].turret;
-    if (p.turretEra < p.era) {
-      const cost = p.turretEra >= 0 ? Math.round(eraTurret.cost * 0.75) : eraTurret.cost;
-      return {
-        mode: p.turretEra >= 0 ? 'UPG' : 'BUILD',
-        name: eraTurret.name,
-        cn: eraTurret.cn,
-        cost,
-        nextEra: p.era,
-        nextLevel: 1,
-      };
-    }
-    if (p.turretLevel < 2) {
-      return {
-        mode: 'LV.2',
-        name: eraTurret.lv2Name,
-        cn: eraTurret.lv2Cn,
-        cost: eraTurret.lv2Cost,
-        nextEra: p.era,
-        nextLevel: 2,
-      };
-    }
-    return null; // Maxed for current era!
+  // ---- 3-Slot Independent Turret Rack System (Expand / Build Light|Heavy / Upgrade Lv.1-3 / Sell!) ----
+  function getNextRackExpansion(state) {
+    const nextSlot = state.player.unlockedSlots;
+    return TURRET_RACK_EXPANSIONS[nextSlot] || null;
   }
 
-  function getTurretCost(state) {
-    const act = getTurretAction(state);
-    return act ? act.cost : null;
-  }
-
-  function buildOrUpgradeTurret(state) {
+  function expandTurretRack(state) {
     if (state.phase !== 'playing') return false;
     const p = state.player;
-    const act = getTurretAction(state);
-    if (!act || p.energy < act.cost) return false;
-    p.energy -= act.cost;
-    p.turretEra = act.nextEra;
-    p.turretLevel = act.nextLevel;
-    p.turretCooldown = 0.3;
-    p.turretRecoil = 1.0;
-    // Place toast cleanly over castle roof, below top-left HP & Evolution bars!
-    addPopup(state, FIELD.leftCastleX + 16, FIELD.roadTop - 108, `${act.name}!`, '#ffd166', 20);
-    spawnDust(state, FIELD.leftCastleX, FIELD.roadTop - 95, 10, '#fff1d0');
-    addShake(state, 5.5);
+    const exp = getNextRackExpansion(state);
+    if (!exp || p.energy < exp.cost) return false;
+    p.energy -= exp.cost;
+    p.unlockedSlots++;
+    p.maxHp += exp.hpBonus;
+    p.hp = Math.min(p.maxHp, p.hp + exp.hpBonus);
+    p.castlePop = 0.8;
+    addPopup(state, FIELD.leftCastleX + 18, FIELD.roadTop - 122, `${exp.name} +${exp.hpBonus}HP`, '#ffe066', 18);
+    spawnDust(state, FIELD.leftCastleX, FIELD.roadTop - 75, 10, '#fff1d0');
+    addShake(state, 6);
     AUDIO.play('build');
     return true;
   }
 
+  function getTurretStats(turret) {
+    if (!turret) return null;
+    const def = getTurretDef(turret.era, turret.kind);
+    if (!def) return null;
+    const lv = turret.level || 1;
+    const dmgMult = lv === 1 ? 1.0 : lv === 2 ? 1.38 : 0.92; // Lv.3 fires twin burst (2 * 0.92 = 1.84x!)
+    const rateMult = lv === 1 ? 1.0 : lv === 2 ? 0.88 : 0.82;
+    const rangeBonus = (lv - 1) * 35;
+    return {
+      def,
+      level: lv,
+      dmg: Math.round(def.dmg * dmgMult),
+      rate: def.rate * rateMult,
+      range: def.range + rangeBonus,
+      shots: lv >= 3 ? 2 : 1,
+      splash: def.splash || 0,
+      pierce: def.pierce || 0,
+      armorPierce: Boolean(def.armorPierce),
+      knockback: def.knockback || 30,
+    };
+  }
+
+  function getTurretUpgradeCost(turret) {
+    if (!turret || turret.level >= 3) return null;
+    const def = getTurretDef(turret.era, turret.kind);
+    if (!def || !def.upgradeCosts) return null;
+    return def.upgradeCosts[turret.level - 1] || null;
+  }
+
+  function getTurretSellRefund(turret) {
+    if (!turret) return 0;
+    return Math.round((turret.spent || 40) * 0.65);
+  }
+
+  function buildTurret(state, slotIdx, kind = 'light') {
+    if (state.phase !== 'playing') return false;
+    const p = state.player;
+    if (slotIdx < 0 || slotIdx >= p.unlockedSlots || p.turrets[slotIdx]) return false;
+    const def = getTurretDef(p.era, kind);
+    if (!def || p.energy < def.cost) return false;
+    p.energy -= def.cost;
+    p.turrets[slotIdx] = {
+      era: p.era,
+      kind,
+      level: 1,
+      spent: def.cost,
+      cooldown: 0.35,
+      recoil: 1.0,
+    };
+    addPopup(state, FIELD.leftCastleX + 20, FIELD.roadTop - 110 - slotIdx * 18, `建成 ${def.cn}!`, '#ffd166', 18);
+    spawnDust(state, FIELD.leftCastleX, FIELD.roadTop - 95, 8, '#fff1d0');
+    addShake(state, 5);
+    AUDIO.play('build');
+    return true;
+  }
+
+  function upgradeTurret(state, slotIdx) {
+    if (state.phase !== 'playing') return false;
+    const p = state.player;
+    const t = p.turrets[slotIdx];
+    const cost = getTurretUpgradeCost(t);
+    if (!t || cost === null || p.energy < cost) return false;
+    p.energy -= cost;
+    t.level++;
+    t.spent += cost;
+    t.recoil = 0.9;
+    const def = getTurretDef(t.era, t.kind);
+    addPopup(state, FIELD.leftCastleX + 20, FIELD.roadTop - 110 - slotIdx * 18, `${def.cn} Lv.${t.level}!`, '#ffe066', 18);
+    addShake(state, 5);
+    AUDIO.play('upgrade');
+    return true;
+  }
+
+  function sellTurret(state, slotIdx) {
+    if (state.phase !== 'playing') return false;
+    const p = state.player;
+    const t = p.turrets[slotIdx];
+    if (!t) return false;
+    const refund = getTurretSellRefund(t);
+    p.energy = Math.min(9999, p.energy + refund);
+    p.turrets[slotIdx] = null;
+    addPopup(state, FIELD.leftCastleX + 20, FIELD.roadTop - 100, `拆除 +${refund}`, '#80ed99', 17);
+    AUDIO.play('spawn');
+    return true;
+  }
+
+  // Convenience action for 'B' hotkey / quick turret button
+  function getTurretAction(state) {
+    const p = state.player;
+    // 1. If any unlocked slot is empty, offer current era's light turret
+    for (let i = 0; i < p.unlockedSlots; i++) {
+      if (!p.turrets[i]) {
+        const def = getTurretDef(p.era, 'light');
+        return { kind: 'build', slot: i, cn: def.cn, cost: def.cost };
+      }
+    }
+    // 2. Otherwise offer upgrading lowest-level turret
+    for (let i = 0; i < p.unlockedSlots; i++) {
+      const c = getTurretUpgradeCost(p.turrets[i]);
+      if (c !== null) {
+        const def = getTurretDef(p.turrets[i].era, p.turrets[i].kind);
+        return { kind: 'upgrade', slot: i, cn: `${def.cn} Lv.${p.turrets[i].level + 1}`, cost: c };
+      }
+    }
+    // 3. Otherwise offer expanding turret rack
+    const exp = getNextRackExpansion(state);
+    if (exp) return { kind: 'expand', slot: exp.slot, cn: exp.name, cost: exp.cost };
+    return null;
+  }
+
+  function getTurretCost(state) {
+    const a = getTurretAction(state);
+    return a ? a.cost : null;
+  }
+
+  function buildOrUpgradeTurret(state) {
+    const a = getTurretAction(state);
+    if (!a) return false;
+    if (a.kind === 'build') return buildTurret(state, a.slot, 'light');
+    if (a.kind === 'upgrade') return upgradeTurret(state, a.slot);
+    if (a.kind === 'expand') return expandTurretRack(state);
+    return false;
+  }
+
+  // ---- Dual-Cost Evolution (XP + Gold!) + Japan Passive「维新疾风」----
   function canEvolve(state) {
     const p = state.player;
     const era = ERAS[p.era];
-    return p.era < state.maxEra && era.evoXpNeeded !== null && p.xp >= era.evoXpNeeded;
+    return p.era < state.maxEra
+      && era.evoXpNeeded !== null
+      && p.xp >= era.evoXpNeeded
+      && p.energy >= (era.evoGoldCost || 0);
   }
 
   function evolvePlayer(state) {
     if (state.phase !== 'playing' || !canEvolve(state)) return false;
     const p = state.player;
-    const needed = ERAS[p.era].evoXpNeeded;
-    p.xp -= needed;
+    const oldEra = ERAS[p.era];
+    p.xp -= oldEra.evoXpNeeded;
+    p.energy -= (oldEra.evoGoldCost || 0);
     p.era++;
+    const newEra = ERAS[p.era];
     p.castlePop = 1.0;
-    p.hp = Math.min(p.maxHp, p.hp + Math.round(p.maxHp * 0.22));
-    p.specialCooldown = Math.min(p.specialCooldown, 4);
+    const bonusHp = newEra.castleHpBonus || 0;
+    p.maxHp += bonusHp;
+    p.hp = Math.min(p.maxHp, p.hp + bonusHp + Math.round(p.maxHp * 0.16));
+    p.hasteTimer = Math.max(p.hasteTimer, 5.0); // Japan Passive: 维新疾风 5s Haste!
+    p.unitCooldowns = [0, 0, 0]; // Fresh era troops ready immediately!
     state.stats.evolutions++;
 
-    const newEra = ERAS[p.era];
-    AUDIO.setBgmEra(p.era);
+    AUDIO.setBgmEra(Math.min(2, p.era));
     addVfx(state, 'evoBurst', FIELD.leftCastleX, FIELD.roadTop - 15, { life: 0.95, color: newEra.accent });
-    addShake(state, 16);
+    addShake(state, 15);
     addHitstop(state, 0.08);
-    showBanner(state, `EVOLVED! ${newEra.name} (${newEra.cn})`, '#ffe066', 3.0);
-    addPopup(state, FIELD.leftCastleX + 36, FIELD.roadTop - 115, `${newEra.name.toUpperCase()}!`, '#ffe066', 26);
+    showBanner(state, `时代进化 · ${newEra.cn}（维新疾风 5s！）`, '#ffe066', 3.0);
+    addPopup(state, FIELD.leftCastleX + 36, FIELD.roadTop - 115, `${newEra.cn}！`, '#ffe066', 24);
 
+    // Evolution shockwave pushes back enemies pressing our gate!
     for (const u of state.units) {
       if (u.side === 'enemy' && !u.dead) {
         const dist = u.x - FIELD.leftCastleX;
-        if (dist < 540) {
-          const factor = 1 - dist / 540;
-          applyDamageToUnit(state, u, 30 + p.era * 18, 1, 145 + factor * 165, true);
+        if (dist < 620) {
+          const factor = 1 - dist / 620;
+          applyDamageToUnit(state, u, 36 + p.era * 24, 1, 160 + factor * 180, true, true);
         }
       }
     }
@@ -366,68 +496,90 @@ window.EVO_ENGINE = (() => {
     return true;
   }
 
+  // ---- Meta Specials (ONLY available once unlocked & equipped outside battle!) ----
   function triggerSpecial(state) {
-    if (state.phase !== 'playing') return false;
+    if (state.phase !== 'playing' || !state.equippedSpecial) return false;
     const p = state.player;
     if (p.specialCooldown > 0) return false;
-    const era = ERAS[p.era];
-    const spec = era.special;
+    const spec = getMetaSpecial(state.equippedSpecial);
+    if (!spec) return false;
     p.specialCooldown = spec.cooldown;
 
-    showBanner(state, `${spec.name}! (${spec.cn})`, era.accent, 2.0);
     AUDIO.play('special');
-
-    const enemies = state.units.filter(u => u.side === 'enemy' && !u.dead);
-    for (let i = 0; i < spec.count; i++) {
-      let tx, ty;
-      if (enemies.length > 0 && Math.random() < 0.8) {
-        const pick = enemies[Math.floor(Math.random() * enemies.length)];
-        tx = Math.min(FIELD.rightCastleX - 30, Math.max(FIELD.leftCastleX + 120, pick.x + (Math.random() - 0.5) * 140));
-        ty = FIELD.roadTop + 20 + Math.random() * (FIELD.roadBottom - FIELD.roadTop - 40);
-      } else {
-        tx = FIELD.leftCastleX + 220 + Math.random() * (FIELD.rightCastleX - FIELD.leftCastleX - 280);
-        ty = FIELD.roadTop + 20 + Math.random() * (FIELD.roadBottom - FIELD.roadTop - 40);
+    if (spec.id === 'wind_rush') {
+      p.hasteTimer = Math.max(p.hasteTimer, spec.duration || 7.0);
+      for (const u of state.units) {
+        if (u.side === 'player' && !u.dead) {
+          u.hp = Math.min(u.maxHp, u.hp + Math.round(u.maxHp * 0.22));
+          if (u.maxShield > 0) u.shield = Math.min(u.maxShield, u.shield + Math.round(u.maxShield * 0.35));
+          addVfx(state, 'spark', u.x, u.y - 34, { life: 0.3, size: 22, color: '#7bf1a8' });
+        }
       }
-      state.skyStrikes.push({
-        kind: spec.id,
-        delay: i * (spec.id === 'arrows' ? 0.065 : 0.11),
-        x: tx - 140,
-        y: ty,
-        z: 460 + Math.random() * 110,
-        tx,
-        ty,
-        dmg: spec.dmg,
-        knockback: spec.knockback,
-        speed: spec.id === 'arrows' ? 940 : 720,
-      });
+      showBanner(state, '维新疾风！全军移速攻速爆发！', '#7bf1a8', 2.6);
+      return true;
     }
-    return true;
+
+    if (spec.id === 'ink_wave') {
+      state.inkWaves.push({
+        x: FIELD.leftCastleX + 40,
+        speed: 880,
+        dmg: spec.dmg + p.era * 28,
+        knockback: spec.knockback || 145,
+        hitIds: [],
+      });
+      addShake(state, 12);
+      showBanner(state, '浮世大浪 · 万符降世！', '#5ce1d6', 2.6);
+      return true;
+    }
+    return false;
   }
 
-  function applyDamageToUnit(state, target, dmg, pushDir, knockback = 25, isHeavy = false) {
+  // ---- Damage with Armor, Armor-Pierce, and Regenerating Barrier Shields! ----
+  function applyDamageToUnit(state, target, rawDmg, pushDir, knockback = 25, isHeavy = false, armorPierce = false) {
     if (target.dead) return;
-    target.hp -= dmg;
-    target.hitFlash = 0.14;
-
-    const resist = target.isBoss ? 0.25 : target.def.role === 'heavy' ? 0.52 : 1.0;
-    const kb = knockback * resist;
-    if (kb > 8) {
-      target.vx += pushDir * kb * 3.1;
-      target.vz = Math.max(target.vz, Math.min(260, kb * 2.2));
+    let dmg = rawDmg;
+    const armor = target.def.armor || 0;
+    if (armor > 0 && !armorPierce) {
+      dmg = Math.max(2, Math.round(rawDmg * (1 - armor)));
     }
 
-    addVfx(state, 'spark', target.x, target.y - 28 - target.z, {
-      life: 0.22,
-      size: isHeavy ? 30 : 16,
-      color: isHeavy ? '#ffbe0b' : '#fff3b0',
-    });
+    target.hitFlash = 0.14;
+    target.shieldRegenDelay = 4.5;
 
-    if (isHeavy) {
-      addHitstop(state, 0.032);
-      addShake(state, 5.5);
-      if (dmg >= 48 && Math.random() < 0.3) {
-        addPopup(state, target.x, target.y - 68, 'SMASH!', '#ffdd57', 17);
+    // Absorb into Barrier Shield first!
+    if (target.shield > 0) {
+      const shieldHit = armorPierce ? Math.round(dmg * 1.25) : dmg;
+      if (target.shield >= shieldHit) {
+        target.shield -= shieldHit;
+        dmg = 0;
+        addVfx(state, 'spark', target.x, target.y - 32 - target.z, { life: 0.22, size: 24, color: '#6ee7df' });
+      } else {
+        dmg -= target.shield;
+        target.shield = 0;
+        addPopup(state, target.x, target.y - 60, '破盾！', '#7efce6', 16);
       }
+    }
+
+    if (dmg > 0) target.hp -= dmg;
+
+    const resist = target.isBoss ? 0.24 : target.def.role === 'heavy' ? 0.48 : 1.0;
+    const kb = knockback * resist;
+    if (kb > 8) {
+      target.vx += pushDir * kb * 2.9;
+      target.vz = Math.max(target.vz, Math.min(240, kb * 2.0));
+    }
+
+    if (dmg > 0) {
+      addVfx(state, 'spark', target.x, target.y - 28 - target.z, {
+        life: 0.22,
+        size: isHeavy ? 30 : 16,
+        color: (armor > 0 && !armorPierce) ? '#cbd5e1' : isHeavy ? '#ffbe0b' : '#fff3b0',
+      });
+    }
+
+    if (isHeavy && dmg > 0) {
+      addHitstop(state, 0.028);
+      addShake(state, 5.0);
     }
 
     if (target.hp <= 0) {
@@ -442,22 +594,22 @@ window.EVO_ENGINE = (() => {
       if (target.side === 'enemy') {
         state.stats.kills++;
         const p = state.player;
-        const gainedBounty = Math.round(target.def.bounty);
-        const gainedXp = Math.round(target.def.xp * state.chapter.xpMult);
-        p.energy += gainedBounty;
+        const gainedBounty = Math.round(target.def.bounty || 12);
+        const gainedXp = Math.round((target.def.xp || 16) * state.chapter.xpMult);
+        p.energy = Math.min(9999, p.energy + gainedBounty);
 
         if (target.isBoss) {
           state.stats.bossesSlain++;
-          showBanner(state, 'BOSS DEFEATED! +XP & ENERGY (统领已斩！)', '#7bf1a8', 2.4);
+          showBanner(state, `统领已斩！+${gainedBounty} 军费`, '#7bf1a8', 2.4);
           spawnExplosion(state, target.x, target.y - 25, 92, false);
           AUDIO.play('upgrade');
         }
 
         if (p.era < state.maxEra && ERAS[p.era].evoXpNeeded !== null) {
           p.xp = Math.min(ERAS[p.era].evoXpNeeded, p.xp + gainedXp);
-          addPopup(state, target.x, target.y - 44, `+${gainedXp} XP`, '#ffe066', target.isBoss ? 24 : 15);
+          addPopup(state, target.x, target.y - 44, `+${gainedXp} XP`, '#ffe066', target.isBoss ? 22 : 14);
         } else {
-          addPopup(state, target.x, target.y - 44, `+${gainedBounty}`, '#80ed99', target.isBoss ? 24 : 15);
+          addPopup(state, target.x, target.y - 44, `+${gainedBounty}`, '#80ed99', target.isBoss ? 22 : 14);
         }
       }
     }
@@ -467,41 +619,46 @@ window.EVO_ENGINE = (() => {
     const camp = state[targetSide];
     camp.hp = Math.max(0, camp.hp - dmg);
     camp.castleHitFlash = 0.16;
-    addShake(state, dmg > 45 ? 8 : 3.5);
+    addShake(state, dmg > 50 ? 7.5 : 3.2);
     addVfx(state, 'spark', impactX, impactY, { life: 0.24, size: 22, color: '#ff9f1c' });
     spawnDust(state, impactX, impactY + 25, 4, '#ead4b0');
 
     if (camp.hp <= 0 && state.phase === 'playing') {
       state.phase = targetSide === 'enemy' ? 'victory' : 'defeat';
-      spawnExplosion(state, targetSide === 'enemy' ? FIELD.rightCastleX : FIELD.leftCastleX, FIELD.roadTop - 10, 125, true);
+      spawnExplosion(state, targetSide === 'enemy' ? FIELD.rightCastleX : FIELD.leftCastleX, FIELD.roadTop - 10, 130, true);
       if (state.phase === 'victory') spawnConfetti(state);
-      addShake(state, 20);
+      addShake(state, 18);
       AUDIO.stopBgm();
       AUDIO.play(state.phase === 'victory' ? 'win' : 'lose');
-    } else if (targetSide === 'enemy' && !state.bossTriggeredByHp && camp.hp <= camp.maxHp * 0.55 && state.phase === 'playing') {
-      // Battle-Cats style Last-Stand Boss Counterattack if player pushes enemy fortress below 55% HP early!
-      const pendingBossWave = state.chapter.waves.slice(state.waveCursor).find(w => w.boss);
-      if (pendingBossWave) {
-        state.bossTriggeredByHp = true;
-        showBanner(state, pendingBossWave.banner || '⚠ BOSS COUNTERATTACK! (敌军统领反扑！)', '#ff4d6d', 3.0);
-        spawnUnit(state, 'enemy', pendingBossWave.boss, true);
-        for (const id of pendingBossWave.units) state.enemyQueue.push({ id, boss: false });
-        // Knock back close player troops at enemy gate to give the Boss dramatic entrance space!
-        for (const u of state.units) {
-          if (u.side === 'player' && !u.dead && FIELD.rightCastleX - u.x < 340) {
-            u.vx -= 220;
-            u.vz = Math.max(u.vz, 130);
+      return;
+    }
+
+    // Multi-threshold Boss Counterattacks on enemy fortress HP lines!
+    if (targetSide === 'enemy' && state.phase === 'playing') {
+      const thresholds = state.chapter.bossThresholds || [];
+      thresholds.forEach((b, idx) => {
+        if (state.bossTriggered[idx]) return;
+        if (camp.hp <= camp.maxHp * b.hpRatio) {
+          state.bossTriggered[idx] = true;
+          showBanner(state, b.banner || '⚠ 敌军统领反扑！', '#ff5268', 3.0);
+          spawnUnit(state, 'enemy', b.unit, true);
+          for (const esc of (b.escort || [])) state.enemyQueue.push({ id: esc, boss: false });
+          for (const u of state.units) {
+            if (u.side === 'player' && !u.dead && FIELD.rightCastleX - u.x < 360) {
+              u.vx -= 220;
+              u.vz = Math.max(u.vz, 125);
+            }
           }
+          addShake(state, 12);
         }
-        addShake(state, 12);
-      }
+      });
     }
   }
 
   function releaseUnitAttack(state, u) {
     const enemySide = u.side === 'player' ? 'enemy' : 'player';
     const def = u.def;
-    const isRanged = def.role === 'ranged' || def.weapon === 'bomb';
+    const isRanged = def.role === 'ranged' || def.weapon === 'bomb' || def.weapon === 'musket' || def.weapon === 'cannon' || def.weapon === 'inkbolt' || def.weapon === 'inkwave';
     u.attackAnimMax = def.role === 'heavy' || u.isBoss ? 0.34 : 0.26;
     u.attackAnim = u.attackAnimMax;
 
@@ -512,7 +669,7 @@ window.EVO_ENGINE = (() => {
       const isHeavy = def.role === 'heavy' || u.isBoss;
       addVfx(state, 'slash', u.x + u.dir * 30, u.y - 32, {
         dir: u.dir,
-        radius: isHeavy ? 48 : 32,
+        radius: isHeavy ? 50 : 32,
         color: u.side === 'player' ? '#ffdd57' : '#ff6b6b',
         life: 0.22,
       });
@@ -522,7 +679,7 @@ window.EVO_ENGINE = (() => {
         const strikeX = u.x + u.dir * (def.range * 0.65);
         for (const t of state.units) {
           if (t.side === enemySide && !t.dead && Math.hypot(t.x - strikeX, (t.y - u.y) * 1.4) <= def.splash) {
-            applyDamageToUnit(state, t, def.dmg, u.dir, def.knockback, true);
+            applyDamageToUnit(state, t, def.dmg, u.dir, def.knockback, true, Boolean(def.armorPierce));
             hitAny = true;
           }
         }
@@ -532,7 +689,6 @@ window.EVO_ENGINE = (() => {
         }
         if (hitAny) AUDIO.play('heavyHit');
       } else {
-        // Fallback retarget if original melee target died or was knocked back during windup!
         if (!target || Math.abs(target.x - u.x) > def.range + 28) {
           let alt = null;
           let altDist = def.range + 28;
@@ -547,7 +703,7 @@ window.EVO_ENGINE = (() => {
           target = alt;
         }
         if (target && Math.abs(target.x - u.x) <= def.range + 28) {
-          applyDamageToUnit(state, target, def.dmg, u.dir, def.knockback, isHeavy);
+          applyDamageToUnit(state, target, def.dmg, u.dir, def.knockback, isHeavy, Boolean(def.armorPierce));
           AUDIO.play(isHeavy ? 'heavyHit' : 'hit');
         } else if (Math.abs(enemyCastleX - u.x) <= def.range + 28) {
           applyDamageToCastle(state, enemySide, def.dmg, enemyCastleX, u.y - 25);
@@ -560,12 +716,13 @@ window.EVO_ENGINE = (() => {
     const tx = target ? target.x : enemyCastleX;
     const ty = target ? target.y : u.y;
     const dist = Math.max(40, Math.hypot(tx - u.x, ty - u.y));
-    const travel = Math.max(0.1, dist / def.projSpeed);
+    const speed = def.projSpeed || 720;
+    const travel = Math.max(0.1, dist / speed);
 
-    if (def.weapon === 'musket') {
+    if (def.weapon === 'musket' || def.weapon === 'cannon') {
       addVfx(state, 'muzzle', u.x + u.dir * 34, u.y - 38, { dir: u.dir, life: 0.14 });
-      AUDIO.play('musket');
-    } else if (def.weapon === 'bow') {
+      AUDIO.play(def.weapon === 'cannon' ? 'cannon' : 'musket');
+    } else if (def.weapon === 'bow' || def.weapon === 'inkbolt') {
       AUDIO.play('arrow');
     } else {
       AUDIO.play('spawn');
@@ -580,89 +737,92 @@ window.EVO_ENGINE = (() => {
       startZ: 36,
       tx,
       ty,
-      arc: def.projArc || 50,
+      arc: def.projArc || 32,
       elapsed: 0,
       travel,
       dmg: def.dmg,
       splash: def.splash || 0,
-      pierce: 0,
-      knockback: def.knockback,
+      pierce: def.pierce || 0,
+      armorPierce: Boolean(def.armorPierce),
+      knockback: def.knockback || 24,
       hitIds: [],
     });
   }
 
-  function updateTurret(state, side, dt) {
+  // ---- Update All 3 Independent Turret Slots for Both Sides ----
+  function updateTurrets(state, side, dt) {
     const camp = state[side];
-    if (camp.turretRecoil > 0) camp.turretRecoil = Math.max(0, camp.turretRecoil - dt * 3.8);
-    if (camp.turretEra < 0) return;
-
-    camp.turretCooldown = Math.max(0, camp.turretCooldown - dt);
-    if (camp.turretCooldown > 0) return;
-
-    const turret = ERAS[camp.turretEra].turret;
-    const isLv2 = camp.turretLevel >= 2;
     const isPlayer = side === 'player';
-    const originX = isPlayer ? FIELD.leftCastleX + 8 : FIELD.rightCastleX - 8;
     const enemySide = isPlayer ? 'enemy' : 'player';
+    const originX = isPlayer ? FIELD.leftCastleX + 8 : FIELD.rightCastleX - 8;
 
-    let best = null;
-    let bestDist = Infinity;
-    for (const u of state.units) {
-      if (u.side !== enemySide || u.dead) continue;
-      const dist = isPlayer ? u.x - originX : originX - u.x;
-      if (dist > 20 && dist <= turret.range && dist < bestDist) {
-        best = u;
-        bestDist = dist;
+    for (let slot = 0; slot < camp.turrets.length; slot++) {
+      const t = camp.turrets[slot];
+      if (!t) continue;
+      if (t.recoil > 0) t.recoil = Math.max(0, t.recoil - dt * 3.8);
+      t.cooldown = Math.max(0, t.cooldown - dt);
+      if (t.cooldown > 0) continue;
+
+      const stats = getTurretStats(t);
+      if (!stats) continue;
+
+      let best = null;
+      let bestDist = Infinity;
+      for (const u of state.units) {
+        if (u.side !== enemySide || u.dead) continue;
+        const dist = isPlayer ? u.x - originX : originX - u.x;
+        if (dist > 15 && dist <= stats.range && dist < bestDist) {
+          best = u;
+          bestDist = dist;
+        }
       }
-    }
-    if (!best) return;
+      if (!best) continue;
 
-    camp.turretCooldown = turret.rate * (isLv2 ? 0.86 : 1.0);
-    camp.turretRecoil = 1.0;
+      t.cooldown = stats.rate;
+      t.recoil = 1.0;
 
-    // Lv.2 Fortified weapons fire twin shots (Heavy Catapult, Twin Ballista, Double-Barrel Cannon!)
-    const shots = isLv2 ? 2 : 1;
-    const dmgScale = isLv2 ? 0.72 : 1.0; // Twin shots = ~1.44x total burst + wider coverage!
+      const startZ = slot === 0 ? 158 : slot === 1 ? 112 : 76;
+      const sxOffset = slot === 2 ? (isPlayer ? 56 : -56) : (isPlayer ? 22 : -22);
 
-    if (turret.id === 'cannon') {
-      addVfx(state, 'muzzle', originX + (isPlayer ? 44 : -44), FIELD.roadTop - 72, {
-        dir: isPlayer ? 1 : -1,
-        scale: isLv2 ? 2.2 : 1.8,
-        life: 0.24,
-      });
-      spawnDust(state, originX + (isPlayer ? 38 : -38), FIELD.roadTop - 68, isLv2 ? 9 : 6, '#f6efe0');
-      addShake(state, isLv2 ? 9 : 7);
-      AUDIO.play('cannon');
-    } else if (turret.id === 'ballista') {
-      AUDIO.play('arrow');
-    } else {
-      AUDIO.play('hit');
-    }
+      if (stats.def.weapon === 'cannon' || stats.def.weapon === 'musket') {
+        addVfx(state, 'muzzle', originX + sxOffset + (isPlayer ? 24 : -24), FIELD.roadTop + 20 - startZ, {
+          dir: isPlayer ? 1 : -1,
+          scale: stats.def.weapon === 'cannon' ? 1.8 : 1.1,
+          life: 0.2,
+        });
+        AUDIO.play(stats.def.weapon === 'cannon' ? 'cannon' : 'musket');
+      } else if (stats.def.weapon === 'ballista' || stats.def.weapon === 'bow' || stats.def.weapon === 'inkbolt') {
+        AUDIO.play('arrow');
+      } else {
+        AUDIO.play('hit');
+      }
 
-    for (let s = 0; s < shots; s++) {
-      const spreadX = s === 0 ? 0 : (isPlayer ? 44 : -44);
-      const spreadY = s === 0 ? 0 : (Math.random() - 0.5) * 34;
-      const leadX = best.x + (isPlayer ? -16 : 16) + spreadX;
-      const travel = Math.max(0.16, Math.abs(leadX - originX) / turret.projSpeed) + s * 0.08;
+      for (let s = 0; s < stats.shots; s++) {
+        const spreadX = s === 0 ? 0 : (isPlayer ? 42 : -42);
+        const spreadY = s === 0 ? 0 : (Math.random() - 0.5) * 30;
+        const leadX = best.x + (isPlayer ? -14 : 14) + spreadX;
+        const travel = Math.max(0.14, Math.abs(leadX - originX) / (stats.def.projSpeed || 720)) + s * 0.08;
 
-      state.projectiles.push({
-        side,
-        dir: isPlayer ? 1 : -1,
-        weapon: turret.id,
-        startX: originX + (isPlayer ? 24 : -24),
-        startY: FIELD.roadTop + 20,
-        startZ: 155,
-        tx: leadX,
-        ty: Math.max(FIELD.roadTop + 16, Math.min(FIELD.roadBottom - 16, best.y + spreadY)),
-        arc: turret.projArc + s * 18,
-        elapsed: 0,
-        travel,
-        dmg: Math.round(turret.dmg * dmgScale),
-        splash: turret.splash || 0,
-        pierce: turret.pierce || 0,
-        knockback: turret.knockback,
-        hitIds: [],
-      });
+        state.projectiles.push({
+          side,
+          dir: isPlayer ? 1 : -1,
+          weapon: stats.def.weapon,
+          startX: originX + sxOffset,
+          startY: FIELD.roadTop + 20,
+          startZ,
+          tx: leadX,
+          ty: Math.max(FIELD.roadTop + 16, Math.min(FIELD.roadBottom - 16, best.y + spreadY)),
+          arc: (stats.def.projArc || 45) + s * 14,
+          elapsed: 0,
+          travel,
+          dmg: stats.dmg,
+          splash: stats.splash,
+          pierce: stats.pierce,
+          armorPierce: stats.armorPierce,
+          knockback: stats.knockback,
+          hitIds: [],
+        });
+      }
     }
   }
 
@@ -670,7 +830,6 @@ window.EVO_ENGINE = (() => {
     const ch = state.chapter;
     const e = state.enemy;
 
-    // Scripted chapter events (enemy evolutions & enemy turret upgrades!)
     while (state.eventCursor < ch.enemyEvents.length && ch.enemyEvents[state.eventCursor].at <= state.time) {
       const ev = ch.enemyEvents[state.eventCursor++];
       if (ev.kind === 'evolve') {
@@ -679,35 +838,35 @@ window.EVO_ENGINE = (() => {
           e.era = targetEra;
           e.castlePop = 1.0;
           addVfx(state, 'evoBurst', FIELD.rightCastleX, FIELD.roadTop - 15, { life: 0.9, color: '#ff595e' });
-          addShake(state, 11);
+          addShake(state, 10);
           if (ev.banner) showBanner(state, ev.banner, '#ff6b6b', 2.8);
           AUDIO.play('evolve');
         }
       } else if (ev.kind === 'turret') {
-        e.turretEra = Math.min(state.maxEra, ev.era);
-        e.turretLevel = 1;
-        e.turretRecoil = 0.85;
+        const tEra = Math.min(state.maxEra, ev.era);
+        const tDef = getTurretDef(tEra, ev.turretKind || 'light');
+        if (tDef) {
+          e.turrets[ev.slot || 0] = {
+            era: tEra,
+            kind: ev.turretKind || 'light',
+            level: 1,
+            spent: tDef.cost,
+            cooldown: 1.0,
+            recoil: 0.85,
+          };
+        }
       }
     }
 
-    // Scripted waves + Boss waves
     while (state.waveCursor < ch.waves.length && ch.waves[state.waveCursor].at <= state.time) {
       const wave = ch.waves[state.waveCursor++];
-      if (wave.boss && !state.bossTriggeredByHp) {
-        if (wave.banner) showBanner(state, wave.banner, '#ff4d6d', 3.0);
-        state.enemyQueue.push({ id: wave.boss, boss: true });
-      } else if (wave.boss) {
-        state.bossTriggeredByHp = false; // Reset for Chapter 2/3's second Boss wave!
-      } else if (wave.banner) {
-        showBanner(state, wave.banner, '#ff6b6b', 3.0);
-      }
       for (const id of wave.units) state.enemyQueue.push({ id, boss: false });
     }
 
     if (state.waveCursor >= ch.waves.length) {
       state.enemyContinuousTimer -= dt;
       if (state.enemyContinuousTimer <= 0) {
-        state.enemyContinuousTimer = 13;
+        state.enemyContinuousTimer = state.hardMode ? 17.5 : 19.5;
         for (const id of ch.endlessWave) state.enemyQueue.push({ id, boss: false });
       }
     }
@@ -715,10 +874,34 @@ window.EVO_ENGINE = (() => {
     state.enemyQueueTimer = Math.max(0, state.enemyQueueTimer - dt);
     if (state.enemyQueue.length > 0 && state.enemyQueueTimer <= 0) {
       const activeEnemies = state.units.filter(u => u.side === 'enemy' && !u.dead).length;
-      if (activeEnemies < 22) {
+      if (activeEnemies < 24) {
         const next = state.enemyQueue.shift();
         spawnUnit(state, 'enemy', next.id, next.boss);
-        state.enemyQueueTimer = (next.boss ? 1.5 : 1.05) * (state.hardMode ? 0.85 : 1.0);
+        state.enemyQueueTimer = (next.boss ? 1.6 : 1.15) * (state.hardMode ? 0.88 : 1.0);
+      }
+    }
+
+    // Enemy Telegraphed Special Barrage (gives player 2.6s visual warning!)
+    state.enemySpecialTimer -= dt;
+    if (state.enemySpecialTimer <= 0) {
+      state.enemySpecialTimer = (ch.enemySpecialInterval || 46) * (state.hardMode ? 0.88 : 1.0);
+      const allies = state.units.filter(u => u.side === 'player' && !u.dead);
+      if (allies.length >= 2) {
+        // Target center of player's advancing frontline
+        allies.sort((a, b) => b.x - a.x);
+        const focus = allies[Math.min(1, allies.length - 1)];
+        const count = 3;
+        showBanner(state, '⚠ 敌军炮火覆盖预警！', '#ff6b6b', 2.2);
+        for (let i = 0; i < count; i++) {
+          state.enemyWarnings.push({
+            x: Math.max(FIELD.leftCastleX + 180, Math.min(FIELD.rightCastleX - 180, focus.x + (i - 1) * 95)),
+            y: FIELD.roadTop + 30 + Math.random() * (FIELD.roadBottom - FIELD.roadTop - 60),
+            radius: 68,
+            timer: 2.5 + i * 0.25,
+            maxTimer: 2.5 + i * 0.25,
+            dmg: 45 + e.era * 24,
+          });
+        }
       }
     }
   }
@@ -743,12 +926,16 @@ window.EVO_ENGINE = (() => {
 
     const p = state.player;
     const income = INCOME_LEVELS[p.incomeLevel].rate * state.chapter.incomeMult;
-    p.energy = Math.min(999, p.energy + income * dt);
+    p.energy = Math.min(9999, p.energy + income * dt);
     if (p.era < state.maxEra && ERAS[p.era].evoXpNeeded !== null) {
-      p.xp = Math.min(ERAS[p.era].evoXpNeeded, p.xp + 0.95 * state.chapter.xpMult * dt);
+      p.xp = Math.min(ERAS[p.era].evoXpNeeded, p.xp + 0.55 * state.chapter.xpMult * dt);
     }
-    p.spawnCooldown = Math.max(0, p.spawnCooldown - dt);
+
+    for (let i = 0; i < 3; i++) {
+      if (p.unitCooldowns[i] > 0) p.unitCooldowns[i] = Math.max(0, p.unitCooldowns[i] - dt);
+    }
     p.specialCooldown = Math.max(0, p.specialCooldown - dt);
+    p.hasteTimer = Math.max(0, p.hasteTimer - dt);
     p.castlePop = Math.max(0, p.castlePop - dt * 2.2);
     p.castleHitFlash = Math.max(0, p.castleHitFlash - dt);
 
@@ -760,13 +947,68 @@ window.EVO_ENGINE = (() => {
       if (state.banner.timer <= 0) state.banner = null;
     }
 
-    updateEnemyDirector(state, dt);
-    updateTurret(state, 'player', dt);
-    updateTurret(state, 'enemy', dt);
+    // Smooth camera ease if target set
+    if (state.camTargetX !== null) {
+      const maxCam = FIELD.width - FIELD.viewWidth;
+      const clamped = Math.max(0, Math.min(maxCam, state.camTargetX));
+      state.camX += (clamped - state.camX) * Math.min(1, dt * 9);
+      if (Math.abs(clamped - state.camX) < 1) {
+        state.camX = clamped;
+        state.camTargetX = null;
+      }
+    }
 
+    updateEnemyDirector(state, dt);
+    updateTurrets(state, 'player', dt);
+    updateTurrets(state, 'enemy', dt);
+
+    // Update Ukiyo-e Ink Wave meta special!
+    for (let i = state.inkWaves.length - 1; i >= 0; i--) {
+      const wv = state.inkWaves[i];
+      wv.x += wv.speed * dt;
+      for (const u of state.units) {
+        if (u.side !== 'enemy' || u.dead || wv.hitIds.includes(u.uid)) continue;
+        if (Math.abs(u.x - wv.x) < 62) {
+          wv.hitIds.push(u.uid);
+          applyDamageToUnit(state, u, wv.dmg, 1, wv.knockback, true, true);
+        }
+      }
+      if (wv.x > FIELD.rightCastleX - 40 && !wv.hitCastle) {
+        wv.hitCastle = true;
+        applyDamageToCastle(state, 'enemy', Math.round(wv.dmg * 0.25), FIELD.rightCastleX - 45, FIELD.roadTop + 20);
+      }
+      if (wv.x > FIELD.width + 120) state.inkWaves.splice(i, 1);
+    }
+
+    // Update Enemy Telegraphed Barrage Warnings
+    for (let i = state.enemyWarnings.length - 1; i >= 0; i--) {
+      const w = state.enemyWarnings[i];
+      w.timer -= dt;
+      if (w.timer <= 0) {
+        spawnExplosion(state, w.x, w.y, w.radius, false);
+        AUDIO.play('explosion');
+        for (const u of state.units) {
+          if (u.side !== 'player' || u.dead) continue;
+          if (Math.hypot(u.x - w.x, (u.y - w.y) * 1.3) <= w.radius) {
+            applyDamageToUnit(state, u, w.dmg, -1, 75, true, false);
+          }
+        }
+        state.enemyWarnings.splice(i, 1);
+      }
+    }
+
+    const playerHaste = p.hasteTimer > 0 ? 1.45 : 1.0;
+
+    // Update Units
     for (const u of state.units) {
       u.hitFlash = Math.max(0, u.hitFlash - dt);
       u.attackAnim = Math.max(0, u.attackAnim - dt);
+
+      // Regenerating Barrier Shield (Surreal Era!)
+      if (!u.dead && u.maxShield > 0 && u.shield < u.maxShield) {
+        if (u.shieldRegenDelay > 0) u.shieldRegenDelay = Math.max(0, u.shieldRegenDelay - dt);
+        else u.shield = Math.min(u.maxShield, u.shield + u.maxShield * 0.14 * dt);
+      }
 
       if (u.z > 0 || u.vz !== 0) {
         u.z += u.vz * dt;
@@ -792,12 +1034,13 @@ window.EVO_ENGINE = (() => {
         continue;
       }
 
-      u.idlePhase += dt * 3.2;
-      u.attackTimer = Math.max(0, u.attackTimer - dt);
+      const haste = u.side === 'player' ? playerHaste : 1.0;
+      u.idlePhase += dt * 3.2 * haste;
+      u.attackTimer = Math.max(0, u.attackTimer - dt * haste);
 
       if (u.windup > 0) {
         u.isMoving = false;
-        u.windup -= dt;
+        u.windup -= dt * haste;
         if (u.windup <= 0) releaseUnitAttack(state, u);
         continue;
       }
@@ -819,16 +1062,17 @@ window.EVO_ENGINE = (() => {
       const enemyCastleX = u.side === 'player' ? FIELD.rightCastleX - 58 : FIELD.leftCastleX + 58;
       const distToCastle = Math.abs(enemyCastleX - u.x);
 
-      const inUnitRange = target && Math.abs(target.x - u.x) <= u.def.range && Math.abs(target.y - u.y) <= (u.def.role === 'ranged' || u.def.weapon === 'bomb' ? 160 : 54);
+      const isRangedRole = u.def.role === 'ranged' || u.def.range >= 140;
+      const inUnitRange = target && Math.abs(target.x - u.x) <= u.def.range && Math.abs(target.y - u.y) <= (isRangedRole ? 165 : 56);
       const inCastleRange = !inUnitRange && distToCastle <= u.def.range;
 
       if (inUnitRange || inCastleRange) {
         u.isMoving = false;
         if (u.attackTimer <= 0) {
-          const wDur = u.def.weapon === 'sling' ? 0.34
-            : u.def.weapon === 'bow' ? 0.32
-            : u.def.weapon === 'bomb' ? 0.30
-            : (u.def.role === 'heavy' || u.isBoss) ? 0.28 : 0.18;
+          const wDur = u.def.weapon === 'sling' ? 0.32
+            : u.def.weapon === 'bow' ? 0.30
+            : u.def.weapon === 'bomb' ? 0.28
+            : (u.def.role === 'heavy' || u.isBoss) ? 0.26 : 0.18;
           u.windupMax = wDur;
           u.windup = wDur;
           u.attackTimer = u.def.rate;
@@ -837,15 +1081,14 @@ window.EVO_ENGINE = (() => {
         }
       } else {
         u.isMoving = true;
-        u.x += u.dir * u.def.speed * dt;
+        u.x += u.dir * u.def.speed * haste * dt;
         const prevPhase = u.walkPhase;
-        u.walkPhase += dt * (u.def.speed * 0.145);
-        // Tiny footstep dust puff when a foot plants!
+        u.walkPhase += dt * (u.def.speed * haste * 0.145);
         if (Math.floor(prevPhase / Math.PI) !== Math.floor(u.walkPhase / Math.PI) && u.z <= 1 && Math.random() < 0.45) {
           spawnDust(state, u.x - u.dir * 8, u.y + 2, 1, '#eed8b0');
         }
 
-        if (target && u.def.role !== 'ranged' && Math.abs(target.x - u.x) < 190) {
+        if (target && !isRangedRole && Math.abs(target.x - u.x) < 190) {
           const dy = target.y - u.y;
           u.y += Math.sign(dy) * Math.min(Math.abs(dy), 72 * dt);
         }
@@ -867,7 +1110,7 @@ window.EVO_ENGINE = (() => {
 
     state.units = state.units.filter(u => !u.dead || u.deadTimer > 0);
 
-    // Update projectiles
+    // Update Projectiles
     for (let i = state.projectiles.length - 1; i >= 0; i--) {
       const pr = state.projectiles[i];
       pr.elapsed += dt;
@@ -879,7 +1122,7 @@ window.EVO_ENGINE = (() => {
       pr.y = py;
       pr.z = pz;
 
-      if ((pr.weapon === 'cannon' || pr.weapon === 'bomb') && Math.random() < 0.65) {
+      if ((pr.weapon === 'cannon' || pr.weapon === 'bomb' || pr.weapon === 'inkwave') && Math.random() < 0.65) {
         state.particles.push({
           kind: 'smoke',
           x: px,
@@ -887,29 +1130,33 @@ window.EVO_ENGINE = (() => {
           vx: -pr.dir * 18,
           vy: -14,
           size: pr.weapon === 'cannon' ? 9 : 6,
-          color: '#f5ead6',
+          color: pr.weapon === 'inkwave' ? '#6ee7df' : '#f5ead6',
           life: 0.3,
           maxLife: 0.3,
         });
       }
 
       const enemySide = pr.side === 'player' ? 'enemy' : 'player';
-      if (pr.pierce > 0 && t > 0.18 && t < 0.95) {
+      if (pr.pierce > 0 && t > 0.12 && t < 0.96) {
         for (const u of state.units) {
           if (u.side !== enemySide || u.dead || pr.hitIds.includes(u.uid)) continue;
-          if (Math.abs(u.x - px) < 28 && Math.abs(u.y - py) < 42 && pz < 75) {
+          if (Math.abs(u.x - px) < 30 && Math.abs(u.y - py) < 46 && pz < 85) {
             pr.hitIds.push(u.uid);
-            applyDamageToUnit(state, u, pr.dmg, pr.dir, pr.knockback, true);
+            applyDamageToUnit(state, u, pr.dmg, pr.dir, pr.knockback, true, pr.armorPierce);
             AUDIO.play('hit');
             pr.pierce--;
-            if (pr.pierce < 0) break;
+            if (pr.pierce <= 0) break;
           }
         }
       }
 
       if (t >= 1) {
-        if (pr.weapon === 'cannon' || pr.weapon === 'bomb') {
-          spawnExplosion(state, pr.tx, pr.ty, pr.splash || 80, pr.weapon === 'cannon');
+        if (pr.weapon === 'inkwave') {
+          addVfx(state, 'inkBurst', pr.tx, pr.ty - 14, { radius: Math.min(115, pr.splash || 85), color: pr.side === 'player' ? '#4ecdc4' : '#d6453a', life: 0.42 });
+          addShake(state, 5.5);
+          AUDIO.play('heavyHit');
+        } else if (pr.weapon === 'cannon' || pr.weapon === 'bomb') {
+          spawnExplosion(state, pr.tx, pr.ty, Math.min(96, pr.splash || 76), pr.weapon === 'cannon');
           AUDIO.play('explosion');
         } else if (pr.weapon === 'catapult') {
           spawnDust(state, pr.tx, pr.ty, 8, '#edd5ad');
@@ -922,15 +1169,15 @@ window.EVO_ENGINE = (() => {
           for (const u of state.units) {
             if (u.side !== enemySide || u.dead) continue;
             if (Math.hypot(u.x - pr.tx, (u.y - pr.ty) * 1.25) <= pr.splash) {
-              applyDamageToUnit(state, u, pr.dmg, pr.dir, pr.knockback, true);
+              applyDamageToUnit(state, u, pr.dmg, pr.dir, pr.knockback, true, pr.armorPierce);
             }
           }
           if (Math.abs(enemyCastleX - pr.tx) <= pr.splash + 20) {
-            applyDamageToCastle(state, enemySide, pr.dmg * 0.75, enemyCastleX, pr.ty - 20);
+            applyDamageToCastle(state, enemySide, pr.dmg * 0.72, enemyCastleX, pr.ty - 20);
           }
         } else {
           let hit = null;
-          let best = 46;
+          let best = 48;
           for (const u of state.units) {
             if (u.side !== enemySide || u.dead || pr.hitIds.includes(u.uid)) continue;
             const d = Math.hypot(u.x - pr.tx, (u.y - pr.ty) * 1.2);
@@ -940,53 +1187,13 @@ window.EVO_ENGINE = (() => {
             }
           }
           if (hit) {
-            applyDamageToUnit(state, hit, pr.dmg, pr.dir, pr.knockback, pr.weapon === 'musket' || pr.weapon === 'ballista');
+            applyDamageToUnit(state, hit, pr.dmg, pr.dir, pr.knockback, pr.weapon === 'musket' || pr.weapon === 'ballista' || pr.weapon === 'inkbolt', pr.armorPierce);
             if (pr.weapon !== 'musket') AUDIO.play('hit');
           } else if (Math.abs(enemyCastleX - pr.tx) <= 55) {
-            applyDamageToCastle(state, enemySide, pr.dmg * 0.8, enemyCastleX, pr.ty - 20);
+            applyDamageToCastle(state, enemySide, pr.dmg * 0.78, enemyCastleX, pr.ty - 20);
           }
         }
         state.projectiles.splice(i, 1);
-      }
-    }
-
-    // Update Era Special Sky Strikes
-    for (let i = state.skyStrikes.length - 1; i >= 0; i--) {
-      const s = state.skyStrikes[i];
-      if (s.delay > 0) {
-        s.delay -= dt;
-        continue;
-      }
-      const dx = s.tx - s.x;
-      const distZ = s.z;
-      const stepZ = s.speed * dt;
-      s.z -= stepZ;
-      s.x += dx * Math.min(1, stepZ / Math.max(1, distZ));
-
-      if (s.z <= 0) {
-        const radius = s.kind === 'barrage' ? 105 : s.kind === 'rockslide' ? 76 : 56;
-        if (s.kind === 'barrage') {
-          spawnExplosion(state, s.tx, s.ty, radius, true);
-          AUDIO.play('explosion');
-        } else if (s.kind === 'rockslide') {
-          spawnDust(state, s.tx, s.ty, 9, '#f0d7ac');
-          addShake(state, 7);
-          AUDIO.play('heavyHit');
-        } else {
-          addVfx(state, 'spark', s.tx, s.ty - 10, { life: 0.25, size: 24, color: '#ffe066' });
-          AUDIO.play('arrow');
-        }
-
-        for (const u of state.units) {
-          if (u.side !== 'enemy' || u.dead) continue;
-          if (Math.hypot(u.x - s.tx, (u.y - s.ty) * 1.3) <= radius) {
-            applyDamageToUnit(state, u, s.dmg, 1, s.knockback, true);
-          }
-        }
-        if (Math.abs(FIELD.rightCastleX - 45 - s.tx) <= radius + 10) {
-          applyDamageToCastle(state, 'enemy', s.dmg * 0.22, FIELD.rightCastleX - 45, s.ty - 20);
-        }
-        state.skyStrikes.splice(i, 1);
       }
     }
 
@@ -1039,6 +1246,14 @@ window.EVO_ENGINE = (() => {
     step,
     deployUnit,
     upgradeIncome,
+    getNextRackExpansion,
+    expandTurretRack,
+    getTurretStats,
+    getTurretUpgradeCost,
+    getTurretSellRefund,
+    buildTurret,
+    upgradeTurret,
+    sellTurret,
     getTurretAction,
     getTurretCost,
     buildOrUpgradeTurret,

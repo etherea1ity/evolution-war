@@ -1,20 +1,26 @@
-// Pure 03-钢笔线描 (Antique Fountain-Pen & Watercolor Parchment Sketchbook) Battlefield Renderer
+// Pure 03-钢笔线描 (Antique Fountain-Pen & Watercolor Parchment Sketchbook) 2200px Scrollable 7-Era Renderer
 window.EVO_RENDER = (() => {
   'use strict';
 
-  const { FIELD, ERAS } = window.EVO_DATA;
+  const { FIELD, ERAS, getTurretDef } = window.EVO_DATA;
   const CHIBI = window.EVO_CHIBI;
-  const INK = '#1e1620';
+  const INK = '#241b17';
+  const PAPER = '#f6ecd4';
+  const PAPER_SH = '#dfd0af';
+  const GOLD = '#dfad45';
+  const GOLD_LT = '#f6d87a';
+  const VERMILION = '#c94034';
+  const TEAL = '#2e9c92';
+  const CYAN_LT = '#7ce8df';
 
   const ASSET_LIST = [
-    // Pen 1:1 castle-free sketchbook battlefield & transparent frameless unit cutouts!
+    ['pen_bg_wide', 'assets/styles/pen/bg_wide.jpg'],
     ['pen_bg', 'assets/styles/pen/bg.jpg'],
     ['pen_unit_clubman', 'assets/styles/pen/unit_clubman.png'],
     ['pen_unit_slinger', 'assets/styles/pen/unit_slinger.png'],
     ['pen_unit_brute', 'assets/styles/pen/unit_brute.png'],
     ['pen_unit_archer', 'assets/styles/pen/unit_archer.png'],
     ['pen_unit_musketeer', 'assets/styles/pen/unit_musketeer.png'],
-    // Pen-crosshatched castles (ALL 3 eras for both sides!) & rooftop turrets
     ['pen_castle_p_0', 'assets/styles/pen/castle_p_0.png'],
     ['pen_castle_p_1', 'assets/styles/pen/castle_p_1.png'],
     ['pen_castle_p_2', 'assets/styles/pen/castle_p_2.png'],
@@ -73,54 +79,277 @@ window.EVO_RENDER = (() => {
     ctx.roundRect(x, y, w, h, r);
   }
 
-  // =========================================================================
-  // ANIME (02-Q版二次元) & PEN (03-钢笔线描) STAGE CASTLES + ROOFTOP TURRETS
-  // Note: Both 1:1 backgrounds already feature the exact Stone Cave (left) &
-  //       Bronze Keep (right). We overlay hit-flash / evolution upgrades &
-  //       live animated rooftop turrets right on the exact flat roof pads!
-  // =========================================================================
-  // Exact per-era rooftop turret seating metrics for transparent castle sprites (dh = 224, bottom = baseY + 12)
-  const CASTLE_ROOF = {
-    player: [
-      { rx: -10, ry: -176 }, // Era 0 Stone Megalith flat slab
-      { rx: -2,  ry: -176 }, // Era 1 Bronze Sun Temple flat roof
-      { rx: 4,   ry: -146 }, // Era 2 Gunpowder Bastion inner deck
-    ],
-    enemy: [
-      { rx: 10,  ry: -162 }, // Era 0 Enemy Stone Cave flat slab
-      { rx: 2,   ry: -178 }, // Era 1 Enemy Bronze Pyramid flat roof
-      { rx: -4,  ry: -146 }, // Era 2 Enemy Iron Keep inner deck
-    ],
-  };
+  function poly(ctx, pts, fill, stroke = INK, lw = 2.6) {
+    ctx.beginPath();
+    for (let i = 0; i < pts.length; i++) {
+      if (i) ctx.lineTo(pts[i][0], pts[i][1]);
+      else ctx.moveTo(pts[i][0], pts[i][1]);
+    }
+    ctx.closePath();
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+  }
 
-  function drawStageCastleAndTurret(ctx, state, side, tNow) {
+  // Exact world-space coordinates for the 3 independent turret rack slots!
+  // Slot 0: 顶层城垛 | Slot 1: 中层箭楼架 | Slot 2: 前沿门楼架
+  function getTurretSlotPos(side, slotIdx) {
+    const isPlayer = side === 'player';
+    const baseX = isPlayer ? FIELD.leftCastleX : FIELD.rightCastleX;
+    const baseY = 476;
+    const dir = isPlayer ? 1 : -1;
+    if (slotIdx === 0) return { x: baseX + dir * 2,  y: baseY - 178 };
+    if (slotIdx === 1) return { x: baseX + dir * 48, y: baseY - 120 };
+    return { x: baseX + dir * 92, y: baseY - 76 };
+  }
+
+  // =========================================================================
+  // 7-ERA CASTLE ARCHITECTURE (Real PNGs for Eras 0, 1, 3 + Hand-Inked Pen
+  // Architecture for Era 2 天守阁, Era 4 钢铁碉堡, Era 5 现代掩体, Era 6 浮空鸟居)
+  // =========================================================================
+  function drawVectorCastle(ctx, era, isPlayer, tNow) {
+    const teamCol = isPlayer ? TEAL : VERMILION;
+    const accentRoof = isPlayer ? '#3d5863' : '#5e3236';
+
+    if (era === 2) {
+      // Era 2: 战国·天守阁 (Sengoku Japanese Castle Keep on Stone Ishigaki Base!)
+      poly(ctx, [[-86, 6], [-64, -72], [64, -72], [86, 6]], '#a49b8a', INK, 3.0);
+      // Stone masonry courses
+      ctx.strokeStyle = 'rgba(36,27,23,0.34)'; ctx.lineWidth = 1.6;
+      for (let ry = -56; ry <= -12; ry += 16) {
+        const w = 66 + ((ry + 72) / 78) * 18;
+        ctx.beginPath(); ctx.moveTo(-w, ry); ctx.lineTo(w, ry); ctx.stroke();
+      }
+      // Arched timber gate
+      poly(ctx, [[-20, 6], [-18, -42], [18, -42], [20, 6]], '#4a3228', INK, 2.6);
+      // 1st floor white plaster wall + curved roof
+      poly(ctx, [[-56, -72], [-52, -118], [52, -118], [56, -72]], PAPER, INK, 2.8);
+      poly(ctx, [[-76, -112], [-56, -130], [56, -130], [76, -112], [64, -108], [-64, -108]], accentRoof, INK, 2.8);
+      // 2nd floor + curved roof
+      poly(ctx, [[-40, -130], [-36, -166], [36, -166], [40, -130]], PAPER, INK, 2.8);
+      poly(ctx, [[-58, -162], [-38, -178], [38, -178], [58, -162], [46, -158], [-46, -158]], accentRoof, INK, 2.8);
+      // Top Tenshu roof + golden shachihoko finials
+      poly(ctx, [[-26, -178], [-22, -206], [22, -206], [26, -178]], PAPER_SH, INK, 2.6);
+      poly(ctx, [[-42, -202], [0, -226], [42, -202], [30, -198], [-30, -198]], accentRoof, INK, 2.8);
+      // Golden finials
+      ctx.fillStyle = GOLD_LT; ctx.strokeStyle = INK; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(-20, -214, 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(20, -214, 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      // Clan flag banner on front wall
+      poly(ctx, [[22, -112], [36, -112], [36, -84], [22, -84]], teamCol, INK, 2.0);
+      return;
+    }
+
+    if (era === 4) {
+      // Era 4: 大正·钢铁工业碉堡 (Industrial Riveted Concrete & Iron Bastion with Smokestack)
+      // Tall brick factory chimney on rear side
+      poly(ctx, [[-58, -110], [-52, -216], [-32, -216], [-26, -110]], '#8c604e', INK, 2.8);
+      poly(ctx, [[-56, -216], [-28, -216], [-28, -206], [-56, -206]], '#4a3d38', INK, 2.4);
+      // Heavy riveted steel-concrete fortress block
+      poly(ctx, [[-82, 6], [-78, -124], [74, -124], [82, 6]], '#8a8d89', INK, 3.0);
+      poly(ctx, [[-64, -124], [-58, -172], [58, -172], [64, -124]], '#717777', INK, 2.8);
+      // Armored steel blast gate + horizontal gun slit
+      poly(ctx, [[-24, 6], [-24, -54], [24, -54], [24, 6]], '#474c52', INK, 2.8);
+      poly(ctx, [[-44, -98], [44, -98], [44, -84], [-44, -84]], '#2b2829', INK, 2.4);
+      // Rivet dots & team identification stripe
+      poly(ctx, [[-74, -120], [70, -120], [70, -108], [-74, -108]], teamCol, INK, 2.2);
+      ctx.fillStyle = INK;
+      for (let rx = -54; rx <= 54; rx += 18) {
+        ctx.beginPath(); ctx.arc(rx, -162, 2.2, 0, Math.PI * 2); ctx.fill();
+      }
+      return;
+    }
+
+    if (era === 5) {
+      // Era 5: 现代·重装防卫掩体 (Modern Sloped Concrete Bunker + Rotating Radar Dish!)
+      // Sloped reinforced concrete walls
+      poly(ctx, [[-88, 6], [-72, -116], [68, -116], [88, 6]], '#7c847d', INK, 3.0);
+      poly(ctx, [[-56, -116], [-44, -168], [44, -168], [56, -116]], '#656e68', INK, 2.8);
+      // Tactical dark armored gate + hazard chevron bar
+      poly(ctx, [[-26, 6], [-22, -56], [22, -56], [26, 6]], '#373e3f', INK, 2.8);
+      poly(ctx, [[-66, -78], [62, -78], [64, -66], [-68, -66]], teamCol, INK, 2.2);
+      // Antenna spire & gently oscillating radar dish on roof
+      ctx.strokeStyle = INK; ctx.lineWidth = 3.2;
+      ctx.beginPath(); ctx.moveTo(-26, -168); ctx.lineTo(-26, -212); ctx.stroke();
+      const radarSweep = Math.sin(tNow * 2.2) * 0.45;
+      ctx.save();
+      ctx.translate(-26, -202);
+      ctx.rotate(radarSweep);
+      ctx.beginPath();
+      ctx.arc(0, 0, 18, -Math.PI * 0.65, Math.PI * 0.25);
+      ctx.fillStyle = PAPER; ctx.fill();
+      ctx.strokeStyle = INK; ctx.lineWidth = 2.6; ctx.stroke();
+      ctx.restore();
+      // Comms beacon dot
+      ctx.fillStyle = isPlayer ? CYAN_LT : '#ff6b6b';
+      ctx.beginPath(); ctx.arc(-26, -214, 3.6, 0, Math.PI * 2); ctx.fill();
+      return;
+    }
+
+    // Era 6: 浮世·神域幻想 (Floating Vermilion Torii Sanctuary & Cloud Ink Halo!)
+    const bob = Math.sin(tNow * 2.4 + (isPlayer ? 0 : 1.7)) * 6;
+
+    // Ground stone anchor dais + drifting ukiyo-e cloud pillows
+    poly(ctx, [[-76, 6], [-60, -24], [60, -24], [76, 6]], '#b5aa95', INK, 2.8);
+    ctx.save();
+    ctx.translate(0, bob);
+
+    // Floating swirling ink halo ring behind the grand Torii!
+    ctx.save();
+    ctx.translate(0, -124);
+    ctx.rotate(tNow * 0.45);
+    ctx.strokeStyle = isPlayer ? TEAL : VERMILION;
+    ctx.lineWidth = 4.0;
+    ctx.setLineDash([18, 10]);
+    ctx.beginPath(); ctx.arc(0, 0, 74, 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+
+    // Ukiyo-e parchment clouds supporting the levitating shrine
+    for (const [cx, cy, cr] of [[-52, -44, 22], [-22, -38, 25], [14, -38, 25], [48, -44, 21]]) {
+      ctx.beginPath(); ctx.arc(cx, cy, cr, 0, Math.PI * 2);
+      ctx.fillStyle = PAPER; ctx.fill();
+      ctx.strokeStyle = INK; ctx.lineWidth = 2.6; ctx.stroke();
+    }
+
+    // Grand Vermilion Torii Gate Pillars & Double Lintels!
+    poly(ctx, [[-50, -48], [-44, -184], [-30, -184], [-34, -48]], VERMILION, INK, 2.8);
+    poly(ctx, [[34, -48], [30, -184], [44, -184], [50, -48]], VERMILION, INK, 2.8);
+    // Lower Nuki crossbar
+    poly(ctx, [[-66, -152], [66, -152], [66, -138], [-66, -138]], VERMILION, INK, 2.6);
+    // Upper curving Kasagi roof beam (black cap + vermilion underbeam)
+    poly(ctx, [[-82, -188], [0, -176], [82, -188], [72, -172], [-72, -172]], VERMILION, INK, 2.8);
+    poly(ctx, [[-88, -196], [0, -184], [88, -196], [82, -186], [0, -176], [-82, -186]], '#2b2427', INK, 2.6);
+    // Golden center plaque + floating shrine pavilion core
+    poly(ctx, [[-12, -174], [12, -174], [10, -146], [-10, -146]], GOLD_LT, INK, 2.2);
+    // Inner glowing spirit sanctuary core
+    poly(ctx, [[-26, -54], [-22, -112], [0, -128], [22, -112], [26, -54]], PAPER, INK, 2.6);
+    poly(ctx, [[-14, -56], [-12, -96], [12, -96], [14, -56]], isPlayer ? TEAL : VERMILION, INK, 2.0);
+    // Sacred golden bell & hanging paper shide
+    ctx.fillStyle = GOLD_LT; ctx.strokeStyle = INK; ctx.lineWidth = 2.0;
+    ctx.beginPath(); ctx.arc(0, -106, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+    ctx.restore();
+  }
+
+  // Draw an individual turret weapon on a rack slot (both PNG eras 0-3 and custom pen-ink weapons 4-6!)
+  function drawTurretWeapon(ctx, turret, x, y, dir, isPlayer, tNow) {
+    const def = getTurretDef(turret.era, turret.kind);
+    if (!def) return;
+    const recoil = turret.recoil || 0;
+    const lvScale = turret.level >= 3 ? 1.12 : turret.level === 2 ? 1.05 : 0.96;
+    const isHeavy = turret.kind === 'heavy';
+
+    ctx.save();
+    ctx.translate(x - dir * recoil * 10, y - recoil * 3);
+    ctx.scale(dir * lvScale, lvScale);
+    ctx.rotate(-recoil * 0.16);
+
+    // Subtle ink platform bracket underneath slot 1 & 2
+    ctx.fillStyle = 'rgba(36, 27, 23, 0.28)';
+    ctx.beginPath(); ctx.ellipse(0, 6, isHeavy ? 28 : 22, 7, 0, 0, Math.PI * 2); ctx.fill();
+
+    if (turret.era <= 3) {
+      const spriteIdx = def.spriteEra ?? Math.min(2, turret.era);
+      const tImg = sprites[`pen_turret_${spriteIdx}`];
+      if (tImg) {
+        const th = isHeavy ? 68 : 54;
+        const tw = (tImg.width / tImg.height) * th;
+        ctx.drawImage(tImg, -tw * 0.5, -th + 10, tw, th);
+      }
+    } else if (turret.era === 4 || turret.era === 5) {
+      // Hand-inked Industrial / Modern Turret (Autocannon or Howitzer/Missile Pod!)
+      poly(ctx, [[-22, 4], [-18, -16], [18, -16], [22, 4]], isPlayer ? '#5d736a' : '#6f484a', INK, 2.6);
+      if (isHeavy) {
+        if (turret.era === 5) {
+          // 4-tube Missile Pod
+          poly(ctx, [[-16, -34], [24, -40], [28, -16], [-12, -10]], '#4d5d56', INK, 2.6);
+          ctx.fillStyle = VERMILION;
+          for (let my = -31; my <= -21; my += 9) {
+            ctx.beginPath(); ctx.arc(24, my, 3.6, 0, Math.PI * 2); ctx.fill();
+          }
+        } else {
+          // Heavy Howitzer Cannon
+          ctx.strokeStyle = INK; ctx.lineWidth = 11;
+          ctx.beginPath(); ctx.moveTo(4, -20); ctx.lineTo(44, -28); ctx.stroke();
+          ctx.strokeStyle = '#9aa3ad'; ctx.lineWidth = 5.5; ctx.stroke();
+          poly(ctx, [[-18, -12], [-14, -30], [14, -30], [18, -12]], '#74786b', INK, 2.6);
+        }
+      } else {
+        // Twin Fast Autocannon / Bunker MG
+        ctx.strokeStyle = INK; ctx.lineWidth = 7.5;
+        ctx.beginPath(); ctx.moveTo(6, -22); ctx.lineTo(40, -22); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(6, -15); ctx.lineTo(36, -15); ctx.stroke();
+        ctx.strokeStyle = '#b4bdc7'; ctx.lineWidth = 3.2;
+        ctx.beginPath(); ctx.moveTo(6, -22); ctx.lineTo(40, -22); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(6, -15); ctx.lineTo(36, -15); ctx.stroke();
+      }
+    } else {
+      // Era 6 Surreal Turret: Floating Talisman Spire (Light) or Raijin Drum Halo (Heavy)!
+      const floatY = Math.sin(tNow * 4 + x) * 4;
+      ctx.translate(0, floatY);
+      if (isHeavy) {
+        ctx.strokeStyle = GOLD; ctx.lineWidth = 3.6;
+        ctx.beginPath(); ctx.arc(0, -24, 20, 0, Math.PI * 2); ctx.stroke();
+        for (let i = 0; i < 6; i++) {
+          const a = tNow * 1.4 + (i * Math.PI) / 3;
+          ctx.fillStyle = PAPER; ctx.strokeStyle = INK; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(Math.cos(a) * 20, -24 + Math.sin(a) * 20, 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        }
+        ctx.fillStyle = isPlayer ? CYAN_LT : VERMILION; ctx.strokeStyle = INK; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.arc(0, -24, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      } else {
+        poly(ctx, [[0, -48], [14, -22], [0, 0], [-14, -22]], PAPER, INK, 2.6);
+        poly(ctx, [[0, -38], [7, -22], [0, -8], [-7, -22]], isPlayer ? TEAL : VERMILION, INK, 1.8);
+      }
+    }
+    ctx.restore();
+
+    // Clean compact antique level badge right under the turret
+    ctx.save();
+    ctx.translate(x, y + 14);
+    const stars = '★'.repeat(turret.level || 1);
+    const w = 16 + (turret.level || 1) * 11;
+    ctx.fillStyle = turret.level >= 3 ? '#f4cd5a' : '#f4e6c4';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.0;
+    rr(ctx, -w * 0.5, -8, w, 16, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = INK;
+    ctx.font = '900 10px system-ui, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(stars, 0, 0.5);
+    ctx.restore();
+  }
+
+  function drawStageCastleAndTurrets(ctx, state, side, tNow) {
     const camp = state[side];
     const isPlayer = side === 'player';
     const dir = isPlayer ? 1 : -1;
     const era = camp.era;
+    const baseX = isPlayer ? FIELD.leftCastleX : FIELD.rightCastleX;
+    const baseY = 476;
 
-    // Pen stage (pen/bg.jpg) is 100% castle-free -> draw ALL 3 eras cleanly as transparent pen castles!
-    const baseX = isPlayer ? 124 : 1156;
-    const baseY = 472;
-    const roofSpec = CASTLE_ROOF[side][era] || CASTLE_ROOF[side][0];
-    const roofX = baseX + roofSpec.rx;
-    const roofY = baseY + roofSpec.ry;
+    // 1. Castle Base & Sprite/Vector Architecture
+    const pop = camp.castlePop || 0;
+    const scY = 1 + Math.sin(pop * Math.PI * 2.6) * pop * 0.22;
+    const scX = 1 - Math.sin(pop * Math.PI * 2.6) * pop * 0.12;
 
-    const cKey = `pen_castle_${isPlayer ? 'p' : 'e'}_${era}`;
-    const cImg = sprites[cKey];
+    ctx.save();
+    ctx.translate(baseX, baseY + 12);
+    ctx.fillStyle = 'rgba(46, 32, 22, 0.28)';
+    ctx.beginPath();
+    ctx.ellipse(isPlayer ? 6 : -6, -6, 108, 25, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.scale(scX, scY);
+    if (camp.castleHitFlash > 0) ctx.translate((Math.random() - 0.5) * 6, 0);
+
+    // Eras 0, 1, 3 use our painted transparent pen-ink PNG castles; Eras 2, 4, 5, 6 use cohesive pen-ink vector castles!
+    const pngMap = { 0: 0, 1: 1, 3: 2 };
+    const pngEra = pngMap[era];
+    const cKey = pngEra !== undefined ? `pen_castle_${isPlayer ? 'p' : 'e'}_${pngEra}` : null;
+    const cImg = cKey ? sprites[cKey] : null;
+
     if (cImg) {
-      const pop = camp.castlePop;
-      const scY = 1 + Math.sin(pop * Math.PI * 2.6) * pop * 0.25;
-      const scX = 1 - Math.sin(pop * Math.PI * 2.6) * pop * 0.14;
-      ctx.save();
-      ctx.translate(baseX, baseY + 12);
-      ctx.fillStyle = 'rgba(46, 32, 22, 0.28)';
-      ctx.beginPath();
-      ctx.ellipse(isPlayer ? 6 : -6, -6, 108, 26, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.scale(scX, scY);
-      if (camp.castleHitFlash > 0) ctx.translate((Math.random() - 0.5) * 6, 0);
       const dh = 224;
       const dw = (cImg.width / cImg.height) * dh;
       ctx.drawImage(cImg, -dw * 0.5, -dh + 10, dw, dh);
@@ -128,26 +357,33 @@ window.EVO_RENDER = (() => {
         ctx.globalAlpha = 0.5;
         ctx.drawImage(flashCache[cKey], -dw * 0.5, -dh + 10, dw, dh);
       }
+    } else {
+      ctx.save();
+      if (!isPlayer) ctx.scale(-1, 1);
+      drawVectorCastle(ctx, era, isPlayer, tNow);
+      if (camp.castleHitFlash > 0) {
+        ctx.globalAlpha = 0.45;
+        ctx.fillStyle = '#fff9e8';
+        ctx.fillRect(-90, -230, 180, 240);
+      }
       ctx.restore();
     }
-
-    // Live warm flickering firelight spilling out of the cave/keep doorway!
-    const fl = 0.88 + Math.sin(tNow * 10 + (isPlayer ? 0 : 2.1)) * 0.12;
-    ctx.save();
-    ctx.globalCompositeOperation = 'screen';
-    const fx = isPlayer ? 196 : 1074;
-    const fy = 408;
-    const glow = ctx.createRadialGradient(fx, fy, 6, fx + dir * 55, fy + 6, 130 * fl);
-    glow.addColorStop(0, 'rgba(255, 198, 102, 0.34)');
-    glow.addColorStop(0.5, 'rgba(255, 145, 58, 0.14)');
-    glow.addColorStop(1, 'rgba(255, 120, 30, 0)');
-    ctx.fillStyle = glow;
-    ctx.beginPath();
-    ctx.ellipse(fx + dir * 48, fy + 4, 128, 52, 0, 0, Math.PI * 2);
-    ctx.fill();
     ctx.restore();
 
-    // Castle burning smoke below 45% HP
+    // Castle burning smoke below 45% HP (or Industrial smokestack steam!)
+    if (era === 4 && Math.random() < 0.08 && state.phase === 'playing') {
+      state.particles.push({
+        kind: 'smoke',
+        x: baseX - dir * 42,
+        y: baseY - 210,
+        vx: dir * 12,
+        vy: -34,
+        size: 10,
+        color: '#8e867c',
+        life: 0.9,
+        maxLife: 0.9,
+      });
+    }
     if (camp.hp < camp.maxHp * 0.45 && Math.random() < 0.16 && state.phase === 'playing') {
       state.particles.push({
         kind: 'smoke',
@@ -162,58 +398,194 @@ window.EVO_RENDER = (() => {
       });
     }
 
-    // Live Animated Rooftop Defense Weapon (Catapult / Ballista / Cannon)!
-    if (camp.turretEra >= 0) {
-      const tKey = `pen_turret_${camp.turretEra}`;
-      const tImg = sprites[tKey];
-      if (tImg) {
-        const recoil = camp.turretRecoil;
-        const lv2Boost = camp.turretLevel >= 2 ? 1.14 : 1.0;
-        ctx.save();
-        ctx.translate(roofX - dir * recoil * 12, roofY - recoil * 4);
-        ctx.scale(dir * lv2Boost, lv2Boost);
-        ctx.rotate(-recoil * 0.22);
-        const th = camp.turretEra === 1 ? 84 : 78;
-        const tw = (tImg.width / tImg.height) * th;
-        ctx.fillStyle = 'rgba(18, 14, 28, 0.30)';
-        ctx.beginPath();
-        ctx.ellipse(0, 6, tw * 0.36, 8, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.drawImage(tImg, -tw * 0.5, -th + 10, tw, th);
-        ctx.restore();
+    // 2. Render all 3 independent turret slots (occupied weapons + interactive player slot pads!)
+    for (let slot = 0; slot < 3; slot++) {
+      const pos = getTurretSlotPos(side, slot);
+      const t = camp.turrets ? camp.turrets[slot] : null;
+      const isUnlocked = slot < (camp.unlockedSlots || 1);
+      const isSelected = isPlayer && state.selectedTurretSlot === slot;
+      const isHovered = isPlayer && state.hoverTurretSlot === slot;
 
-        if (camp.turretLevel >= 2) {
+      // Wooden scaffold bracket under unlocked slots 1 & 2
+      if (isUnlocked && slot > 0) {
+        ctx.save();
+        ctx.translate(pos.x, pos.y + 4);
+        poly(ctx, [[-22, 0], [22, 0], [18, 8], [-18, 8]], '#7c5337', INK, 2.2);
+        ctx.strokeStyle = INK; ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.moveTo(-14, 8); ctx.lineTo(-22 * dir, 28); ctx.stroke();
+        ctx.restore();
+      }
+
+      if (t) {
+        if (isSelected || isHovered) {
           ctx.save();
-          ctx.translate(roofX, roofY + 14);
-          ctx.fillStyle = '#f8d35c';
-          ctx.strokeStyle = INK;
-          ctx.lineWidth = 2.4;
-          rr(ctx, -28, -10, 56, 20, 10); ctx.fill(); ctx.stroke();
+          ctx.strokeStyle = isSelected ? '#f6d87a' : 'rgba(246, 216, 122, 0.75)';
+          ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.arc(pos.x, pos.y - 16, 32, 0, Math.PI * 2); ctx.stroke();
+          ctx.restore();
+        }
+        drawTurretWeapon(ctx, t, pos.x, pos.y, dir, isPlayer, tNow);
+      } else if (isPlayer && state.phase === 'playing') {
+        if (isUnlocked) {
+          // Clean clickable antique parchment '+' turret pad!
+          const pulse = 1 + Math.sin(tNow * 4.5 + slot) * 0.06;
+          ctx.save();
+          ctx.translate(pos.x, pos.y - 8);
+          ctx.scale(pulse, pulse);
+          ctx.fillStyle = isSelected ? '#f6d87a' : isHovered ? '#faecc6' : 'rgba(246, 236, 212, 0.90)';
+          ctx.strokeStyle = isSelected ? '#9c3424' : INK;
+          ctx.lineWidth = isSelected ? 3.0 : 2.2;
+          ctx.beginPath(); ctx.arc(0, 0, 15, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.strokeStyle = INK; ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.moveTo(-6, 0); ctx.lineTo(6, 0);
+          ctx.moveTo(0, -6); ctx.lineTo(0, 6);
+          ctx.stroke();
+          ctx.restore();
+        } else if (slot === camp.unlockedSlots) {
+          // Next expandable locked rack slot — subtle dashed expansion pad!
+          ctx.save();
+          ctx.translate(pos.x, pos.y - 8);
+          ctx.fillStyle = isSelected || isHovered ? 'rgba(246, 236, 212, 0.88)' : 'rgba(246, 236, 212, 0.48)';
+          ctx.strokeStyle = isSelected || isHovered ? INK : 'rgba(36, 27, 23, 0.55)';
+          ctx.lineWidth = 2.0;
+          ctx.setLineDash([4, 3]);
+          ctx.beginPath(); ctx.arc(0, 0, 14, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.setLineDash([]);
           ctx.fillStyle = INK;
-          ctx.font = '900 11px system-ui, sans-serif';
+          ctx.font = '900 10px system-ui, sans-serif';
           ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-          ctx.fillText('★★ LV.2', 0, 0);
+          ctx.fillText('扩', 0, 0.5);
           ctx.restore();
         }
       }
-    } else if (isPlayer && state.phase === 'playing') {
-      const cost = window.EVO_ENGINE.getTurretCost(state);
-      if (cost !== null && camp.energy >= cost) {
-        const pulse = 0.45 + Math.sin(tNow * 5.5) * 0.35;
-        ctx.save();
-        ctx.translate(roofX, roofY - 12);
-        ctx.globalAlpha = pulse;
-        ctx.fillStyle = '#ffe588';
-        ctx.beginPath();
-        for (let i = 0; i < 8; i++) {
-          const a = (i * Math.PI) / 4;
-          const rad = i % 2 === 0 ? 11 : 4.2;
-          if (i) ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
-          else ctx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
-        }
-        ctx.closePath(); ctx.fill();
-        ctx.restore();
+    }
+  }
+
+  // Real firing-range dotted ink arcs on the battlefield road!
+  function drawTurretRangePreview(ctx, state) {
+    if (state.phase !== 'playing') return;
+    const slot = state.selectedTurretSlot >= 0
+      ? state.selectedTurretSlot
+      : state.hoverTurretSlot >= 0
+        ? state.hoverTurretSlot
+        : (state.hoverTurretRange ? 0 : -1);
+    if (slot < 0) return;
+
+    const p = state.player;
+    const rx = FIELD.leftCastleX + 8;
+    const ry = (FIELD.roadTop + FIELD.roadBottom) * 0.5;
+    const existing = p.turrets[slot];
+
+    function strokeRangeArc(range, strokeCol, fillCol, label, yOff) {
+      ctx.save();
+      ctx.fillStyle = fillCol;
+      ctx.strokeStyle = strokeCol;
+      ctx.lineWidth = 2.8;
+      ctx.setLineDash([10, 7]);
+      ctx.beginPath();
+      ctx.ellipse(rx, ry, range, 78, 0, -Math.PI * 0.5, Math.PI * 0.5);
+      ctx.lineTo(rx, ry);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.setLineDash([]);
+      // Range marker pill right at the firing boundary!
+      const lx = rx + range - 4;
+      const ly = ry + yOff;
+      ctx.fillStyle = 'rgba(246, 236, 212, 0.94)';
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1.8;
+      rr(ctx, lx - 48, ly - 11, 96, 22, 6); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = INK;
+      ctx.font = '800 11px system-ui, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(label, lx, ly + 0.5);
+      ctx.restore();
+    }
+
+    if (existing) {
+      const stats = window.EVO_ENGINE.getTurretStats(existing);
+      if (stats) {
+        strokeRangeArc(stats.range, 'rgba(202, 138, 32, 0.92)', 'rgba(246, 216, 122, 0.14)', `${stats.def.cn} · ${stats.range}`, -54);
       }
+    } else {
+      const lightDef = getTurretDef(p.era, 'light');
+      const heavyDef = getTurretDef(p.era, 'heavy');
+      if (heavyDef) {
+        strokeRangeArc(heavyDef.range, 'rgba(196, 78, 46, 0.85)', 'rgba(208, 92, 54, 0.08)', `重型射程 ${heavyDef.range}`, -60);
+      }
+      if (lightDef) {
+        strokeRangeArc(lightDef.range, 'rgba(38, 132, 124, 0.92)', 'rgba(46, 156, 146, 0.12)', `轻型射程 ${lightDef.range}`, 56);
+      }
+    }
+  }
+
+  function drawEnemyWarnings(ctx, state) {
+    if (!state.enemyWarnings || state.enemyWarnings.length === 0) return;
+    for (const w of state.enemyWarnings) {
+      const pct = 1 - Math.max(0, w.timer / w.maxTimer);
+      ctx.save();
+      ctx.translate(w.x, w.y);
+      // Outer dashed target ring
+      ctx.strokeStyle = 'rgba(196, 48, 44, 0.90)';
+      ctx.lineWidth = 3.0;
+      ctx.setLineDash([8, 6]);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, w.radius, w.radius * 0.36, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      // Expanding inner detonation fill!
+      ctx.fillStyle = `rgba(214, 58, 48, ${0.14 + pct * 0.34})`;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, w.radius * pct, w.radius * 0.36 * pct, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // Exclamation ink glyph
+      ctx.fillStyle = '#a8221e';
+      ctx.font = '900 18px system-ui, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('!', 0, -14 - Math.sin(pct * 16) * 3);
+      ctx.restore();
+    }
+  }
+
+  // Sweeping Hokusai-style Ukiyo-e Ink Wave (浮世大浪) Meta Special!
+  function drawInkWaves(ctx, state, tNow) {
+    if (!state.inkWaves || state.inkWaves.length === 0) return;
+    for (const wv of state.inkWaves) {
+      ctx.save();
+      ctx.translate(wv.x, FIELD.roadBottom + 16);
+      // Sweeping dark-teal woodblock wave crest!
+      const grad = ctx.createLinearGradient(-150, 0, 50, -210);
+      grad.addColorStop(0, 'rgba(26, 72, 82, 0.0)');
+      grad.addColorStop(0.45, 'rgba(32, 118, 120, 0.78)');
+      grad.addColorStop(0.85, 'rgba(22, 62, 78, 0.94)');
+      grad.addColorStop(1, 'rgba(246, 236, 212, 0.95)');
+
+      ctx.fillStyle = grad;
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.moveTo(-165, 0);
+      ctx.quadraticCurveTo(-55, -24, -18, -142);
+      ctx.quadraticCurveTo(10, -218, 54, -172);
+      ctx.quadraticCurveTo(22, -140, 32, -74);
+      ctx.quadraticCurveTo(44, -20, 58, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // White-cream Ukiyo-e curling foam claws at the wave tip!
+      ctx.fillStyle = PAPER;
+      for (let i = 0; i < 6; i++) {
+        const fx = 24 + i * 9 + Math.sin(tNow * 16 + i) * 4;
+        const fy = -182 + i * 16;
+        ctx.beginPath();
+        ctx.arc(fx, fy, 11 - i * 1.1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.restore();
     }
   }
 
@@ -221,7 +593,7 @@ window.EVO_RENDER = (() => {
     for (const u of state.units) {
       const roadT = Math.max(0, Math.min(1, (u.y - FIELD.roadTop) / (FIELD.roadBottom - FIELD.roadTop)));
       const persp = 0.86 + roadT * 0.22;
-      const scale = u.def.scale * persp * (u.isBoss ? 1.2 : 1.0);
+      const scale = u.def.scale * persp * (u.isBoss ? 1.18 : 1.0);
       const airScale = Math.max(0.35, 1 - (u.z || 0) / 240);
       const fade = u.dead ? Math.max(0, (u.deadTimer || 0) / 0.38) : 1;
 
@@ -231,8 +603,8 @@ window.EVO_RENDER = (() => {
 
       if (u.isBoss && !u.dead) {
         const pulse = 1 + Math.sin(performance.now() * 0.008) * 0.12;
-        ctx.strokeStyle = '#ffbe0b';
-        ctx.lineWidth = 3.2;
+        ctx.strokeStyle = '#dfad45';
+        ctx.lineWidth = 3.0;
         ctx.beginPath();
         ctx.ellipse(0, 2, 38 * pulse, 11 * pulse, 0, 0, Math.PI * 2);
         ctx.stroke();
@@ -248,28 +620,40 @@ window.EVO_RENDER = (() => {
 
   function drawUnitHealthBars(ctx, state) {
     for (const u of state.units) {
-      if (u.dead || (!u.isBoss && u.hp >= u.maxHp)) continue;
+      if (u.dead || (!u.isBoss && u.hp >= u.maxHp && u.shield <= 0)) continue;
       const roadT = Math.max(0, Math.min(1, (u.y - FIELD.roadTop) / (FIELD.roadBottom - FIELD.roadTop)));
       const persp = 0.86 + roadT * 0.22;
-      const w = (u.isBoss ? 68 : 36) * Math.min(1.2, u.def.scale);
+      const w = (u.isBoss ? 70 : 38) * Math.min(1.25, u.def.scale);
       const h = u.isBoss ? 6.5 : 4.5;
-      const barY = u.y - (u.z || 0) - 88 * u.def.scale * persp - (u.isBoss ? 18 : 6);
+      const barY = u.y - (u.z || 0) - 88 * u.def.scale * persp - (u.isBoss ? 18 : 8);
+
       if (u.isBoss) {
         ctx.save();
         ctx.font = '900 12px system-ui, sans-serif';
         ctx.textAlign = 'center';
-        ctx.strokeStyle = INK; ctx.lineWidth = 3.5;
-        ctx.strokeText('👑 BOSS', u.x, barY - 6);
+        ctx.strokeStyle = INK; ctx.lineWidth = 3.2;
+        ctx.strokeText('统领 BOSS', u.x, barY - (u.maxShield > 0 ? 13 : 6));
         ctx.fillStyle = '#ffe066';
-        ctx.fillText('👑 BOSS', u.x, barY - 6);
+        ctx.fillText('统领 BOSS', u.x, barY - (u.maxShield > 0 ? 13 : 6));
         ctx.restore();
       }
+
+      // HP Bar
       ctx.fillStyle = INK;
       ctx.fillRect(u.x - w / 2 - 1.5, barY - 1.5, w + 3, h + 3);
-      ctx.fillStyle = '#241f30';
+      ctx.fillStyle = '#262028';
       ctx.fillRect(u.x - w / 2, barY, w, h);
-      ctx.fillStyle = u.isBoss ? '#ff9f1c' : u.side === 'player' ? '#2ec4b6' : '#e64952';
+      ctx.fillStyle = u.isBoss ? '#e89a2c' : u.side === 'player' ? '#2ec4b6' : '#d6454d';
       ctx.fillRect(u.x - w / 2, barY, w * Math.max(0, u.hp / u.maxHp), h);
+
+      // Regenerating Barrier Shield Bar (Era 6 Surreal!)
+      if (u.maxShield > 0 && u.shield > 0) {
+        const sy = barY - 6;
+        ctx.fillStyle = INK;
+        ctx.fillRect(u.x - w / 2 - 1, sy - 1, w + 2, 4.5);
+        ctx.fillStyle = '#6ee7df';
+        ctx.fillRect(u.x - w / 2, sy, w * Math.max(0, u.shield / u.maxShield), 2.8);
+      }
     }
   }
 
@@ -280,54 +664,47 @@ window.EVO_RENDER = (() => {
       ctx.save();
       ctx.translate(x, y);
       ctx.strokeStyle = INK;
-      ctx.lineWidth = 2.6;
+      ctx.lineWidth = 2.4;
+
       if (pr.weapon === 'cannon') {
         ctx.fillStyle = 'rgba(255, 152, 42, 0.78)';
-        ctx.beginPath(); ctx.arc(-pr.dir * 10, 0, 11, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(-pr.dir * 10, 0, 10, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = '#2d2b38';
-        ctx.beginPath(); ctx.arc(0, 0, 9.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(0, 0, 8.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       } else if (pr.weapon === 'bomb') {
         ctx.fillStyle = '#282633';
-        ctx.beginPath(); ctx.arc(0, 0, 8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(0, 0, 7.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         ctx.fillStyle = '#ff9838';
-        ctx.beginPath(); ctx.arc(-pr.dir * 4, -8, 4.5, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(-pr.dir * 4, -7, 4.0, 0, Math.PI * 2); ctx.fill();
       } else if (pr.weapon === 'catapult' || pr.weapon === 'sling') {
-        const r = pr.weapon === 'catapult' ? 10 : 5.5;
+        const r = pr.weapon === 'catapult' ? 9.5 : 5.2;
         ctx.fillStyle = '#8e95a3';
         ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       } else if (pr.weapon === 'ballista') {
-        ctx.strokeStyle = INK; ctx.lineWidth = 7.5;
-        ctx.beginPath(); ctx.moveTo(-pr.dir * 24, 0); ctx.lineTo(pr.dir * 16, 0); ctx.stroke();
-        ctx.strokeStyle = '#ffdd57'; ctx.lineWidth = 3.8;
-        ctx.beginPath(); ctx.moveTo(-pr.dir * 24, 0); ctx.lineTo(pr.dir * 16, 0); ctx.stroke();
+        ctx.strokeStyle = INK; ctx.lineWidth = 7.0;
+        ctx.beginPath(); ctx.moveTo(-pr.dir * 22, 0); ctx.lineTo(pr.dir * 16, 0); ctx.stroke();
+        ctx.strokeStyle = '#ffdd57'; ctx.lineWidth = 3.4;
+        ctx.beginPath(); ctx.moveTo(-pr.dir * 22, 0); ctx.lineTo(pr.dir * 16, 0); ctx.stroke();
       } else if (pr.weapon === 'musket') {
-        ctx.strokeStyle = '#fff3b0'; ctx.lineWidth = 3.6;
-        ctx.beginPath(); ctx.moveTo(-pr.dir * 28, 0); ctx.lineTo(pr.dir * 8, 0); ctx.stroke();
+        ctx.strokeStyle = '#fff3b0'; ctx.lineWidth = 3.4;
+        ctx.beginPath(); ctx.moveTo(-pr.dir * 26, 0); ctx.lineTo(pr.dir * 8, 0); ctx.stroke();
+      } else if (pr.weapon === 'inkbolt') {
+        // Piercing calligraphy ink-talisman bolt!
+        ctx.strokeStyle = INK; ctx.lineWidth = 7.2;
+        ctx.beginPath(); ctx.moveTo(-pr.dir * 22, 0); ctx.lineTo(pr.dir * 14, 0); ctx.stroke();
+        ctx.strokeStyle = pr.side === 'player' ? CYAN_LT : '#ff8c7a'; ctx.lineWidth = 3.8;
+        ctx.beginPath(); ctx.moveTo(-pr.dir * 22, 0); ctx.lineTo(pr.dir * 14, 0); ctx.stroke();
+      } else if (pr.weapon === 'inkwave') {
+        // Surreal Ukiyo-e Ink Crescent Shockwave!
+        ctx.scale(pr.dir, 1);
+        ctx.strokeStyle = INK; ctx.lineWidth = 8.5;
+        ctx.beginPath(); ctx.arc(-6, 0, 20, -1.0, 1.0); ctx.stroke();
+        ctx.strokeStyle = pr.side === 'player' ? CYAN_LT : '#ff7a6b'; ctx.lineWidth = 4.6;
+        ctx.beginPath(); ctx.arc(-6, 0, 20, -1.0, 1.0); ctx.stroke();
       } else {
-        ctx.strokeStyle = INK; ctx.lineWidth = 4.2;
+        ctx.strokeStyle = INK; ctx.lineWidth = 4.0;
         ctx.beginPath(); ctx.moveTo(-pr.dir * 14, 0); ctx.lineTo(pr.dir * 12, 0); ctx.stroke();
-        ctx.strokeStyle = '#f3d189'; ctx.lineWidth = 2.0; ctx.stroke();
-      }
-      ctx.restore();
-    }
-
-    for (const s of state.skyStrikes) {
-      if (s.delay > 0) continue;
-      ctx.fillStyle = 'rgba(255, 110, 60, 0.28)';
-      ctx.beginPath(); ctx.ellipse(s.tx, s.ty, 22, 8, 0, 0, Math.PI * 2); ctx.fill();
-      const y = s.y - s.z;
-      ctx.save(); ctx.translate(s.x, y);
-      if (s.kind === 'barrage') {
-        ctx.fillStyle = 'rgba(255, 108, 48, 0.82)'; ctx.beginPath(); ctx.arc(-8, -10, 13, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#292734'; ctx.strokeStyle = INK; ctx.lineWidth = 2.8;
-        ctx.beginPath(); ctx.arc(0, 0, 11, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      } else if (s.kind === 'rockslide') {
-        ctx.fillStyle = '#8b929e'; ctx.strokeStyle = INK; ctx.lineWidth = 2.8;
-        ctx.beginPath(); ctx.arc(0, 0, 14, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      } else {
-        ctx.rotate(1.15); ctx.strokeStyle = INK; ctx.lineWidth = 6;
-        ctx.beginPath(); ctx.moveTo(-16, 0); ctx.lineTo(13, 0); ctx.stroke();
-        ctx.strokeStyle = '#ffe066'; ctx.lineWidth = 3; ctx.stroke();
+        ctx.strokeStyle = '#f3d189'; ctx.lineWidth = 1.9; ctx.stroke();
       }
       ctx.restore();
     }
@@ -351,13 +728,12 @@ window.EVO_RENDER = (() => {
       ctx.translate(v.x, v.y);
       if (v.kind === 'slash') {
         ctx.scale(v.dir || 1, 1); ctx.globalAlpha = 1 - t;
-        ctx.strokeStyle = INK;
-        ctx.lineWidth = 8.5 * (1 - t);
+        ctx.strokeStyle = INK; ctx.lineWidth = 8.0 * (1 - t);
         ctx.beginPath(); ctx.arc(-8, 0, v.radius, -1.0, 0.9); ctx.stroke();
-        ctx.strokeStyle = v.color; ctx.lineWidth = 4.5 * (1 - t); ctx.stroke();
+        ctx.strokeStyle = v.color; ctx.lineWidth = 4.2 * (1 - t); ctx.stroke();
       } else if (v.kind === 'spark') {
         ctx.globalAlpha = 1 - t; const r = v.size * (0.5 + t * 0.75);
-        ctx.fillStyle = v.color; ctx.strokeStyle = INK; ctx.lineWidth = 2.2;
+        ctx.fillStyle = v.color; ctx.strokeStyle = INK; ctx.lineWidth = 2.0;
         ctx.beginPath();
         for (let i = 0; i < 8; i++) {
           const a = (i * Math.PI) / 4, rad = i % 2 === 0 ? r : r * 0.38;
@@ -366,14 +742,14 @@ window.EVO_RENDER = (() => {
         ctx.closePath(); ctx.fill(); ctx.stroke();
       } else if (v.kind === 'muzzle') {
         ctx.scale(v.dir || 1, 1); const sc = (v.scale || 1) * (1 - t * 0.5);
-        ctx.fillStyle = '#fff1a8'; ctx.strokeStyle = '#ff7b00'; ctx.lineWidth = 2.8;
+        ctx.fillStyle = '#fff1a8'; ctx.strokeStyle = '#ff7b00'; ctx.lineWidth = 2.6;
         ctx.beginPath();
         ctx.moveTo(0, 0); ctx.lineTo(24 * sc, -9 * sc); ctx.lineTo(15 * sc, 0); ctx.lineTo(28 * sc, 0);
         ctx.lineTo(15 * sc, 3 * sc); ctx.lineTo(22 * sc, 10 * sc);
         ctx.closePath(); ctx.fill(); ctx.stroke();
       } else if (v.kind === 'explosion') {
         ctx.globalAlpha = Math.max(0, 1 - t * t); const r = v.radius * (0.4 + Math.sin(t * Math.PI * 0.65) * 0.85);
-        for (const [rad, col, sc, lw] of [[r, '#ff6b35', INK, 3], [r * 0.6, '#ffe066', INK, 2]]) {
+        for (const [rad, col, sc, lw] of [[r, '#e66435', INK, 2.8], [r * 0.58, '#f6d87a', INK, 2]]) {
           ctx.fillStyle = col; ctx.strokeStyle = sc; ctx.lineWidth = lw;
           ctx.beginPath();
           for (let i = 0; i < 14; i++) {
@@ -382,11 +758,18 @@ window.EVO_RENDER = (() => {
           }
           ctx.closePath(); ctx.fill(); ctx.stroke();
         }
+      } else if (v.kind === 'inkBurst') {
+        ctx.globalAlpha = Math.max(0, 1 - t);
+        const r = v.radius * (0.35 + t * 0.75);
+        ctx.strokeStyle = INK; ctx.lineWidth = 7.5 * (1 - t);
+        ctx.beginPath(); ctx.ellipse(0, 0, r, r * 0.42, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = v.color || CYAN_LT; ctx.lineWidth = 4.2 * (1 - t);
+        ctx.beginPath(); ctx.ellipse(0, 0, r * 0.86, r * 0.36, 0, 0, Math.PI * 2); ctx.stroke();
       } else if (v.kind === 'evoBurst') {
         ctx.globalAlpha = Math.max(0, 1 - t); const r = 80 + t * 380;
-        ctx.strokeStyle = INK; ctx.lineWidth = 11 * (1 - t);
+        ctx.strokeStyle = INK; ctx.lineWidth = 10 * (1 - t);
         ctx.beginPath(); ctx.ellipse(0, 88, r, r * 0.32, 0, 0, Math.PI * 2); ctx.stroke();
-        ctx.strokeStyle = v.color || '#ffe066'; ctx.lineWidth = 6 * (1 - t); ctx.stroke();
+        ctx.strokeStyle = v.color || '#f6d87a'; ctx.lineWidth = 5.5 * (1 - t); ctx.stroke();
       }
       ctx.restore();
     }
@@ -395,78 +778,52 @@ window.EVO_RENDER = (() => {
       const alpha = Math.min(1, (pop.life / pop.maxLife) * 1.4);
       ctx.save(); ctx.globalAlpha = alpha;
       ctx.font = `900 ${pop.size}px system-ui, sans-serif`; ctx.textAlign = 'center';
-      ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.strokeText(pop.text, pop.x, pop.y);
+      ctx.strokeStyle = INK; ctx.lineWidth = 3.6; ctx.strokeText(pop.text, pop.x, pop.y);
       ctx.fillStyle = pop.color; ctx.fillText(pop.text, pop.x, pop.y); ctx.restore();
     }
   }
 
-  function drawLanternShimmer(ctx, tNow) {
-    // Live gentle flame flicker over the 4 stone braziers in Anime & Pen 1:1 stages!
-    const lanterns = [312, 530, 778, 960];
-    ctx.save();
-    ctx.globalCompositeOperation = 'screen';
-    for (let i = 0; i < lanterns.length; i++) {
-      const lx = lanterns[i];
-      const fl = 0.82 + Math.sin(tNow * 8.5 + i * 1.7) * 0.18;
-      const g = ctx.createRadialGradient(lx, 260, 2, lx, 260, 34 * fl);
-      g.addColorStop(0, 'rgba(255, 238, 165, 0.42)');
-      g.addColorStop(0.5, 'rgba(255, 164, 58, 0.16)');
-      g.addColorStop(1, 'rgba(255, 140, 40, 0)');
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.arc(lx, 260, 34 * fl, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.restore();
-  }
-
   function render(ctx, state) {
     const tNow = performance.now() * 0.001;
+    const maxCam = Math.max(0, FIELD.width - FIELD.viewWidth);
+    const camX = Math.max(0, Math.min(maxCam, state.camX || 0));
+
     ctx.save();
     if (state.shake > 0.2) {
       ctx.translate((Math.random() - 0.5) * state.shake, (Math.random() - 0.5) * state.shake);
     }
 
-    // 1. Render Pure Pen Sketchbook Stage + Castles!
-    const bgImg = sprites.pen_bg;
+    // ---- WORLD SPACE (2200×720 Scrollable Battlefield) ----
+    ctx.save();
+    ctx.translate(-Math.round(camX), 0);
+
+    const bgImg = sprites.pen_bg_wide || sprites.pen_bg;
     if (bgImg) {
       ctx.drawImage(bgImg, 0, 0, FIELD.width, FIELD.height);
     } else {
       ctx.fillStyle = '#e8d7b8';
       ctx.fillRect(0, 0, FIELD.width, FIELD.height);
     }
-    drawLanternShimmer(ctx, tNow);
-    drawStageCastleAndTurret(ctx, state, 'player', tNow);
-    drawStageCastleAndTurret(ctx, state, 'enemy', tNow);
 
-    // Turret Range Arc Preview on Hover
-    if (state.hoverTurretRange && state.phase === 'playing') {
-      const turret = ERAS[state.player.era].turret;
-      const rx = FIELD.leftCastleX + 8;
-      const ry = (FIELD.roadTop + FIELD.roadBottom) * 0.5;
-      ctx.save();
-      ctx.fillStyle = 'rgba(255, 224, 102, 0.14)';
-      ctx.strokeStyle = 'rgba(255, 224, 102, 0.85)';
-      ctx.lineWidth = 3;
-      ctx.setLineDash([10, 7]);
-      ctx.beginPath();
-      ctx.ellipse(rx, ry, turret.range, 86, 0, -Math.PI * 0.5, Math.PI * 0.5);
-      ctx.lineTo(rx, ry);
-      ctx.closePath();
-      ctx.fill(); ctx.stroke();
-      ctx.restore();
-    }
+    // Castles + 3-Slot Turrets
+    drawStageCastleAndTurrets(ctx, state, 'player', tNow);
+    drawStageCastleAndTurrets(ctx, state, 'enemy', tNow);
 
-    // 2. Ground Shadows + Depth-Sorted Units!
+    // Firing-Range Dotted Arcs & Enemy Telegraphed Warnings on the Road
+    drawTurretRangePreview(ctx, state);
+    drawEnemyWarnings(ctx, state);
+
+    // Ground Shadows + Depth-Sorted Units
     drawUnitGroundShadows(ctx, state);
     if (state.units.length > 0 && CHIBI) {
       const sorted = state.units.slice().sort((a, b) => a.y - b.y);
       for (const u of sorted) {
-        CHIBI.drawUnit(ctx, u, state, 'pen');
+        CHIBI.drawUnit(ctx, u, state);
       }
     }
 
-    // 3. Projectiles, Unit HP Bars, VFX & Confetti
+    // Sweeping Ukiyo-e Ink Waves, Projectiles, HP/Shield Bars, VFX & Confetti
+    drawInkWaves(ctx, state, tNow);
     drawProjectiles(ctx, state);
     drawUnitHealthBars(ctx, state);
     drawEffects(ctx, state);
@@ -480,20 +837,22 @@ window.EVO_RENDER = (() => {
         ctx.restore();
       }
     }
+    ctx.restore();
+    // ---- END WORLD SPACE ----
 
-    // 4. Event Banner
+    // Viewport-Space Event Banner (always centered cleanly in the 1280×720 screen!)
     if (state.banner) {
       const b = state.banner;
       const enter = Math.min(1, (b.duration - b.timer) * 6);
       const exit = Math.min(1, b.timer * 3);
       ctx.save(); ctx.globalAlpha = Math.min(enter, exit);
-      ctx.translate(FIELD.width / 2, 114 - (1 - enter) * 18);
-      ctx.font = '900 24px system-ui, sans-serif';
-      const w = Math.max(320, ctx.measureText(b.text).width + 64);
-      ctx.fillStyle = '#2c2420';
+      ctx.translate(FIELD.viewWidth / 2, 118 - (1 - enter) * 18);
+      ctx.font = '900 22px system-ui, sans-serif';
+      const w = Math.max(300, ctx.measureText(b.text).width + 58);
+      ctx.fillStyle = 'rgba(44, 34, 28, 0.94)';
       ctx.strokeStyle = '#e5c998';
-      ctx.lineWidth = 2.6;
-      rr(ctx, -w / 2, -24, w, 48, 15); ctx.fill(); ctx.stroke();
+      ctx.lineWidth = 2.4;
+      rr(ctx, -w / 2, -22, w, 44, 10); ctx.fill(); ctx.stroke();
       ctx.fillStyle = b.color; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(b.text, 0, 1); ctx.restore();
     }
@@ -508,7 +867,7 @@ window.EVO_RENDER = (() => {
     const h = canvas.height;
     ctx.clearRect(0, 0, w, h);
 
-    // Frameless transparent Pen-drawn warrior standing directly on the slanted parchment ribbon!
+    // Use real hand-drawn pen PNG cutouts for the 5 painted units; articulated pen rig for all other 16 units!
     const penCut = sprites[`pen_unit_${unitId}`];
     if (penCut) {
       const pad = 4;
@@ -518,9 +877,9 @@ window.EVO_RENDER = (() => {
       ctx.drawImage(penCut, (w - dw) * 0.5, h - dh - 1, dw, dh);
       return true;
     }
-    if (CHIBI) return CHIBI.drawPortrait(canvas, unitId, side, 'pen');
+    if (CHIBI) return CHIBI.drawPortrait(canvas, unitId, side);
     return false;
   }
 
-  return { render, drawPortrait, onReady };
+  return { render, drawPortrait, onReady, getTurretSlotPos };
 })();

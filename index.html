@@ -62,6 +62,10 @@
             <svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="4,8 8.5,8 13,4 13,18 8.5,14 4,14" fill="currentColor" stroke="none"/><path d="M16 7.5a5 5 0 0 1 0 7"/><path d="M18.6 5a8.5 8.5 0 0 1 0 12"/></svg>
           </button>
         </div>
+        <!-- Slim Frameless Battlefield Minimap (Click or Drag to Pan 2200px Scroll!) -->
+        <div id="battle-minimap" class="battle-minimap" title="点击或拖动切换战场视野 (A/D)">
+          <canvas id="minimap-canvas" width="240" height="16"></canvas>
+        </div>
       </div>
 
       <!-- Top-Right: Enemy HP + Era + Crimson Pennant -->
@@ -88,6 +92,8 @@
     <!-- Full-Bleed 2.5D Battlefield -->
     <section class="viewport">
       <canvas id="game-canvas" width="1280" height="720"></canvas>
+      <!-- Hand-Inked 3-Slot Castle Turret Control Popover (Hidden until slot or 城防 clicked!) -->
+      <div id="turret-popover" class="turret-popover" hidden></div>
 
       <!-- Title / Pause / End Overlay -->
       <div id="overlay" class="overlay">
@@ -145,46 +151,49 @@
       <div class="unit-strip" id="unit-strip">
         <button class="unit-btn" data-slot="0" type="button">
           <canvas width="108" height="84"></canvas>
+          <span class="cd-overlay" hidden></span>
           <div class="unit-ribbon">
             <span class="ribbon-fill"></span>
-            <strong class="u-cn">木棒兵</strong>
-            <span class="u-cost">20</span>
+            <strong class="u-cn">浪木棍兵</strong>
+            <span class="u-cost">22</span>
           </div>
           <kbd>1</kbd>
         </button>
         <button class="unit-btn" data-slot="1" type="button">
           <canvas width="108" height="84"></canvas>
+          <span class="cd-overlay" hidden></span>
           <div class="unit-ribbon">
             <span class="ribbon-fill"></span>
-            <strong class="u-cn">投石手</strong>
-            <span class="u-cost">30</span>
+            <strong class="u-cn">投石猎手</strong>
+            <span class="u-cost">34</span>
           </div>
           <kbd>2</kbd>
         </button>
         <button class="unit-btn" data-slot="2" type="button">
           <canvas width="108" height="84"></canvas>
+          <span class="cd-overlay" hidden></span>
           <div class="unit-ribbon">
             <span class="ribbon-fill"></span>
-            <strong class="u-cn">巨石壮汉</strong>
-            <span class="u-cost">55</span>
+            <strong class="u-cn">巨岩力士</strong>
+            <span class="u-cost">68</span>
           </div>
           <kbd>3</kbd>
         </button>
       </div>
 
-      <!-- Zone 3 (Right): 2 Frameless Icon Actions (城防 + 大招 with Radial Cooldown Ring) -->
+      <!-- Zone 3 (Right): Castle Defense Rack + Meta Special (Hidden until unlocked outside battle!) -->
       <div class="right-actions">
-        <button id="btn-turret" class="bare-action turret-action" type="button" title="建造/升级城防 (B)">
+        <button id="btn-turret" class="bare-action turret-action" type="button" title="城防炮台架 (B)">
           <span class="action-svg-wrap" id="turret-ico"></span>
-          <span class="action-label"><b id="turret-name">城防</b> · <em id="turret-cost">65</em></span>
+          <span class="action-label"><b id="turret-name">城防</b> · <em id="turret-cost">1/3</em></span>
           <kbd>B</kbd>
         </button>
 
-        <button id="btn-special" class="bare-action special-action" type="button" title="时代大招 (Q)">
+        <button id="btn-special" class="bare-action special-action" type="button" title="局外大招 (Q)" hidden>
           <span class="special-ring" id="special-ring">
             <span class="action-svg-wrap" id="special-ico"></span>
           </span>
-          <span class="action-label"><b id="special-name">落石雨</b> · <em id="special-status">12s</em></span>
+          <span class="action-label"><b id="special-name">维新疾风</b> · <em id="special-status">就绪</em></span>
           <kbd>Q</kbd>
         </button>
       </div>
@@ -240,6 +249,8 @@
             <div id="sheet-stage-grid" class="sheet-stage-grid"></div>
 
             <p id="sheet-stage-desc" class="sheet-stage-desc"></p>
+
+            <div id="sheet-special-row" class="sheet-special-row" hidden></div>
 
             <div class="sheet-foot">
               <button id="sheet-launch-btn" class="bc-attack-btn" type="button">

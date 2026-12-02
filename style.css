@@ -395,7 +395,7 @@ html, body {
   background: transparent;
   border: none;
   padding: 0;
-  width: 132px;
+  width: 148px;
   cursor: pointer;
   display: flex;
   flex-direction: column;
@@ -416,14 +416,14 @@ html, body {
 
 .unit-ribbon {
   position: relative;
-  width: 132px;
+  width: 148px;
   height: 28px;
   background: rgba(20, 96, 92, 0.86);
-  clip-path: polygon(8% 0%, 100% 0%, 92% 100%, 0% 100%);
+  clip-path: polygon(7% 0%, 100% 0%, 93% 100%, 0% 100%);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 15px 0 14px;
+  padding: 0 18px 0 15px;
   overflow: hidden;
   z-index: 3;
 }
@@ -441,7 +441,7 @@ html, body {
 .u-cn {
   position: relative;
   z-index: 2;
-  font-size: 13.5px;
+  font-size: 12.5px;
   font-weight: 900;
   color: #fffaf0;
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.72);
@@ -451,7 +451,7 @@ html, body {
 .u-cost {
   position: relative;
   z-index: 2;
-  font-size: 17px;
+  font-size: 15.5px;
   font-weight: 900;
   font-style: italic;
   color: var(--gold-soft);
@@ -1480,3 +1480,201 @@ body.in-atlas #overlay {
   pointer-events: none;
 }
 .atlas-toast[hidden] { display: none; }
+
+
+/* =====================================================================
+   JAPAN 7-ERA STRATEGIC COMBAT UI (Minimap, 3-Slot Turret Popover, Unit CD, Meta Special Row)
+   Pure 03-钢笔线描 Antique Parchment Sketchbook Aesthetic
+   ===================================================================== */
+.bare-action[hidden] { display: none !important; }
+
+/* Slim Frameless Ink Minimap right under the Hourglass Timer */
+.battle-minimap {
+  margin-top: 3px;
+  width: 244px;
+  height: 18px;
+  padding: 1px;
+  background: rgba(246, 232, 202, 0.88);
+  border: 1.5px solid rgba(52, 36, 24, 0.65);
+  box-shadow: 0 2px 6px rgba(34, 22, 12, 0.22);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+#minimap-canvas {
+  width: 240px;
+  height: 14px;
+  display: block;
+}
+
+/* Per-Unit Independent Training Cooldown Veil */
+.unit-btn .cd-overlay {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  top: 6px;
+  height: 74px;
+  z-index: 4;
+  background: rgba(244, 232, 206, 0.72);
+  border: 1.5px dashed rgba(52, 36, 24, 0.55);
+  border-radius: 6px;
+  display: grid;
+  place-items: center;
+  color: #2b1d12;
+  font-size: 16px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.unit-btn .cd-overlay[hidden] { display: none; }
+
+/* Hand-Inked Parchment 3-Slot Castle Turret Popover */
+.turret-popover {
+  position: absolute;
+  left: 22px;
+  top: 122px;
+  width: 286px;
+  z-index: 16;
+  background: rgba(247, 236, 212, 0.96);
+  border: 2px solid #2e2016;
+  box-shadow: inset 0 0 0 1px rgba(176, 144, 96, 0.6), 0 10px 26px rgba(24, 15, 8, 0.34);
+  padding: 10px 12px 11px;
+  color: #261a12;
+  font-family: "Georgia", "Songti SC", "Microsoft YaHei", serif;
+}
+.turret-popover[hidden] { display: none; }
+
+.tp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px dashed rgba(68, 48, 30, 0.35);
+}
+.tp-tabs {
+  display: flex;
+  gap: 5px;
+}
+.tp-tab {
+  background: rgba(226, 210, 178, 0.72);
+  border: 1.5px solid rgba(58, 40, 26, 0.45);
+  color: #2c1e14;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 800;
+  padding: 3px 8px;
+  cursor: pointer;
+}
+.tp-tab.active {
+  background: #2e2016;
+  color: #fbf0d8;
+  border-color: #2e2016;
+}
+.tp-tab.locked {
+  border-style: dashed;
+  color: #7c5c3e;
+}
+.tp-close {
+  background: transparent;
+  border: none;
+  color: #4a3524;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 4px;
+}
+
+.tp-body {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.tp-info {
+  font-size: 12px;
+  font-weight: 800;
+  color: #4a3524;
+  display: flex;
+  justify-content: space-between;
+}
+.tp-btn {
+  width: 100%;
+  background: rgba(255, 250, 238, 0.88);
+  border: 1.6px solid #3c2a1d;
+  padding: 7px 10px;
+  cursor: pointer;
+  font-family: inherit;
+  color: #24170f;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  text-align: left;
+  transition: background 0.12s ease, transform 0.1s ease;
+}
+.tp-btn:hover:not(:disabled) {
+  background: #fff8e4;
+  transform: translateY(-1px);
+}
+.tp-btn:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+.tp-btn-main {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.tp-btn-main strong { font-size: 13px; font-weight: 900; }
+.tp-btn-main small  { font-size: 10.5px; color: #5f4734; font-weight: 700; }
+.tp-btn-cost {
+  font-size: 13px;
+  font-weight: 900;
+  color: #8f2d1e;
+  white-space: nowrap;
+}
+.tp-btn.light-opt { border-left: 4px solid #2a857b; }
+.tp-btn.heavy-opt { border-left: 4px solid #b5452a; }
+.tp-btn.expand-opt { border-left: 4px solid #c58412; background: #fdf3d4; }
+.tp-btn.sell-opt {
+  border-color: rgba(140, 42, 32, 0.45);
+  background: rgba(240, 218, 204, 0.62);
+}
+.tp-btn.sell-opt .tp-btn-cost { color: #1f7368; }
+
+.tp-row-2 {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: 6px;
+}
+
+/* Meta Special Picker Row inside World Map Stage Sheet (Hidden until unlocked!) */
+.sheet-special-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: -6px 0 16px;
+  flex-wrap: wrap;
+}
+.sheet-special-row[hidden] { display: none; }
+.sheet-special-lbl {
+  font-size: 12px;
+  font-weight: 800;
+  color: #5e442c;
+}
+.sheet-special-chip {
+  background: rgba(255, 250, 239, 0.78);
+  border: 1.5px solid rgba(88, 62, 40, 0.45);
+  color: #2c1e14;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  padding: 4px 12px;
+  cursor: pointer;
+}
+.sheet-special-chip.active {
+  background: #98241b;
+  border-color: #6b140d;
+  color: #fdf2da;
+}
