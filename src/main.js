@@ -497,19 +497,31 @@
     $('enemy-hp-text').textContent = `${Math.ceil(Math.max(0, e.hp))}/${e.maxHp}`;
     $('enemy-hp-fill').style.width = `${Math.max(0, Math.min(100, (e.hp / e.maxHp) * 100))}%`;
 
-    // Energy & Slow-Start 8-Level Income
+    // Energy & Slow-Start 8-Level Mint Upgrade Stamp
     $('energy-val').textContent = Math.floor(p.energy);
     const inc = INCOME_LEVELS[p.incomeLevel];
+    const nextInc = INCOME_LEVELS[p.incomeLevel + 1] || null;
     const effectiveRate = (inc.rate * state.chapter.incomeMult).toFixed(1);
     $('income-rate').textContent = `+${effectiveRate}/s`;
     $('income-lv').textContent = `Lv.${p.incomeLevel + 1}`;
     const incBtn = $('btn-income');
-    if (inc.upgradeCost === null) {
-      $('income-cost').textContent = '已满';
+    const incRing = $('income-ring');
+    const incNext = $('income-next');
+    if (inc.upgradeCost === null || !nextInc) {
+      $('income-cost').textContent = '已满级';
+      if (incNext) incNext.textContent = 'MAX';
+      if (incRing) incRing.style.setProperty('--pct', '100');
       incBtn.disabled = true;
+      incBtn.classList.remove('ready');
     } else {
+      const nextRate = (nextInc.rate * state.chapter.incomeMult).toFixed(1);
+      const pct = Math.min(100, Math.round((p.energy / inc.upgradeCost) * 100));
+      const ready = playing && p.energy >= inc.upgradeCost;
       $('income-cost').textContent = `${inc.upgradeCost} 金`;
-      incBtn.disabled = !playing || p.energy < inc.upgradeCost;
+      if (incNext) incNext.textContent = `→ +${nextRate}/s`;
+      if (incRing) incRing.style.setProperty('--pct', String(pct));
+      incBtn.disabled = !ready;
+      incBtn.classList.toggle('ready', ready);
     }
 
     // 3 Frameless Unit Buttons + Per-Unit Independent Training Cooldown!
@@ -532,12 +544,20 @@
       }
     });
 
-    // Bottom-Right Castle Turret Rack Button (Always clickable during play to open 3-slot popover!)
+    // Bottom-Right Castle Fortification Seal + 3 Live Slot Pips!
     const turretBtn = $('btn-turret');
     const builtCount = p.turrets.filter(Boolean).length;
     $('turret-name').textContent = '城防架';
-    $('turret-cost').textContent = `${builtCount}/${p.unlockedSlots}格`;
+    $('turret-cost').textContent = `${builtCount}/${p.unlockedSlots}`;
     turretBtn.disabled = !playing;
+    turretBtn.classList.toggle('active-open', state.selectedTurretSlot >= 0);
+    const pipsEl = $('turret-pips');
+    if (pipsEl) {
+      const pips = pipsEl.querySelectorAll('.slot-pip');
+      pips.forEach((pip, i) => {
+        pip.className = 'slot-pip' + (p.turrets[i] ? ' armed' : i < p.unlockedSlots ? ' open' : ' locked');
+      });
+    }
 
     // Top-Left Dual-Cost Evolution Indicator (XP + Gold!)
     const evoBtn = $('btn-evolve');
@@ -829,13 +849,16 @@
   const demo = urlParams.get('demo');
   if (demo) {
     const jp = window.EVO_WORLD ? window.EVO_WORLD.PLACES[0] : null;
-    if (demo === 'jp1' || demo === 'turret') {
+    if (demo === 'jp1') {
+      launchFromWorld({ place: jp, stage: jp.stages[0], equippedSpecial: null });
+      for (let i = 0; i < 80; i++) ENGINE.step(state, 0.05); // 4s in -> ~18g (charging toward 24g unit / 30g income!)
+    } else if (demo === 'turret') {
       launchFromWorld({ place: jp, stage: jp.stages[0], equippedSpecial: null });
       state.player.energy = 115;
       ENGINE.deployUnit(state, 0);
       ENGINE.deployUnit(state, 1);
-      for (let i = 0; i < 160; i++) ENGINE.step(state, 0.05);
-      if (demo === 'turret') openTurretPopover(0);
+      for (let i = 0; i < 120; i++) ENGINE.step(state, 0.05);
+      openTurretPopover(0);
     } else if (demo === 'feudal') {
       launchFromWorld({ place: jp, stage: jp.stages[0], equippedSpecial: null });
       state.player.era = 2;
@@ -866,9 +889,9 @@
       ENGINE.spawnUnit(state, 'player', 'mbt_tank');
       ENGINE.spawnUnit(state, 'enemy', 'mbt_tank');
       ENGINE.spawnUnit(state, 'enemy', 'at_rocket');
-      state.units[0].x = 920; state.units[1].x = 790; state.units[2].x = 1010;
-      state.units[3].x = 1230; state.units[4].x = 1350;
-      state.camX = 460;
+      state.units[0].x = 740; state.units[1].x = 610; state.units[2].x = 820;
+      state.units[3].x = 1040; state.units[4].x = 1140;
+      state.camX = 240;
       for (let i = 0; i < 35; i++) ENGINE.step(state, 0.05);
     } else if (demo === 'surreal') {
       launchFromWorld({ place: jp, stage: jp.stages[1], equippedSpecial: 'ink_wave' });

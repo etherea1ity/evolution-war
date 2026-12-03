@@ -683,6 +683,18 @@ body[data-style="pen"] .unit-ribbon {
   background: rgba(220, 201, 165, 0.82);
   border-bottom: 1.5px solid rgba(58, 42, 30, 0.32);
 }
+body[data-style="pen"] .unit-btn:disabled .unit-ribbon {
+  background: rgba(206, 188, 156, 0.72);
+  border-bottom-color: rgba(58, 42, 30, 0.24);
+}
+body[data-style="pen"] .unit-btn:disabled .u-cn {
+  color: #544132;
+  opacity: 0.88;
+}
+body[data-style="pen"] .unit-btn:disabled .u-cost {
+  color: #2f6c65;
+  opacity: 0.85;
+}
 body[data-style="pen"] .ribbon-fill {
   background: linear-gradient(90deg, rgba(47, 125, 117, 0.28), rgba(214, 178, 118, 0.25));
 }
@@ -1533,9 +1545,9 @@ body.in-atlas #overlay {
   position: absolute;
   left: 22px;
   top: 122px;
-  width: 286px;
+  width: 312px;
   z-index: 16;
-  background: rgba(247, 236, 212, 0.96);
+  background: rgba(247, 236, 212, 0.97);
   border: 2px solid #2e2016;
   box-shadow: inset 0 0 0 1px rgba(176, 144, 96, 0.6), 0 10px 26px rgba(24, 15, 8, 0.34);
   padding: 10px 12px 11px;
@@ -1548,6 +1560,7 @@ body.in-atlas #overlay {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 6px;
   margin-bottom: 8px;
   padding-bottom: 6px;
   border-bottom: 1px dashed rgba(68, 48, 30, 0.35);
@@ -1555,15 +1568,17 @@ body.in-atlas #overlay {
 .tp-tabs {
   display: flex;
   gap: 5px;
+  flex-wrap: nowrap;
 }
 .tp-tab {
   background: rgba(226, 210, 178, 0.72);
   border: 1.5px solid rgba(58, 40, 26, 0.45);
   color: #2c1e14;
   font-family: inherit;
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 800;
-  padding: 3px 8px;
+  padding: 4px 7px;
+  white-space: nowrap;
   cursor: pointer;
 }
 .tp-tab.active {
@@ -1677,4 +1692,190 @@ body.in-atlas #overlay {
   background: #98241b;
   border-color: #6b140d;
   color: #fdf2da;
+}
+
+
+/* =====================================================================
+   REDESIGNED ANTIQUE PEN-INK MINT UPGRADE STAMP (增产) & FORTIFICATION SEAL (城防架)
+   ===================================================================== */
+.gold-readout {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.mint-seal-btn {
+  position: relative;
+  margin-left: 8px;
+  min-width: 146px;
+  padding: 5px 11px 6px 8px;
+  background: linear-gradient(180deg, rgba(246, 236, 212, 0.88), rgba(226, 209, 174, 0.90));
+  border: 2px solid #3c2a1d;
+  box-shadow: inset 0 0 0 1px rgba(255, 250, 236, 0.7), 0 3px 0 #3c2a1d;
+  color: #2b1d12;
+  font-family: inherit;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: left;
+  transition: transform 0.1s ease, box-shadow 0.1s ease, background 0.16s ease, opacity 0.16s ease;
+}
+.mint-seal-btn:disabled {
+  opacity: 0.72;
+  cursor: not-allowed;
+  box-shadow: inset 0 0 0 1px rgba(255, 250, 236, 0.45), 0 1.5px 0 rgba(60, 42, 29, 0.55);
+}
+.mint-seal-btn.ready {
+  background: linear-gradient(180deg, #fff5d2, #edd082);
+  border-color: #2c1c10;
+  box-shadow: inset 0 0 0 1px rgba(255, 252, 240, 0.92), 0 3px 0 #2c1c10, 0 0 14px rgba(223, 173, 69, 0.55);
+}
+.mint-seal-btn.ready:hover {
+  transform: translateY(-2px);
+  box-shadow: inset 0 0 0 1px #fffdf4, 0 5px 0 #2c1c10, 0 0 18px rgba(223, 173, 69, 0.75);
+}
+.mint-seal-btn.ready:active {
+  transform: translateY(2px);
+  box-shadow: inset 0 0 0 1px #fffdf4, 0 1px 0 #2c1c10;
+}
+
+.mint-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 3px;
+  border-bottom: 1px dashed rgba(58, 40, 24, 0.32);
+}
+.mint-lv {
+  background: #2e2016;
+  color: #fbf0d8;
+  font-size: 10px;
+  font-weight: 900;
+  padding: 1px 6px;
+  letter-spacing: 0.03em;
+}
+.mint-seal-btn.ready .mint-lv {
+  background: #8f2d1e;
+  color: #fff6dc;
+}
+.mint-next {
+  font-size: 10.5px;
+  font-weight: 900;
+  color: #1f6b62;
+  font-variant-numeric: tabular-nums;
+}
+
+.mint-mid {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.mint-ring {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  padding: 2.5px;
+  background: conic-gradient(#247e74 calc(var(--pct, 0) * 1%), rgba(64, 46, 30, 0.22) 0);
+  display: grid;
+  place-items: center;
+}
+.mint-seal-btn.ready .mint-ring {
+  background: conic-gradient(#b56a12 100%, transparent 0);
+}
+.mint-ico {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: #f8eed6;
+  color: #362518;
+  display: grid;
+  place-items: center;
+}
+.mint-seal-btn.ready .mint-ico {
+  background: #fff9e6;
+  color: #8f2d1e;
+}
+.mint-ico svg {
+  width: 21px;
+  height: 21px;
+}
+
+.mint-meta {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+.mint-meta strong {
+  font-size: 13px;
+  font-weight: 900;
+  color: #24170f;
+}
+.mint-cost {
+  font-style: normal;
+  font-size: 13.5px;
+  font-weight: 900;
+  color: #94341e;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Matching Antique Fortification Seal for 城防架 */
+.fort-seal-btn {
+  gap: 3px;
+  padding: 0 4px;
+}
+.fort-seal-disc {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #f9efd8, #e0cca2);
+  border: 2px solid #2e2016;
+  box-shadow: inset 0 0 0 2px rgba(255, 250, 236, 0.72), 0 3px 0 #2e2016;
+  display: grid;
+  place-items: center;
+  transition: transform 0.1s ease, box-shadow 0.1s ease, background 0.14s ease;
+}
+.fort-seal-btn:hover:not(:disabled) .fort-seal-disc,
+.fort-seal-btn.active-open .fort-seal-disc {
+  background: linear-gradient(180deg, #fff5d2, #ebd089);
+  border-color: #8f2d1e;
+  box-shadow: inset 0 0 0 2px #fffdf2, 0 3px 0 #8f2d1e;
+}
+.fort-seal-disc .action-svg-wrap {
+  width: 34px;
+  height: 34px;
+  filter: none;
+}
+.fort-seal-disc .action-svg-wrap svg {
+  width: 30px;
+  height: 30px;
+}
+
+.fort-slot-pips {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 1px;
+}
+.slot-pip {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  border: 1.5px solid #2e2016;
+  background: rgba(255, 250, 236, 0.85);
+}
+.slot-pip.armed {
+  background: #24847a;
+  border-color: #194d47;
+}
+.slot-pip.open {
+  background: #f6d87a;
+  border-color: #7c5210;
+}
+.slot-pip.locked {
+  background: transparent;
+  border-style: dashed;
+  border-color: rgba(54, 38, 26, 0.48);
 }
