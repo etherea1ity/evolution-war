@@ -191,13 +191,10 @@
       desc.textContent = ch.cnDesc;
       startBtn.textContent = '开始战斗';
     } else if (state.phase === 'paused') {
-      const mLabel = activeMission && activeMission.stage
-        ? `${activeMission.place.name} · ${activeMission.stage.label}`
-        : ch.cnTitle;
-      tag.textContent = `已暂停 · ${mLabel}`;
+      tag.textContent = '休战';
       title.textContent = '暂歇片刻';
-      subtitle.textContent = `已战斗 ${formatTime(state.time)}`;
-      desc.textContent = '大军正在原地待命，按 A/D 或拖动战场可观察全局，点击城堡炮台位可随时调整城防。';
+      subtitle.textContent = `已战 ${formatTime(state.time)}`;
+      desc.textContent = '整顿军备，待命再战。';
       startBtn.textContent = '继续战斗';
       restartBtn.hidden = false;
     } else if (state.phase === 'victory') {
@@ -211,15 +208,14 @@
         WORLD_UI.recordVictory(activeMission, stars);
       }
       const era = ERAS[state.player.era];
-      const mLabel = activeMission && activeMission.stage
-        ? `${activeMission.place.name} · ${activeMission.stage.label}`
-        : ch.cnTitle;
-      tag.textContent = `胜利 · ${mLabel} 通关！`;
-      title.textContent = '攻破敌方要塞！';
-      subtitle.textContent = `通关时代：${era.cn}`;
-      desc.textContent = '胜利已刻录在世界地图上，返回地图即可推进下一关并装备新解锁的局外大招！';
+      tag.textContent = '大捷';
+      title.textContent = '攻破敌方要塞';
+      subtitle.textContent = `通关时代 · ${era.cn}`;
+      desc.textContent = '战绩已刻录在世界地图上，返回地图即可推进下一关。';
       starsBox.hidden = false;
-      starsBox.textContent = '★'.repeat(stars) + '☆'.repeat(3 - stars);
+      starsBox.innerHTML = [1, 2, 3].map(n =>
+        `<img class="wax-star-img${n <= stars ? ' earned' : ''}" src="assets/styles/pen/ui_star_seal.png" alt="★">`
+      ).join('');
       stats.hidden = false;
       stats.innerHTML = `
         <div class="stat-chip">用时 ${formatTime(state.time)}</div>
@@ -233,10 +229,10 @@
       renderChapterPicker();
     } else if (state.phase === 'defeat') {
       closeTurretPopover();
-      tag.textContent = '战败 · 城堡陷落';
-      title.textContent = '再试一次！';
-      subtitle.textContent = '提示：开局先升产能并架设城防炮台，中后期按兵种克制破甲推进！';
-      desc.textContent = '前期出兵慢，靠城防顶住第一波的同时提升产能，攒足军费与经验果断进化。';
+      tag.textContent = '败退';
+      title.textContent = '城堡陷落';
+      subtitle.textContent = '前期升产能、向上加盖炮台架，稳扎稳打再战！';
+      desc.textContent = '合理搭配前排与破甲远程，攒足军费与经验果断进化。';
       stats.hidden = false;
       stats.innerHTML = `
         <div class="stat-chip">坚持 ${formatTime(state.time)}</div>
@@ -267,8 +263,11 @@
       btn.querySelector('.u-cost').textContent = `${def.cost}`;
       RENDER.drawPortrait(btn.querySelector('canvas'), def.id, 'player');
     });
-    const iconIdx = state.player.era <= 0 ? 0 : state.player.era <= 2 ? 1 : 2;
-    $('turret-ico').innerHTML = TURRET_SVGS[iconIdx];
+    const tIco = $('turret-ico');
+    if (tIco) {
+      const iconIdx = state.player.era <= 0 ? 0 : state.player.era <= 2 ? 1 : 2;
+      tIco.innerHTML = TURRET_SVGS[iconIdx];
+    }
   }
 
   // ---- 3-Slot Independent Castle Turret Popover ----
@@ -348,19 +347,27 @@
       const lAff = p.energy >= lDef.cost;
       const hAff = p.energy >= hDef.cost;
       const hTag = hDef.splash ? '范围溅射' : hDef.pierce ? `贯穿×${hDef.pierce}` : '重击破甲';
+      const lImg = `assets/styles/pen/turret_${lDef.spriteEra ?? 0}.png`;
+      const hImg = `assets/styles/pen/turret_${hDef.spriteEra ?? 0}.png`;
       bodyHtml = `
         <div class="tp-info"><span>${ERAS[p.era].cn} · 空炮台位</span><span>场上虚线即真实射程</span></div>
         <button type="button" class="tp-btn light-opt" data-tp-action="build-light" ${lAff ? '' : 'disabled'}>
-          <span class="tp-btn-main">
-            <strong>轻型 · ${lDef.cn}</strong>
-            <small>射程 ${lDef.range} · 高频速射 · 伤害 ${lDef.dmg}</small>
+          <span class="tp-btn-left">
+            <img class="tp-weapon-thumb" src="${lImg}" alt="">
+            <span class="tp-btn-main">
+              <strong>轻型 · ${lDef.cn}</strong>
+              <small>射程 ${lDef.range} · 高频速射 · 伤害 ${lDef.dmg}</small>
+            </span>
           </span>
           <span class="tp-btn-cost">${lDef.cost} 金</span>
         </button>
         <button type="button" class="tp-btn heavy-opt" data-tp-action="build-heavy" ${hAff ? '' : 'disabled'}>
-          <span class="tp-btn-main">
-            <strong>重型 · ${hDef.cn}</strong>
-            <small>射程 ${hDef.range} · ${hTag} · 伤害 ${hDef.dmg}</small>
+          <span class="tp-btn-left">
+            <img class="tp-weapon-thumb" src="${hImg}" alt="">
+            <span class="tp-btn-main">
+              <strong>重型 · ${hDef.cn}</strong>
+              <small>射程 ${hDef.range} · ${hTag} · 伤害 ${hDef.dmg}</small>
+            </span>
           </span>
           <span class="tp-btn-cost">${hDef.cost} 金</span>
         </button>
@@ -505,11 +512,11 @@
     $('income-rate').textContent = `+${effectiveRate}/s`;
     $('income-lv').textContent = `Lv.${p.incomeLevel + 1}`;
     const incBtn = $('btn-income');
-    const incRing = $('income-ring');
+    const incCharge = $('income-charge-fill');
     if (inc.upgradeCost === null || !nextInc) {
       $('income-cost').textContent = '已满';
       incBtn.title = '产能已满级 (I)';
-      if (incRing) incRing.style.setProperty('--pct', '100');
+      if (incCharge) incCharge.style.width = '100%';
       incBtn.disabled = true;
       incBtn.classList.remove('ready');
     } else {
@@ -518,7 +525,7 @@
       const ready = playing && p.energy >= inc.upgradeCost;
       $('income-cost').textContent = `${inc.upgradeCost}`;
       incBtn.title = `升级产能 Lv.${p.incomeLevel + 2} (+${nextRate}/s) · 快捷键 I`;
-      if (incRing) incRing.style.setProperty('--pct', String(pct));
+      if (incCharge) incCharge.style.width = `${pct}%`;
       incBtn.disabled = !ready;
       incBtn.classList.toggle('ready', ready);
     }
@@ -842,7 +849,26 @@
     const jp = window.EVO_WORLD ? window.EVO_WORLD.PLACES[0] : null;
     if (demo === 'jp1') {
       launchFromWorld({ place: jp, stage: jp.stages[0], equippedSpecial: null });
-      for (let i = 0; i < 80; i++) ENGINE.step(state, 0.05); // 4s in -> ~18g (charging toward 24g unit / 30g income!)
+      state.player.energy = 190;
+      ENGINE.deployUnit(state, 0);
+      ENGINE.deployUnit(state, 1);
+      ENGINE.deployUnit(state, 2);
+      ENGINE.spawnUnit(state, 'enemy', 'clubman');
+      ENGINE.spawnUnit(state, 'enemy', 'slinger');
+      state.units[3].x = 840; state.units[4].x = 960;
+      for (let i = 0; i < 65; i++) ENGINE.step(state, 0.05);
+    } else if (demo === 'pause' || demo === 'victory') {
+      launchFromWorld({ place: jp, stage: jp.stages[0], equippedSpecial: null });
+      state.player.era = 2; state.enemy.era = 2;
+      ENGINE.spawnUnit(state, 'player', 'ashigaru');
+      ENGINE.spawnUnit(state, 'player', 'red_samurai');
+      ENGINE.spawnUnit(state, 'enemy', 'samurai_bow');
+      state.units[0].x = 460; state.units[1].x = 580; state.units[2].x = 760;
+      state.time = 49;
+      state.stats.kills = 18;
+      state.stats.evolutions = 2;
+      state.phase = demo === 'pause' ? 'paused' : 'victory';
+      syncOverlay();
     } else if (demo === 'turret') {
       launchFromWorld({ place: jp, stage: jp.stages[0], equippedSpecial: null });
       state.player.energy = 115;

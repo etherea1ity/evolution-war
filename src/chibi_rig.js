@@ -45,6 +45,60 @@ window.EVO_CHIBI = (() => {
   let penSkinReady = false;
   const readyCbs = [];
 
+  // Hand-Inked Distinct-Face Transparent PNG Sprites ("一兵一脸" — ZERO clone faces, ZERO crude Canvas polygons!)
+  const UNIT_SPRITE_MANIFEST = {
+    // Full-body hand-inked PNG sprites (mode: 'full')
+    clubman:       { src: 'assets/styles/pen/unit_clubman_body.png',   mode: 'full', h: 92,  oy: 4  },
+    slinger:       { src: 'assets/styles/pen/unit_slinger_body.png',   mode: 'full', h: 96,  oy: 4  },
+    brute:         { src: 'assets/styles/pen/unit_brute_body.png',     mode: 'full', h: 106, oy: 4  },
+    shieldman:     { src: 'assets/styles/pen/unit_shieldman.png',      mode: 'full', h: 96,  oy: 4  },
+    archer:        { src: 'assets/styles/pen/unit_archer_body.png',    mode: 'full', h: 100, oy: 4  },
+    musketeer:     { src: 'assets/styles/pen/unit_musketeer_body.png', mode: 'full', h: 98,  oy: 4  },
+    rifleman:      { src: 'assets/styles/pen/unit_rifleman.png',       mode: 'full', h: 96,  oy: 4  },
+    light_tank:    { src: 'assets/styles/pen/unit_light_tank.png',     mode: 'tank', h: 80,  oy: 2  },
+    mbt_tank:      { src: 'assets/styles/pen/unit_mbt_tank.png',       mode: 'tank', h: 86,  oy: 2  },
+    shikigami:     { src: 'assets/styles/pen/unit_shikigami.png',      mode: 'float', h: 98, oy: -4 },
+    onmyoji:       { src: 'assets/styles/pen/unit_onmyoji.png',        mode: 'float', h: 106, oy: -2 },
+    origami_titan: { src: 'assets/styles/pen/unit_origami_titan.png',  mode: 'float', h: 118, oy: -8 },
+    // Distinct-face upper-body hand-inked PNGs mounted over articulated walking legs (mode: 'bust')
+    ashigaru:      { src: 'assets/styles/pen/unit_ashigaru.png',       mode: 'bust', h: 78,  oy: -24 },
+    samurai_bow:   { src: 'assets/styles/pen/unit_samurai_bow.png',    mode: 'bust', h: 76,  oy: -24 },
+    red_samurai:   { src: 'assets/styles/pen/unit_red_samurai.png',    mode: 'bust', h: 84,  oy: -24 },
+    assault:       { src: 'assets/styles/pen/unit_assault.png',        mode: 'bust', h: 78,  oy: -24 },
+    at_rocket:     { src: 'assets/styles/pen/unit_at_rocket.png',      mode: 'bust', h: 80,  oy: -24 },
+  };
+
+  const unitImgs = {};
+  const unitEnemyCache = {};
+  let pendingUnitImgs = Object.keys(UNIT_SPRITE_MANIFEST).length;
+
+  function buildEnemyTintedCanvas(img) {
+    const c = document.createElement('canvas');
+    c.width = img.naturalWidth;
+    c.height = img.naturalHeight;
+    const g = c.getContext('2d');
+    g.drawImage(img, 0, 0);
+    g.globalCompositeOperation = 'source-atop';
+    g.fillStyle = 'rgba(178, 34, 38, 0.28)';
+    g.fillRect(0, 0, c.width, c.height);
+    return c;
+  }
+
+  for (const [uid, meta] of Object.entries(UNIT_SPRITE_MANIFEST)) {
+    const im = new Image();
+    im.onload = () => {
+      unitImgs[uid] = im;
+      unitEnemyCache[uid] = buildEnemyTintedCanvas(im);
+      pendingUnitImgs--;
+      if (pendingUnitImgs <= 0) readyCbs.forEach(fn => fn());
+    };
+    im.onerror = () => {
+      pendingUnitImgs--;
+      if (pendingUnitImgs <= 0) readyCbs.forEach(fn => fn());
+    };
+    im.src = meta.src;
+  }
+
   penSkinImg.onload = () => {
     penSkinReady = true;
     readyCbs.forEach(fn => fn());
@@ -57,7 +111,7 @@ window.EVO_CHIBI = (() => {
 
   function onReady(fn) {
     readyCbs.push(fn);
-    if (penSkinReady) fn();
+    if (penSkinReady && pendingUnitImgs <= 0) fn();
   }
 
   // Reusable small offscreen canvas for crisp solid-white hit flash silhouette!
@@ -776,6 +830,60 @@ window.EVO_CHIBI = (() => {
     };
   }
 
+  function drawHandInkedSpriteUnit(ctx, opts, meta, img) {
+    const { side, moving, walkPhase, idlePhase, wind, strike, fall, time, uid, isBoss } = opts;
+    const isPlayer = side === 'player';
+    const srcImg = (!isPlayer && unitEnemyCache[opts.unitId]) ? unitEnemyCache[opts.unitId] : img;
+    const walk = moving && fall === 0 ? Math.sin(walkPhase) : 0;
+
+    let bob = 0;
+    let tilt = 0;
+    let lungeX = 0;
+
+    if (meta.mode === 'tank') {
+      bob = moving ? Math.abs(Math.sin(walkPhase * 1.4)) * 2.2 : Math.sin(time * 3) * 0.6;
+      tilt = -strike * 0.05;
+      lungeX = -strike * 7; // Cannon recoil!
+    } else if (meta.mode === 'float') {
+      bob = 6 + Math.sin(time * 3.4 + uid) * 4.5;
+      tilt = (moving ? 0.06 : 0) - wind * 0.10 + strike * 0.14;
+      lungeX = strike * 10 - wind * 5;
+    } else {
+      bob = moving && fall === 0 ? Math.abs(walk) * 5.2 : Math.sin(idlePhase) * 1.4;
+      tilt = (moving ? walk * 0.065 : 0) - wind * 0.14 + strike * 0.18;
+      lungeX = strike * 11 - wind * 6;
+    }
+
+    // For distinct-face upper-body portraits ('bust'), render crisp articulated striding legs underneath!
+    if (meta.mode === 'bust') {
+      const legCol = isPlayer ? '#4c5756' : '#593638';
+      const bootCol = '#312520';
+      for (const leg of [-1, 1]) {
+        const reach = leg * walk * 12;
+        const lift = Math.max(0, Math.cos(walkPhase) * leg) * (moving && fall === 0 ? 9 : 0);
+        const foot = pt(leg * 9 + reach + strike * 4, -lift - 3);
+        const knee = pt(leg * 7 + reach * 0.55 + 4, -16 - lift * 0.5);
+        const hip = pt(leg * 4, -29 - bob * 0.5);
+        drawLimb(ctx, hip, pt((hip.x + knee.x) * 0.5, (hip.y + knee.y) * 0.5), knee, 9.5, legCol);
+        drawLimb(ctx, knee, pt((knee.x + foot.x) * 0.5, (knee.y + foot.y) * 0.5), foot, 7.6, leg < 0 ? bootCol : legCol);
+        poly(ctx, [
+          pt(foot.x - 4, foot.y - 4), pt(foot.x + 4, foot.y - 4),
+          pt(foot.x + 10, foot.y), pt(foot.x + 10, foot.y + 3.5), pt(foot.x - 5, foot.y + 3.5),
+        ], bootCol, INK, 2.2);
+      }
+    }
+
+    // Draw the actual finely crosshatched hand-inked PNG!
+    const dh = meta.h;
+    const dw = (srcImg.width / srcImg.height) * dh;
+    ctx.save();
+    ctx.translate(lungeX, -bob + (meta.oy || 0));
+    ctx.rotate(tilt);
+    ctx.drawImage(srcImg, -dw * 0.5, -dh, dw, dh);
+    if (isBoss) drawBossCrown(ctx, 0, -dh + 32);
+    ctx.restore();
+  }
+
   function renderChibiCore(ctx, opts) {
     const {
       unitId, side, rigEra, customVisual, weapon, isBoss,
@@ -786,7 +894,15 @@ window.EVO_CHIBI = (() => {
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
 
-    // Dispatch special vehicle & surreal Ukiyo-e entities!
+    // Priority 1: Use authentic distinct-face hand-inked PNG sprite whenever available!
+    const spriteMeta = UNIT_SPRITE_MANIFEST[unitId];
+    const spriteImg = unitImgs[unitId];
+    if (spriteMeta && spriteImg && spriteImg.complete && spriteImg.naturalWidth > 0) {
+      drawHandInkedSpriteUnit(ctx, opts, spriteMeta, spriteImg);
+      return;
+    }
+
+    // Fallback for remaining articulated units (axeman, pikeman, grenadier, mg_gunner)
     if (customVisual === 'tank') { drawTankVehicle(ctx, opts, false); return; }
     if (customVisual === 'mbt') { drawTankVehicle(ctx, opts, true); return; }
     if (customVisual === 'shikigami') { drawShikigami(ctx, opts); return; }
@@ -972,6 +1088,17 @@ window.EVO_CHIBI = (() => {
     const w = canvas.width;
     const h = canvas.height;
     ctx.clearRect(0, 0, w, h);
+
+    // Priority 1: Use the EXACT same distinct-face hand-inked PNG as the battlefield!
+    const sp = unitImgs[unitId];
+    if (sp && sp.complete && sp.naturalWidth > 0) {
+      const pad = 3;
+      const sc = Math.min((w - pad * 2) / sp.naturalWidth, (h - pad) / sp.naturalHeight);
+      const dw = sp.naturalWidth * sc;
+      const dh = sp.naturalHeight * sc;
+      ctx.drawImage(sp, (w - dw) * 0.5, h - dh - 1, dw, dh);
+      return true;
+    }
 
     ctx.save();
     const cv = def.customVisual || null;

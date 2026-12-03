@@ -16,17 +16,23 @@ window.EVO_RENDER = (() => {
   const ASSET_LIST = [
     ['pen_bg_wide', 'assets/styles/pen/bg_wide.jpg'],
     ['pen_bg', 'assets/styles/pen/bg.jpg'],
-    ['pen_unit_clubman', 'assets/styles/pen/unit_clubman.png'],
-    ['pen_unit_slinger', 'assets/styles/pen/unit_slinger.png'],
-    ['pen_unit_brute', 'assets/styles/pen/unit_brute.png'],
-    ['pen_unit_archer', 'assets/styles/pen/unit_archer.png'],
-    ['pen_unit_musketeer', 'assets/styles/pen/unit_musketeer.png'],
+    // ALL 7 Era Hand-Inked Castles (Both Player & Enemy — ZERO geometric Canvas castles!)
     ['pen_castle_p_0', 'assets/styles/pen/castle_p_0.png'],
     ['pen_castle_p_1', 'assets/styles/pen/castle_p_1.png'],
     ['pen_castle_p_2', 'assets/styles/pen/castle_p_2.png'],
+    ['pen_castle_p_3', 'assets/styles/pen/castle_p_3.png'],
+    ['pen_castle_p_4', 'assets/styles/pen/castle_p_4.png'],
+    ['pen_castle_p_5', 'assets/styles/pen/castle_p_5.png'],
+    ['pen_castle_p_6', 'assets/styles/pen/castle_p_6.png'],
     ['pen_castle_e_0', 'assets/styles/pen/castle_e_0.png'],
     ['pen_castle_e_1', 'assets/styles/pen/castle_e_1.png'],
     ['pen_castle_e_2', 'assets/styles/pen/castle_e_2.png'],
+    ['pen_castle_e_3', 'assets/styles/pen/castle_e_3.png'],
+    ['pen_castle_e_4', 'assets/styles/pen/castle_e_4.png'],
+    ['pen_castle_e_5', 'assets/styles/pen/castle_e_5.png'],
+    ['pen_castle_e_6', 'assets/styles/pen/castle_e_6.png'],
+    // Hand-inked Modular Upward Wooden Watchtower Tier + Rooftop Turrets
+    ['pen_tower_tier', 'assets/styles/pen/tower_tier.png'],
     ['pen_turret_0', 'assets/styles/pen/turret_0.png'],
     ['pen_turret_1', 'assets/styles/pen/turret_1.png'],
     ['pen_turret_2', 'assets/styles/pen/turret_2.png'],
@@ -343,29 +349,27 @@ window.EVO_RENDER = (() => {
     ctx.scale(scX, scY);
     if (camp.castleHitFlash > 0) ctx.translate((Math.random() - 0.5) * 6, 0);
 
-    // Eras 0, 1, 3 use our painted transparent pen-ink PNG castles; Eras 2, 4, 5, 6 use cohesive pen-ink vector castles!
-    const pngMap = { 0: 0, 1: 1, 3: 2 };
-    const pngEra = pngMap[era];
-    const cKey = pngEra !== undefined ? `pen_castle_${isPlayer ? 'p' : 'e'}_${pngEra}` : null;
-    const cImg = cKey ? sprites[cKey] : null;
+    // ALL 7 Eras now use real finely crosshatched hand-inked PNG castles!
+    const cKey = `pen_castle_${isPlayer ? 'p' : 'e'}_${era}`;
+    const cImg = sprites[cKey];
 
     if (cImg) {
-      const dh = 224;
+      const floatBob = era === 6 ? Math.sin(tNow * 2.4 + (isPlayer ? 0 : 1.7)) * 5 : 0;
+      ctx.save();
+      ctx.translate(0, floatBob);
+      if (!isPlayer && (era === 2 || era === 4 || era === 5 || era === 6)) ctx.scale(-1, 1);
+      const dh = era === 2 ? 236 : era === 6 ? 228 : era === 5 ? 204 : 220;
       const dw = (cImg.width / cImg.height) * dh;
       ctx.drawImage(cImg, -dw * 0.5, -dh + 10, dw, dh);
       if (camp.castleHitFlash > 0 && flashCache[cKey]) {
         ctx.globalAlpha = 0.5;
         ctx.drawImage(flashCache[cKey], -dw * 0.5, -dh + 10, dw, dh);
       }
+      ctx.restore();
     } else {
       ctx.save();
       if (!isPlayer) ctx.scale(-1, 1);
       drawVectorCastle(ctx, era, isPlayer, tNow);
-      if (camp.castleHitFlash > 0) {
-        ctx.globalAlpha = 0.45;
-        ctx.fillStyle = '#fff9e8';
-        ctx.fillRect(-90, -230, 180, 240);
-      }
       ctx.restore();
     }
     ctx.restore();
@@ -374,8 +378,8 @@ window.EVO_RENDER = (() => {
     if (era === 4 && Math.random() < 0.08 && state.phase === 'playing') {
       state.particles.push({
         kind: 'smoke',
-        x: baseX - dir * 42,
-        y: baseY - 210,
+        x: baseX - dir * 56,
+        y: baseY - 196,
         vx: dir * 12,
         vy: -34,
         size: 10,
@@ -398,27 +402,23 @@ window.EVO_RENDER = (() => {
       });
     }
 
-    // 2A. Draw ALL upward watchtower timber/iron scaffold frames FIRST (behind turrets!)
+    // 2A. Draw ALL upward hand-inked wooden watchtower tiers FIRST (using real tower_tier.png!)
+    const tierImg = sprites.pen_tower_tier;
     for (let slot = 1; slot < 3; slot++) {
       const pos = getTurretSlotPos(side, slot);
       const isUnlocked = slot < (camp.unlockedSlots || 1);
       if (!isUnlocked) continue;
       const lowerPos = getTurretSlotPos(side, slot - 1);
       const tierH = lowerPos.y - pos.y;
-      const wHalf = slot === 1 ? 30 : 26;
-      ctx.save();
-      ctx.translate(pos.x, pos.y);
-      ctx.strokeStyle = INK; ctx.lineWidth = 4.2;
-      ctx.beginPath();
-      ctx.moveTo(-wHalf + 5, 4); ctx.lineTo(wHalf - 5, tierH - 4);
-      ctx.moveTo(wHalf - 5, 4); ctx.lineTo(-wHalf + 5, tierH - 4);
-      ctx.stroke();
-      ctx.strokeStyle = era >= 4 ? '#7f878c' : '#9c6e46'; ctx.lineWidth = 2.0;
-      ctx.stroke();
-      poly(ctx, [[-wHalf - 1, 2], [-wHalf + 5, 2], [-wHalf + 5, tierH], [-wHalf - 1, tierH]], era >= 4 ? '#697278' : '#7a5233', INK, 2.2);
-      poly(ctx, [[wHalf - 5, 2], [wHalf + 1, 2], [wHalf + 1, tierH], [wHalf - 5, tierH]], era >= 4 ? '#697278' : '#7a5233', INK, 2.2);
-      poly(ctx, [[-wHalf - 7, -4], [wHalf + 7, -4], [wHalf + 4, 6], [-wHalf - 4, 6]], era >= 4 ? '#8a9196' : '#a87b4e', INK, 2.4);
-      ctx.restore();
+      if (tierImg) {
+        const th = tierH + 22;
+        const tw = (tierImg.width / tierImg.height) * th;
+        ctx.save();
+        ctx.translate(pos.x, lowerPos.y + 8);
+        if (!isPlayer) ctx.scale(-1, 1);
+        ctx.drawImage(tierImg, -tw * 0.5, -th, tw, th);
+        ctx.restore();
+      }
     }
 
     // 2B. Draw all 3 turrets & interactive '+' / '扩' pads cleanly IN FRONT of scaffold beams!
@@ -631,10 +631,15 @@ window.EVO_RENDER = (() => {
         ctx.stroke();
       }
 
-      ctx.fillStyle = 'rgba(46, 34, 28, 0.28)';
+      ctx.fillStyle = u.side === 'enemy' ? 'rgba(148, 32, 34, 0.34)' : 'rgba(46, 34, 28, 0.28)';
       ctx.beginPath();
       ctx.ellipse(2, 2, 24 * scale * airScale, 7 * scale * airScale, 0, 0, Math.PI * 2);
       ctx.fill();
+      if (u.side === 'enemy' && !u.dead && !u.isBoss) {
+        ctx.strokeStyle = 'rgba(186, 42, 42, 0.58)';
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+      }
       ctx.restore();
     }
   }
@@ -883,21 +888,7 @@ window.EVO_RENDER = (() => {
 
   function drawPortrait(canvas, unitId, side = 'player') {
     if (!canvas) return false;
-    const ctx = canvas.getContext('2d');
-    const w = canvas.width;
-    const h = canvas.height;
-    ctx.clearRect(0, 0, w, h);
-
-    // Use real hand-drawn pen PNG cutouts for the 5 painted units; articulated pen rig for all other 16 units!
-    const penCut = sprites[`pen_unit_${unitId}`];
-    if (penCut) {
-      const pad = 4;
-      const sc = Math.min((w - pad * 2) / penCut.naturalWidth, (h - pad) / penCut.naturalHeight);
-      const dw = penCut.naturalWidth * sc;
-      const dh = penCut.naturalHeight * sc;
-      ctx.drawImage(penCut, (w - dw) * 0.5, h - dh - 1, dw, dh);
-      return true;
-    }
+    // Always use CHIBI.drawPortrait so bottom unit ribbons match the EXACT distinct-face hand-inked warrior on the battlefield!
     if (CHIBI) return CHIBI.drawPortrait(canvas, unitId, side);
     return false;
   }

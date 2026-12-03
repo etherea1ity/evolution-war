@@ -45,12 +45,10 @@
         </div>
       </div>
 
-      <!-- Top-Center: Bare Hourglass Timer + Pause / Map / Mute -->
+      <!-- Top-Center: Hand-Inked Hourglass Timer + Pause / Map / Mute -->
       <div class="center-hud">
         <div class="timer-row">
-          <svg class="hourglass-ico" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M6 3h12M6 21h12M7 3c0 5 5 6 5 9s-5 4-5 9M17 3c0 5-5 6-5 9s5 4 5 9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
+          <img class="hourglass-img" src="assets/styles/pen/ui_hourglass.png" alt="" aria-hidden="true">
           <span id="battle-timer">00:00</span>
           <button id="btn-pause" class="bare-icon-btn" type="button" title="暂停 (Space)" aria-label="暂停">
             <svg viewBox="0 0 20 20" fill="currentColor"><rect x="4.5" y="3.5" width="3.5" height="13" rx="1"/><rect x="12" y="3.5" width="3.5" height="13" rx="1"/></svg>
@@ -95,30 +93,28 @@
       <!-- Hand-Inked 3-Slot Castle Turret Control Popover (Hidden until slot or 城防 clicked!) -->
       <div id="turret-popover" class="turret-popover" hidden></div>
 
-      <!-- Title / Pause / End Overlay -->
+      <!-- Title / Pause / End Horizontal Washi Scroll Modal (100% Hand-Inked, ZERO AI card!) -->
       <div id="overlay" class="overlay">
         <div class="story-card">
-          <div class="story-tag" id="overlay-tag">CHAPTER 1 · 第一关</div>
-          <h1 id="overlay-title">THE DAWN ROAD</h1>
-          <p id="overlay-subtitle">石器 → 青铜 → 火药</p>
+          <div class="scroll-title-row">
+            <h1 id="overlay-title">暂歇片刻</h1>
+            <span class="story-tag" id="overlay-tag">休战</span>
+          </div>
+          <p id="overlay-subtitle">已战 00:00</p>
+          <div class="ink-brush-divider" aria-hidden="true"></div>
           <p id="overlay-desc">
-            调兵遣将、架设时代城防、把握进化冲击波，攻破绯红要塞！
+            整顿军备，待命再战。
           </p>
           <div id="chapter-picker" class="chapter-picker" aria-label="选择关卡"></div>
           <div id="overlay-stars" class="overlay-stars" hidden></div>
           <div id="overlay-stats" class="overlay-stats" hidden></div>
           <div class="overlay-actions">
-            <button id="btn-start" class="play-btn" type="button">开始战斗</button>
+            <button id="btn-start" class="play-btn" type="button">继续战斗</button>
             <button id="btn-next" class="play-btn next-btn" type="button" hidden>下一关 ›</button>
+          </div>
+          <div class="overlay-sub-actions">
             <button id="btn-restart" class="secondary-btn" type="button" hidden>重开</button>
             <button id="btn-world-map" class="secondary-btn" type="button">返回世界地图</button>
-          </div>
-          <div class="key-hints">
-            <span><b>1-3</b> 出兵</span>
-            <span><b>I</b> 增产</span>
-            <span><b>B</b> 城防</span>
-            <span><b>E</b> 进化</span>
-            <span><b>Q</b> 大招</span>
           </div>
         </div>
       </div>
@@ -126,33 +122,22 @@
 
     <!-- 07 Hand-Inked 3-Zone Bottom Command Deck -->
     <section class="hud-bar" aria-label="战斗控制">
-      <!-- Zone 1 (Left): Gold Readout + Clean Frameless Circular Brass Coin Medallion (升产能) -->
+      <!-- Zone 1 (Left): Hand-Inked Gold Pouch Readout + Hand-Inked Golden Pouch Upgrade Button -->
       <div class="eco-zone">
         <div class="gold-readout">
-          <div class="energy-coin" aria-hidden="true">
-            <svg viewBox="0 0 36 36">
-              <circle cx="18" cy="18" r="16" class="coin-bg"/>
-              <circle cx="18" cy="18" r="13.5" class="coin-ring"/>
-              <path d="M19.5 8L12.5 19h5.2l-1.2 9 7-11h-5.2z" class="coin-bolt"/>
-            </svg>
-          </div>
+          <img class="pouch-art-img" src="assets/styles/pen/ui_gold_pouch.png" alt="" aria-hidden="true">
           <div class="energy-nums">
             <strong id="energy-val">10</strong>
             <small id="income-rate">+2.2/s</small>
           </div>
         </div>
 
-        <button id="btn-income" class="bare-action income-medallion" type="button" title="升级产能 (I)">
-          <span class="income-ring" id="income-ring">
-            <span class="income-disc">
-              <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M14 5v10M10 9l4-4 4 4"/>
-                <ellipse cx="14" cy="19.5" rx="7.2" ry="3.0"/>
-                <path d="M6.8 19.5v2.8c0 1.6 3.2 3.0 7.2 3.0s7.2-1.4 7.2-3.0v-2.8"/>
-              </svg>
-            </span>
+        <button id="btn-income" class="bare-action income-art-btn" type="button" title="升级产能 (I)">
+          <span class="income-art-wrap" id="income-ring">
+            <img class="income-art-img" src="assets/styles/pen/ui_income_up.png" alt="" aria-hidden="true">
             <span class="income-lv-badge" id="income-lv">Lv.1</span>
           </span>
+          <span class="income-charge-bar"><i class="income-charge-fill" id="income-charge-fill"></i></span>
           <span class="action-label"><b>产能</b> · <em id="income-cost">30</em></span>
           <kbd>I</kbd>
         </button>
@@ -192,11 +177,11 @@
         </button>
       </div>
 
-      <!-- Zone 3 (Right): Fortification Seal (3-Slot Pips) + Meta Special (Hidden until unlocked!) -->
+      <!-- Zone 3 (Right): Hand-Inked Watchtower Crest (3-Slot Pips) + Meta Special (Hidden until unlocked!) -->
       <div class="right-actions">
-        <button id="btn-turret" class="bare-action turret-action fort-seal-btn" type="button" title="城防炮台架 (B)">
-          <span class="fort-seal-disc">
-            <span class="action-svg-wrap" id="turret-ico"></span>
+        <button id="btn-turret" class="bare-action turret-action fort-art-btn" type="button" title="城防炮台架 (B)">
+          <span class="tower-art-wrap">
+            <img class="tower-art-img" src="assets/styles/pen/ui_tower_ico.png" alt="" aria-hidden="true">
           </span>
           <span class="fort-slot-pips" id="turret-pips" aria-hidden="true">
             <i class="slot-pip"></i><i class="slot-pip locked"></i><i class="slot-pip locked"></i>
