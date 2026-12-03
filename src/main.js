@@ -347,8 +347,9 @@
       const lAff = p.energy >= lDef.cost;
       const hAff = p.energy >= hDef.cost;
       const hTag = hDef.splash ? '范围溅射' : hDef.pierce ? `贯穿×${hDef.pierce}` : '重击破甲';
-      const lImg = `assets/styles/pen/turret_${lDef.spriteEra ?? 0}.png`;
-      const hImg = `assets/styles/pen/turret_${hDef.spriteEra ?? 0}.png`;
+      // Ensure Light vs Heavy always show distinct weapon sketches!
+      const lImg = p.era <= 2 ? 'assets/styles/pen/turret_1.png' : 'assets/styles/pen/turret_2.png';
+      const hImg = p.era <= 0 ? 'assets/styles/pen/turret_0.png' : p.era <= 2 ? 'assets/styles/pen/turret_0.png' : 'assets/styles/pen/turret_2.png';
       bodyHtml = `
         <div class="tp-info"><span>${ERAS[p.era].cn} · 空炮台位</span><span>场上虚线即真实射程</span></div>
         <button type="button" class="tp-btn light-opt" data-tp-action="build-light" ${lAff ? '' : 'disabled'}>

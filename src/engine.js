@@ -724,18 +724,25 @@ window.EVO_ENGINE = (() => {
       AUDIO.play('spawn');
     }
 
+    const projOriginZ = def.weapon === 'sling' ? 56
+      : def.weapon === 'bow' ? 48
+      : def.weapon === 'cannon' ? 42
+      : def.weapon === 'bomb' ? 52 : 44;
+    const projOriginX = u.x + u.dir * (def.weapon === 'cannon' ? 42 : 24);
+
     state.projectiles.push({
       side: u.side,
       dir: u.dir,
       weapon: def.weapon,
-      startX: u.x + u.dir * 22,
+      startX: projOriginX,
       startY: u.y,
-      startZ: 36,
+      startZ: projOriginZ,
       tx,
       ty,
       arc: def.projArc || 32,
       elapsed: 0,
       travel,
+      angle: u.dir > 0 ? 0 : Math.PI,
       dmg: def.dmg,
       splash: def.splash || 0,
       pierce: def.pierce || 0,
@@ -1111,9 +1118,15 @@ window.EVO_ENGINE = (() => {
       const pr = state.projectiles[i];
       pr.elapsed += dt;
       const t = Math.min(1, pr.elapsed / pr.travel);
+      const prevX = pr.x ?? pr.startX;
+      const prevScreenY = (pr.y ?? pr.startY) - (pr.z ?? pr.startZ);
       const px = pr.startX + (pr.tx - pr.startX) * t;
       const py = pr.startY + (pr.ty - pr.startY) * t;
       const pz = pr.startZ * (1 - t) + Math.sin(t * Math.PI) * pr.arc;
+      const curScreenY = py - pz;
+      if (Math.hypot(px - prevX, curScreenY - prevScreenY) > 0.5) {
+        pr.angle = Math.atan2(curScreenY - prevScreenY, px - prevX);
+      }
       pr.x = px;
       pr.y = py;
       pr.z = pz;

@@ -45,42 +45,59 @@ window.EVO_CHIBI = (() => {
   let penSkinReady = false;
   const readyCbs = [];
 
-  // Hand-Inked Distinct-Face Transparent PNG Sprites ("一兵一脸" — ZERO clone faces, ZERO crude Canvas polygons!)
+  // Hand-Inked Distinct-Face Transparent PNG Sprites ("一兵一脸" — balanced sizes & natural enemy palette!)
   const UNIT_SPRITE_MANIFEST = {
     // Full-body hand-inked PNG sprites (mode: 'full')
-    clubman:       { src: 'assets/styles/pen/unit_clubman_body.png',   mode: 'full', h: 92,  oy: 4  },
-    slinger:       { src: 'assets/styles/pen/unit_slinger_body.png',   mode: 'full', h: 96,  oy: 4  },
-    brute:         { src: 'assets/styles/pen/unit_brute_body.png',     mode: 'full', h: 106, oy: 4  },
-    shieldman:     { src: 'assets/styles/pen/unit_shieldman.png',      mode: 'full', h: 96,  oy: 4  },
-    archer:        { src: 'assets/styles/pen/unit_archer_body.png',    mode: 'full', h: 100, oy: 4  },
-    musketeer:     { src: 'assets/styles/pen/unit_musketeer_body.png', mode: 'full', h: 98,  oy: 4  },
-    rifleman:      { src: 'assets/styles/pen/unit_rifleman.png',       mode: 'full', h: 96,  oy: 4  },
+    clubman:       { src: 'assets/styles/pen/unit_clubman_body.png',   mode: 'full', h: 90,  oy: 4  },
+    slinger:       { src: 'assets/styles/pen/unit_slinger_body.png',   mode: 'full', h: 100, oy: 4  },
+    brute:         { src: 'assets/styles/pen/unit_brute_body.png',     mode: 'full', h: 112, oy: 4  },
+    shieldman:     { src: 'assets/styles/pen/unit_shieldman.png',      mode: 'full', h: 98,  oy: 4  },
+    archer:        { src: 'assets/styles/pen/unit_archer_body.png',    mode: 'full', h: 102, oy: 4  },
+    musketeer:     { src: 'assets/styles/pen/unit_musketeer_body.png', mode: 'full', h: 100, oy: 4  },
+    rifleman:      { src: 'assets/styles/pen/unit_rifleman.png',       mode: 'full', h: 98,  oy: 4  },
     light_tank:    { src: 'assets/styles/pen/unit_light_tank.png',     mode: 'tank', h: 80,  oy: 2  },
-    mbt_tank:      { src: 'assets/styles/pen/unit_mbt_tank.png',       mode: 'tank', h: 86,  oy: 2  },
+    mbt_tank:      { src: 'assets/styles/pen/unit_mbt_tank.png',       mode: 'tank', h: 88,  oy: 2  },
     shikigami:     { src: 'assets/styles/pen/unit_shikigami.png',      mode: 'float', h: 98, oy: -4 },
     onmyoji:       { src: 'assets/styles/pen/unit_onmyoji.png',        mode: 'float', h: 106, oy: -2 },
-    origami_titan: { src: 'assets/styles/pen/unit_origami_titan.png',  mode: 'float', h: 118, oy: -8 },
-    // Distinct-face upper-body hand-inked PNGs mounted over articulated walking legs (mode: 'bust')
-    ashigaru:      { src: 'assets/styles/pen/unit_ashigaru.png',       mode: 'bust', h: 78,  oy: -24 },
-    samurai_bow:   { src: 'assets/styles/pen/unit_samurai_bow.png',    mode: 'bust', h: 76,  oy: -24 },
-    red_samurai:   { src: 'assets/styles/pen/unit_red_samurai.png',    mode: 'bust', h: 84,  oy: -24 },
-    assault:       { src: 'assets/styles/pen/unit_assault.png',        mode: 'bust', h: 78,  oy: -24 },
-    at_rocket:     { src: 'assets/styles/pen/unit_at_rocket.png',      mode: 'bust', h: 80,  oy: -24 },
+    origami_titan: { src: 'assets/styles/pen/unit_origami_titan.png',  mode: 'float', h: 120, oy: -8 },
+    // Distinct-face upper-body hand-inked PNGs mounted over finely crosshatched legs (mode: 'bust')
+    ashigaru:      { src: 'assets/styles/pen/unit_ashigaru.png',       mode: 'bust', h: 78,  oy: -22 },
+    samurai_bow:   { src: 'assets/styles/pen/unit_samurai_bow.png',    mode: 'bust', h: 76,  oy: -22 },
+    red_samurai:   { src: 'assets/styles/pen/unit_red_samurai.png',    mode: 'bust', h: 86,  oy: -22 },
+    assault:       { src: 'assets/styles/pen/unit_assault.png',        mode: 'bust', h: 78,  oy: -22 },
+    at_rocket:     { src: 'assets/styles/pen/unit_at_rocket.png',      mode: 'bust', h: 80,  oy: -22 },
   };
 
   const unitImgs = {};
   const unitEnemyCache = {};
   let pendingUnitImgs = Object.keys(UNIT_SPRITE_MANIFEST).length;
 
-  function buildEnemyTintedCanvas(img) {
+  // Clean subtle enemy distinction: ONLY shift teal/olive cloth headbands & armor accents to muted crimson!
+  // Skin, hair, wood, fur, paper, and sepia ink lines remain 100% UNTOUCHED natural hand-drawn watercolor!
+  function buildEnemyAccentCanvas(img) {
     const c = document.createElement('canvas');
     c.width = img.naturalWidth;
     c.height = img.naturalHeight;
     const g = c.getContext('2d');
     g.drawImage(img, 0, 0);
-    g.globalCompositeOperation = 'source-atop';
-    g.fillStyle = 'rgba(178, 34, 38, 0.28)';
-    g.fillRect(0, 0, c.width, c.height);
+    try {
+      const id = g.getImageData(0, 0, c.width, c.height);
+      const d = id.data;
+      for (let i = 0; i < d.length; i += 4) {
+        if (d[i + 3] < 24) continue;
+        const r = d[i], gr = d[i + 1], b = d[i + 2];
+        // Target ONLY cool teal/cyan/olive-green team cloth accents (never warm skin/wood/cream!)
+        if ((gr > r + 10 || b > r + 14) && r < 175) {
+          const lum = 0.3 * r + 0.59 * gr + 0.11 * b;
+          d[i]     = Math.min(205, Math.round(lum * 1.24 + 28));
+          d[i + 1] = Math.min(130, Math.round(lum * 0.56));
+          d[i + 2] = Math.min(126, Math.round(lum * 0.52));
+        }
+      }
+      g.putImageData(id, 0, 0);
+    } catch {
+      // Offline file:// fallback: keep 100% natural untouched sprite (ZERO ugly red wash!)
+    }
     return c;
   }
 
@@ -88,7 +105,7 @@ window.EVO_CHIBI = (() => {
     const im = new Image();
     im.onload = () => {
       unitImgs[uid] = im;
-      unitEnemyCache[uid] = buildEnemyTintedCanvas(im);
+      unitEnemyCache[uid] = buildEnemyAccentCanvas(im);
       pendingUnitImgs--;
       if (pendingUnitImgs <= 0) readyCbs.forEach(fn => fn());
     };
@@ -831,54 +848,91 @@ window.EVO_CHIBI = (() => {
   }
 
   function drawHandInkedSpriteUnit(ctx, opts, meta, img) {
-    const { side, moving, walkPhase, idlePhase, wind, strike, fall, time, uid, isBoss } = opts;
+    const { side, weapon, moving, walkPhase, idlePhase, wind, strike, fall, time, uid, isBoss } = opts;
     const isPlayer = side === 'player';
     const srcImg = (!isPlayer && unitEnemyCache[opts.unitId]) ? unitEnemyCache[opts.unitId] : img;
     const walk = moving && fall === 0 ? Math.sin(walkPhase) : 0;
+    const stepBounce = moving && fall === 0 ? Math.abs(walk) : 0;
+    const isRangedWeapon = weapon === 'sling' || weapon === 'bow' || weapon === 'musket' || weapon === 'cannon' || weapon === 'bomb' || weapon === 'inkbolt' || weapon === 'inkwave';
 
     let bob = 0;
     let tilt = 0;
     let lungeX = 0;
+    let dynScX = 1;
+    let dynScY = 1;
 
     if (meta.mode === 'tank') {
-      bob = moving ? Math.abs(Math.sin(walkPhase * 1.4)) * 2.2 : Math.sin(time * 3) * 0.6;
-      tilt = -strike * 0.05;
-      lungeX = -strike * 7; // Cannon recoil!
+      bob = moving ? Math.abs(Math.sin(walkPhase * 1.6)) * 2.2 : Math.sin(time * 3.2) * 0.6;
+      tilt = -strike * 0.065;
+      lungeX = -strike * 10; // Heavy tank barrel recoil!
+      dynScX = 1 - strike * 0.04;
+      dynScY = 1 + strike * 0.03;
     } else if (meta.mode === 'float') {
-      bob = 6 + Math.sin(time * 3.4 + uid) * 4.5;
-      tilt = (moving ? 0.06 : 0) - wind * 0.10 + strike * 0.14;
-      lungeX = strike * 10 - wind * 5;
+      bob = 6 + Math.sin(time * 3.6 + uid) * 5.0;
+      tilt = (moving ? 0.08 : 0) - wind * 0.14 + strike * 0.18;
+      lungeX = strike * 14 - wind * 7;
+      dynScX = 1 + strike * 0.08 - wind * 0.05;
+      dynScY = 1 - strike * 0.06 + wind * 0.05;
     } else {
-      bob = moving && fall === 0 ? Math.abs(walk) * 5.2 : Math.sin(idlePhase) * 1.4;
-      tilt = (moving ? walk * 0.065 : 0) - wind * 0.14 + strike * 0.18;
-      lungeX = strike * 11 - wind * 6;
-    }
-
-    // For distinct-face upper-body portraits ('bust'), render crisp articulated striding legs underneath!
-    if (meta.mode === 'bust') {
-      const legCol = isPlayer ? '#4c5756' : '#593638';
-      const bootCol = '#312520';
-      for (const leg of [-1, 1]) {
-        const reach = leg * walk * 12;
-        const lift = Math.max(0, Math.cos(walkPhase) * leg) * (moving && fall === 0 ? 9 : 0);
-        const foot = pt(leg * 9 + reach + strike * 4, -lift - 3);
-        const knee = pt(leg * 7 + reach * 0.55 + 4, -16 - lift * 0.5);
-        const hip = pt(leg * 4, -29 - bob * 0.5);
-        drawLimb(ctx, hip, pt((hip.x + knee.x) * 0.5, (hip.y + knee.y) * 0.5), knee, 9.5, legCol);
-        drawLimb(ctx, knee, pt((knee.x + foot.x) * 0.5, (knee.y + foot.y) * 0.5), foot, 7.6, leg < 0 ? bootCol : legCol);
-        poly(ctx, [
-          pt(foot.x - 4, foot.y - 4), pt(foot.x + 4, foot.y - 4),
-          pt(foot.x + 10, foot.y), pt(foot.x + 10, foot.y + 3.5), pt(foot.x - 5, foot.y + 3.5),
-        ], bootCol, INK, 2.2);
+      // Lively 2-beat springy march + expressive windup crouch & strike lunge/recoil!
+      bob = moving && fall === 0 ? stepBounce * 7.2 : Math.sin(idlePhase) * 1.6;
+      const walkLean = moving && fall === 0 ? 0.05 + walk * 0.075 : 0;
+      if (isRangedWeapon) {
+        tilt = walkLean - wind * 0.16 - strike * 0.14;
+        lungeX = -wind * 5 - strike * 9; // Ranged kickback recoil on shot!
+        dynScX = 1 - wind * 0.06 + strike * 0.07;
+        dynScY = 1 + wind * 0.06 - strike * 0.06;
+      } else {
+        tilt = walkLean - wind * 0.22 + strike * 0.28; // Deep melee backswing -> forward cleave!
+        lungeX = -wind * 9 + strike * 18;
+        dynScX = 1 - wind * 0.07 + strike * 0.12 + (moving ? (0.5 - stepBounce) * 0.05 : 0);
+        dynScY = 1 + wind * 0.07 - strike * 0.09 + (moving ? (stepBounce - 0.5) * 0.06 : 0);
       }
     }
 
-    // Draw the actual finely crosshatched hand-inked PNG!
+    // For distinct-face upper-body portraits ('bust'), render finely crosshatched samurai hakama / tactical trousers (NO thick cartoon sticks!)
+    if (meta.mode === 'bust') {
+      const isSamurai = opts.unitId === 'ashigaru' || opts.unitId === 'samurai_bow' || opts.unitId === 'red_samurai';
+      const clothA = isSamurai
+        ? (opts.unitId === 'red_samurai' ? '#7a2b28' : isPlayer ? '#4e5b59' : '#634342')
+        : (isPlayer ? '#5c665a' : '#66514d');
+      const clothB = isSamurai ? '#3b3733' : '#434a42';
+      const bootCol = '#2d231d';
+
+      for (const leg of [-1, 1]) {
+        const reach = leg * walk * 11;
+        const lift = Math.max(0, Math.cos(walkPhase) * leg) * (moving && fall === 0 ? 7.5 : 0);
+        const hipX = leg * 5;
+        const hipY = -28 - bob * 0.45;
+        const kneeX = hipX + reach * 0.55 + 2;
+        const kneeY = -14 - lift * 0.45;
+        const footX = hipX + reach + (isRangedWeapon ? 0 : strike * 5);
+        const footY = -2 - lift;
+        const col = leg < 0 ? clothB : clothA;
+
+        // Tapered hakama / trouser leg with fine sepia ink outline (lw: 1.7)
+        poly(ctx, [
+          pt(hipX - 6, hipY), pt(hipX + 6, hipY),
+          pt(kneeX + 5.5, kneeY), pt(footX + 3.5, footY - 3),
+          pt(footX - 3.5, footY - 3), pt(kneeX - 5, kneeY),
+        ], col, INK, 1.7);
+        // Subtle pen fold hatch line along trouser
+        strokePts(ctx, [pt(hipX, hipY + 3), pt(kneeX, kneeY), pt(footX, footY - 4)], 'rgba(36,27,23,0.38)', 1.1);
+        // Refined sandal / tactical boot
+        poly(ctx, [
+          pt(footX - 4, footY - 4), pt(footX + 4, footY - 4),
+          pt(footX + 9, footY), pt(footX + 9, footY + 2.5), pt(footX - 5, footY + 2.5),
+        ], bootCol, INK, 1.6);
+      }
+    }
+
+    // Draw the actual finely crosshatched hand-inked PNG with springy combat motion!
     const dh = meta.h;
     const dw = (srcImg.width / srcImg.height) * dh;
     ctx.save();
     ctx.translate(lungeX, -bob + (meta.oy || 0));
     ctx.rotate(tilt);
+    ctx.scale(dynScX, dynScY);
     ctx.drawImage(srcImg, -dw * 0.5, -dh, dw, dh);
     if (isBoss) drawBossCrown(ctx, 0, -dh + 32);
     ctx.restore();
