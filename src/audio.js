@@ -67,36 +67,81 @@ window.EVO_AUDIO = (() => {
     src.start(t);
   }
 
-  // Era-specific musical patterns (16-step loops, soft & groovy, never harsh)
-  // Era 0 (Stone): Primal tom-drums + warm wooden pentatonic bass
-  // Era 1 (Bronze): Heroic marching beat + brass fifths melody
-  // Era 2 (Gunpowder): Snappy military snare march + triumphant fife/brass
+  // 7-Era Japanese-Flavored Musical Patterns (16-step loops, soft & atmospheric, never harsh!)
+  // Era 0 (绳文石器): Primal taiko tom-drums + warm wooden pentatonic bass
+  // Era 1 (弥生青铜): Resonant bronze bell fifths + heroic stride
+  // Era 2 (战国武士): Brisk taiko battle drums + plucked shamisen Yo-scale pentatonic
+  // Era 3 (幕末铁炮): Snappy military snare march + crisp fife melody
+  // Era 4 (大正钢铁): Heavy industrial driving bass + brass march
+  // Era 5 (现代防卫): Tactical rhythmic pulse + tight percussion
+  // Era 6 (浮世神域): Ethereal Hirajoshi pentatonic chimes & floating shrine resonance
   const BGM_PATTERNS = [
     {
-      stepMs: 175,
+      stepMs: 180,
       bass: [110, 0, 110, 0, 130.8, 0, 98, 0, 110, 0, 146.8, 0, 130.8, 0, 98, 0],
       lead: [220, 0, 0, 261.6, 293.7, 0, 261.6, 0, 220, 0, 329.6, 0, 293.7, 0, 261.6, 0],
       kick: [1, 0, 0, 1, 1, 0, 1, 0, 1, 0, 0, 1, 1, 0, 0, 1],
       snare: [0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 0, 0],
       leadWave: 'triangle',
+      leadVol: 0.024,
+    },
+    {
+      stepMs: 164,
+      bass: [146.8, 0, 146.8, 0, 164.8, 0, 130.8, 0, 146.8, 0, 196, 0, 164.8, 0, 130.8, 0],
+      lead: [293.7, 0, 329.6, 0, 440, 0, 392, 0, 329.6, 0, 392, 0, 440, 0, 523.3, 0],
+      kick: [1, 0, 0, 0, 1, 0, 1, 0, 1, 0, 0, 0, 1, 0, 1, 0],
+      snare: [0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 1, 0],
+      leadWave: 'triangle',
       leadVol: 0.026,
     },
     {
-      stepMs: 155,
-      bass: [146.8, 0, 146.8, 146.8, 174.6, 0, 130.8, 0, 146.8, 0, 196, 0, 174.6, 0, 130.8, 0],
-      lead: [293.7, 0, 349.2, 0, 440, 0, 392, 349.2, 329.6, 0, 392, 0, 440, 0, 523.3, 0],
-      kick: [1, 0, 0, 0, 1, 0, 1, 0, 1, 0, 0, 0, 1, 0, 1, 0],
-      snare: [0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 1, 0],
+      // Sengoku Samurai: Driving taiko + Yo-scale (D E G A B) plucked shamisen energy!
+      stepMs: 146,
+      bass: [146.8, 0, 146.8, 164.8, 196, 0, 146.8, 0, 146.8, 0, 220, 0, 196, 0, 164.8, 0],
+      lead: [293.7, 329.6, 392, 0, 440, 0, 392, 329.6, 293.7, 0, 440, 493.9, 587.3, 0, 440, 392],
+      kick: [1, 0, 1, 0, 1, 0, 0, 1, 1, 0, 1, 0, 1, 1, 0, 1],
+      snare: [0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 1, 1, 0],
       leadWave: 'sawtooth',
-      leadVol: 0.017,
+      leadVol: 0.015,
     },
     {
-      stepMs: 136,
+      // Bakumatsu Gunpowder: Military snare + triumphant fife march
+      stepMs: 138,
       bass: [164.8, 0, 164.8, 0, 196, 0, 220, 0, 164.8, 0, 246.9, 0, 220, 0, 196, 0],
       lead: [329.6, 392, 493.9, 0, 587.3, 0, 493.9, 440, 392, 440, 493.9, 0, 659.3, 0, 587.3, 493.9],
       kick: [1, 0, 1, 0, 1, 0, 0, 1, 1, 0, 1, 0, 1, 0, 1, 0],
       snare: [0, 1, 0, 1, 1, 0, 1, 1, 0, 1, 0, 1, 1, 1, 0, 1],
       leadWave: 'triangle',
+      leadVol: 0.026,
+    },
+    {
+      // Taisho Steel Industrial: Heavy rhythmic march + brassy low-end
+      stepMs: 134,
+      bass: [110, 110, 0, 110, 130.8, 0, 146.8, 0, 110, 110, 0, 164.8, 146.8, 0, 130.8, 0],
+      lead: [220, 0, 261.6, 293.7, 329.6, 0, 293.7, 0, 329.6, 0, 392, 0, 440, 0, 329.6, 0],
+      kick: [1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1],
+      snare: [0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0],
+      leadWave: 'sawtooth',
+      leadVol: 0.015,
+    },
+    {
+      // Modern Armor: Tight tactical pulse
+      stepMs: 128,
+      bass: [98, 0, 98, 98, 116.5, 0, 130.8, 0, 98, 0, 146.8, 0, 130.8, 0, 116.5, 0],
+      lead: [392, 0, 466.2, 0, 523.3, 0, 466.2, 392, 349.2, 0, 392, 0, 587.3, 0, 523.3, 0],
+      kick: [1, 0, 0, 1, 1, 0, 1, 0, 1, 0, 0, 1, 1, 0, 1, 0],
+      snare: [0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 0, 1],
+      leadWave: 'triangle',
+      leadVol: 0.024,
+    },
+    {
+      // Ukiyo-e Surreal: Ethereal Hirajoshi scale (A B C E F) shrine chimes!
+      stepMs: 158,
+      bass: [110, 0, 0, 164.8, 0, 0, 130.8, 0, 110, 0, 0, 174.6, 0, 0, 164.8, 0],
+      lead: [440, 0, 493.9, 523.3, 0, 659.3, 0, 523.3, 698.5, 0, 659.3, 0, 523.3, 493.9, 440, 0],
+      kick: [1, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0],
+      snare: [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0],
+      leadWave: 'sine',
       leadVol: 0.028,
     },
   ];
@@ -106,17 +151,17 @@ window.EVO_AUDIO = (() => {
     const pat = BGM_PATTERNS[bgmEra] || BGM_PATTERNS[0];
     if (!muted) {
       const i = bgmStep % 16;
-      if (pat.kick[i]) tone(bgmEra === 0 ? 118 : 102, 44, 0.13, 0.048, 'sine');
-      if (pat.snare[i]) noise(0.065, bgmEra === 2 ? 0.028 : 0.018, bgmEra === 2 ? 2200 : 950);
-      if (pat.bass[i]) tone(pat.bass[i], pat.bass[i] * 0.99, 0.16, 0.032, 'triangle');
-      if (pat.lead[i]) tone(pat.lead[i], pat.lead[i], 0.18, pat.leadVol, pat.leadWave);
+      if (pat.kick[i]) tone(bgmEra === 0 ? 118 : bgmEra === 6 ? 92 : 104, 44, 0.13, 0.044, 'sine');
+      if (pat.snare[i]) noise(0.065, bgmEra >= 3 && bgmEra <= 5 ? 0.026 : 0.017, bgmEra >= 3 ? 2200 : 950);
+      if (pat.bass[i]) tone(pat.bass[i], pat.bass[i] * 0.99, 0.16, 0.030, 'triangle');
+      if (pat.lead[i]) tone(pat.lead[i], pat.lead[i], bgmEra === 6 ? 0.28 : 0.18, pat.leadVol, pat.leadWave);
       bgmStep++;
     }
     bgmTimer = setTimeout(scheduleBgmStep, pat.stepMs);
   }
 
   function startBgm(era = 0) {
-    bgmEra = Math.max(0, Math.min(2, era));
+    bgmEra = Math.max(0, Math.min(BGM_PATTERNS.length - 1, era));
     if (bgmActive) return;
     bgmActive = true;
     bgmStep = 0;
@@ -124,7 +169,7 @@ window.EVO_AUDIO = (() => {
   }
 
   function setBgmEra(era) {
-    bgmEra = Math.max(0, Math.min(2, era));
+    bgmEra = Math.max(0, Math.min(BGM_PATTERNS.length - 1, era));
   }
 
   function stopBgm() {
@@ -146,6 +191,21 @@ window.EVO_AUDIO = (() => {
         if (!throttle('hit', 55)) return;
         tone(170, 68, 0.09, 0.08, 'triangle');
         noise(0.06, 0.05, 900);
+        break;
+      case 'sword':
+        if (!throttle('sword', 60)) return;
+        tone(1320, 480, 0.09, 0.055, 'sawtooth');
+        noise(0.055, 0.05, 3400);
+        break;
+      case 'sling':
+        if (!throttle('sling', 65)) return;
+        tone(340, 640, 0.08, 0.04, 'sine');
+        noise(0.05, 0.035, 1600);
+        break;
+      case 'ink_chime':
+        if (!throttle('ink_chime', 70)) return;
+        tone(880, 1320, 0.14, 0.045, 'sine');
+        tone(1320, 1760, 0.16, 0.03, 'triangle', 0.04);
         break;
       case 'heavyHit':
         if (!throttle('heavyHit', 75)) return;

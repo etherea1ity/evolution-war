@@ -40,11 +40,24 @@
 
   let selectedChapter = 0;
   let activeMission = null;
+  let battleSpeed = 1;
   let state = ENGINE.createState(selectedChapter);
   let lastFrame = performance.now();
 
   const keysHeld = { left: false, right: false };
   const unitButtons = [...document.querySelectorAll('.unit-btn')];
+
+  function syncSpeedBtn() {
+    const btn = $('btn-speed');
+    if (!btn) return;
+    btn.textContent = `${battleSpeed}×`;
+    btn.classList.toggle('fast', battleSpeed > 1);
+  }
+  function toggleBattleSpeed() {
+    battleSpeed = battleSpeed === 1 ? 2 : 1;
+    syncSpeedBtn();
+    AUDIO.play('spawn');
+  }
 
   function maxCamX() {
     return Math.max(0, FIELD.width - FIELD.viewWidth);
@@ -130,9 +143,10 @@
     lastEraDrawn = -1;
     lastSpecialIcon = null;
     syncOverlay();
+    syncSpeedBtn();
     updateHud();
     AUDIO.play('spawn');
-    AUDIO.startBgm(Math.min(2, state.player.era));
+    AUDIO.startBgm(state.player.era);
   }
 
   function togglePause() {
@@ -144,7 +158,7 @@
     } else if (state.phase === 'paused') {
       state.phase = 'playing';
       lastFrame = performance.now();
-      AUDIO.startBgm(Math.min(2, state.player.era));
+      AUDIO.startBgm(state.player.era);
       syncOverlay();
     }
   }
@@ -154,12 +168,29 @@
     return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
   }
 
+  function getNextMissionForCurrent() {
+    if (!activeMission || !activeMission.place || !activeMission.stage) return null;
+    const place = activeMission.place;
+    const all = [...(place.stages || [])];
+    if (place.grandStage) all.push(place.grandStage);
+    const idx = all.findIndex(s => s.id === activeMission.stage.id);
+    if (idx < 0 || idx + 1 >= all.length) return null;
+    const nextStage = all[idx + 1];
+    const unlockedSpec = (window.EVO_DATA.META_SPECIALS || []).find(sp => sp.unlockBy === activeMission.stage.id);
+    return {
+      place,
+      stage: nextStage,
+      equippedSpecial: activeMission.equippedSpecial || (unlockedSpec ? unlockedSpec.id : null),
+    };
+  }
+
   function syncOverlay() {
     const overlay = $('overlay');
     const tag = $('overlay-tag');
     const title = $('overlay-title');
     const subtitle = $('overlay-subtitle');
     const desc = $('overlay-desc');
+    const unlockBox = $('overlay-unlock');
     const picker = $('chapter-picker');
     const starsBox = $('overlay-stars');
     const stats = $('overlay-stats');
@@ -178,6 +209,7 @@
     stats.hidden = true;
     nextBtn.hidden = true;
     restartBtn.hidden = true;
+    if (unlockBox) unlockBox.hidden = true;
 
     if (state.phase === 'title') {
       if (WORLD_UI && !$('world-home').hidden) {
@@ -194,7 +226,7 @@
       tag.textContent = '休战';
       title.textContent = '暂歇片刻';
       subtitle.textContent = `已战 ${formatTime(state.time)}`;
-      desc.textContent = '整顿军备，待命再战。';
+      desc.textContent = '整顿军备，待命再战。可拖拽战场或按 A / D 移动视野，按 F 切换倍速。';
       startBtn.textContent = '继续战斗';
       restartBtn.hidden = false;
     } else if (state.phase === 'victory') {
@@ -211,7 +243,16 @@
       tag.textContent = '大捷';
       title.textContent = '攻破敌方要塞';
       subtitle.textContent = `通关时代 · ${era.cn}`;
-      desc.textContent = '战绩已刻录在世界地图上，返回地图即可推进下一关。';
+      desc.textContent = '战绩已刻录在世界地图上，可直接征战下一关或返回地图整军。';
+
+      // Celebrate newly unlocked Meta Special (e.g. 维新疾风 / 浮世大浪) cleanly in 1 compact line!
+      const stageId = activeMission && activeMission.stage ? activeMission.stage.id : (selectedChapter === 0 ? 'jp_1' : selectedChapter === 1 ? 'jp_2' : null);
+      const specUnlock = stageId && (window.EVO_DATA.META_SPECIALS || []).find(sp => sp.unlockBy === stageId);
+      if (unlockBox && specUnlock) {
+        unlockBox.hidden = false;
+        unlockBox.textContent = `✦ 解锁新大招 · ${specUnlock.name}（已自动就绪）`;
+      }
+
       starsBox.hidden = false;
       starsBox.innerHTML = [1, 2, 3].map(n =>
         `<img class="wax-star-img${n <= stars ? ' earned' : ''}" src="assets/styles/pen/ui_star_seal.png" alt="★">`
@@ -223,7 +264,7 @@
         <div class="stat-chip">进化 ${state.stats.evolutions} 次</div>
       `;
       startBtn.textContent = '再来一局';
-      if (!activeMission && selectedChapter + 1 < CHAPTERS.length) {
+      if (getNextMissionForCurrent() || (!activeMission && selectedChapter + 1 < CHAPTERS.length)) {
         nextBtn.hidden = false;
       }
       renderChapterPicker();
@@ -631,8 +672,55 @@
     return -1;
   }
 
-  // ---- Canvas Horizontal Camera Drag + Direct Castle Turret Slot Click ----
-  const camDrag = { active: false, moved: false, startX: 0, startCamX: 0, pointerId: null };
+  // ---- Hand-Inked Tactical Unit Hover Tooltip ----
+  function showUnitTooltip(slotIdx, btnEl) {
+    const tip = $('unit-tooltip');
+    if (!tip || state.phase !== 'playing') return;
+    const era = ERAS[state.player.era];
+    const def = era && era.units[slotIdx];
+    if (!def) { tip.hidden = true; return; }
+    const roleMap = {
+      melee:  { label: '前排抗线', cls: 'role-melee' },
+      ranged: { label: '远程输出', cls: 'role-ranged' },
+      heavy:  { label: '重装攻坚', cls: 'role-heavy' },
+    };
+    const r = roleMap[def.role] || roleMap.melee;
+    const traits = [];
+    if (def.armor > 0) traits.push(`护甲 ${Math.round(def.armor * 100)}%`);
+    if (def.shield > 0) traits.push(`护盾 ${def.shield}`);
+    if (def.armorPierce) traits.push('无视护甲');
+    if (def.splash > 0) traits.push(`范围溅射`);
+    if (def.pierce > 0) traits.push(`穿透 ${def.pierce + 1} 目标`);
+    if (def.knockback >= 65) traits.push('强力击退');
+    if (!traits.length) traits.push(def.role === 'ranged' ? '中远距离压制火力' : '低费高性价比前线兵');
+    const rangeTxt = def.range >= 140 ? `射程 ${def.range}` : '近战';
+
+    tip.innerHTML = `
+      <div class="ut-head">
+        <span class="ut-name">${def.cn}</span>
+        <span class="ut-role ${r.cls}">${r.label}</span>
+      </div>
+      <div class="ut-stats">
+        <span>生命 <b>${def.hp}</b></span>
+        <span>攻击 <b>${def.dmg}</b></span>
+        <span>${rangeTxt}</span>
+      </div>
+      <div class="ut-trait">${traits.join(' · ')}</div>
+    `;
+    const rect = btnEl.getBoundingClientRect();
+    const shell = document.querySelector('.stage-shell').getBoundingClientRect();
+    const cx = Math.max(134, Math.min(shell.width - 134, rect.left + rect.width * 0.5 - shell.left));
+    tip.style.left = `${cx}px`;
+    tip.hidden = false;
+  }
+
+  function hideUnitTooltip() {
+    const tip = $('unit-tooltip');
+    if (tip) tip.hidden = true;
+  }
+
+  // ---- Canvas Horizontal Camera Drag + Inertia + Direct Castle Turret Slot Click ----
+  const camDrag = { active: false, moved: false, startX: 0, startCamX: 0, lastX: 0, vx: 0, pointerId: null };
 
   canvas.addEventListener('pointerdown', ev => {
     if (state.phase !== 'playing') return;
@@ -640,7 +728,9 @@
     camDrag.active = true;
     camDrag.moved = false;
     camDrag.startX = ev.clientX;
+    camDrag.lastX = ev.clientX;
     camDrag.startCamX = state.camX;
+    camDrag.vx = 0;
     camDrag.pointerId = ev.pointerId;
     try { canvas.setPointerCapture(ev.pointerId); } catch {}
   });
@@ -650,8 +740,14 @@
     const pt = eventToWorld(ev);
     if (camDrag.active && ev.pointerId === camDrag.pointerId) {
       const dx = ev.clientX - camDrag.startX;
-      if (!camDrag.moved && Math.abs(dx) > 7) camDrag.moved = true;
+      if (!camDrag.moved && Math.abs(dx) > 7) {
+        camDrag.moved = true;
+        canvas.style.cursor = 'grabbing';
+      }
       if (camDrag.moved) {
+        const stepDx = ev.clientX - camDrag.lastX;
+        camDrag.vx = -stepDx / pt.scale * 22;
+        camDrag.lastX = ev.clientX;
         setCamX(camDrag.startCamX - dx / pt.scale);
       }
       return;
@@ -664,9 +760,11 @@
     if (!camDrag.active || ev.pointerId !== camDrag.pointerId) return;
     const wasMoved = camDrag.moved;
     camDrag.active = false;
+    canvas.style.cursor = 'grab';
     try { canvas.releasePointerCapture(ev.pointerId); } catch {}
 
     if (!wasMoved && state.phase === 'playing') {
+      camDrag.vx = 0;
       const pt = eventToWorld(ev);
       const slot = hitTestPlayerTurretSlot(pt.wx, pt.wy);
       if (slot >= 0) {
@@ -687,9 +785,20 @@
   canvas.addEventListener('wheel', ev => {
     if (state.phase !== 'playing') return;
     ev.preventDefault();
+    camDrag.vx = 0;
     const delta = Math.abs(ev.deltaX) > Math.abs(ev.deltaY) ? ev.deltaX : ev.deltaY;
     setCamX(state.camX + delta * 0.9);
   }, { passive: false });
+
+  // Edge Pan Buttons (Click to glide smoothly toward own castle or enemy frontline!)
+  $('cam-hint-left')?.addEventListener('click', () => {
+    camDrag.vx = 0;
+    state.camTargetX = Math.max(0, state.camX - 360);
+  });
+  $('cam-hint-right')?.addEventListener('click', () => {
+    camDrag.vx = 0;
+    state.camTargetX = Math.min(maxCamX(), state.camX + 360);
+  });
 
   // ---- Minimap Click / Drag to Pan Camera ----
   let minimapDragging = false;
@@ -719,12 +828,18 @@
     else startNewBattle(selectedChapter);
   });
   $('btn-next').addEventListener('click', () => {
-    startNewBattle(Math.min(CHAPTERS.length - 1, selectedChapter + 1));
+    const nextMission = getNextMissionForCurrent();
+    if (nextMission) {
+      launchFromWorld(nextMission);
+    } else {
+      startNewBattle(Math.min(CHAPTERS.length - 1, selectedChapter + 1));
+    }
   });
   $('btn-restart').addEventListener('click', () => startNewBattle(selectedChapter));
   $('btn-world-map')?.addEventListener('click', openWorldAtlas);
   $('btn-top-map')?.addEventListener('click', openWorldAtlas);
   $('btn-pause').addEventListener('click', togglePause);
+  $('btn-speed')?.addEventListener('click', () => { AUDIO.unlock(); toggleBattleSpeed(); });
 
   const SVG_SOUND_ON = `<svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="4,8 8.5,8 13,4 13,18 8.5,14 4,14" fill="currentColor" stroke="none"/><path d="M16 7.5a5 5 0 0 1 0 7"/><path d="M18.6 5a8.5 8.5 0 0 1 0 12"/></svg>`;
   const SVG_SOUND_OFF = `<svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="4,8 8.5,8 13,4 13,18 8.5,14 4,14" fill="currentColor" stroke="none"/><line x1="16" y1="8" x2="21" y2="14"/><line x1="21" y1="8" x2="16" y2="14"/></svg>`;
@@ -740,6 +855,10 @@
       AUDIO.unlock();
       if (ENGINE.deployUnit(state, idx)) updateHud();
     });
+    btn.addEventListener('mouseenter', () => showUnitTooltip(idx, btn));
+    btn.addEventListener('mouseleave', hideUnitTooltip);
+    btn.addEventListener('focus', () => showUnitTooltip(idx, btn));
+    btn.addEventListener('blur', hideUnitTooltip);
   });
 
   $('btn-income').addEventListener('click', () => {
@@ -797,6 +916,7 @@
     }
     else if (k === 'e') ENGINE.evolvePlayer(state);
     else if (k === 'q') ENGINE.triggerSpecial(state);
+    else if (k === 'f') toggleBattleSpeed();
     updateHud();
   });
 
@@ -812,18 +932,40 @@
     lastFrame = now;
 
     if (state.phase === 'playing') {
-      if (keysHeld.left) setCamX(state.camX - 700 * dt);
-      if (keysHeld.right) setCamX(state.camX + 700 * dt);
-    } else if (state.phase === 'title') {
-      state.time += dt;
-      for (const u of state.units) {
-        u.idlePhase += dt * 3.2;
-        u.isMoving = false;
+      if (keysHeld.left) { camDrag.vx = 0; setCamX(state.camX - 720 * dt); }
+      if (keysHeld.right) { camDrag.vx = 0; setCamX(state.camX + 720 * dt); }
+      if (!camDrag.active && Math.abs(camDrag.vx) > 6) {
+        setCamX(state.camX + camDrag.vx * dt);
+        camDrag.vx *= Math.pow(0.025, dt);
+        if (Math.abs(camDrag.vx) <= 6) camDrag.vx = 0;
+      }
+      // Show subtle left/right edge scroll arrows ONLY when battlefield extends offscreen!
+      const maxC = maxCamX();
+      const leftHint = $('cam-hint-left');
+      const rightHint = $('cam-hint-right');
+      if (leftHint) leftHint.hidden = state.camX <= 16;
+      if (rightHint) rightHint.hidden = state.camX >= maxC - 16;
+    } else {
+      const leftHint = $('cam-hint-left');
+      const rightHint = $('cam-hint-right');
+      if (leftHint) leftHint.hidden = true;
+      if (rightHint) rightHint.hidden = true;
+      hideUnitTooltip();
+      if (state.phase === 'title') {
+        state.time += dt;
+        for (const u of state.units) {
+          u.idlePhase += dt * 3.2;
+          u.isMoving = false;
+        }
       }
     }
 
     const prevPhase = state.phase;
-    ENGINE.step(state, dt);
+    const steps = state.phase === 'playing' && battleSpeed > 1 ? 2 : 1;
+    for (let s = 0; s < steps; s++) {
+      ENGINE.step(state, dt);
+      if (state.phase !== prevPhase) break;
+    }
     if (state.phase !== prevPhase) syncOverlay();
 
     RENDER.render(ctx, state);

@@ -2368,3 +2368,178 @@ body[data-style="pen"] .evo-inline.ready .evo-cta {
   color: #8f261b !important;
   box-shadow: inset 0 2px 0 rgba(164, 42, 28, 0.25);
 }
+
+/* =====================================================================
+   BATTLE SPEED TOGGLE (1× / 2×), EDGE PAN ARROWS, TACTICAL UNIT TOOLTIP
+   & VICTORY META-SPECIAL UNLOCK SEAL
+   ===================================================================== */
+.speed-toggle-btn {
+  background: rgba(242, 227, 194, 0.88);
+  border: 1.5px solid #3c291b;
+  border-radius: 2px;
+  color: #2b1d12;
+  font-family: "Georgia", "Songti SC", serif;
+  font-size: 12px;
+  font-weight: 900;
+  line-height: 1;
+  padding: 3px 6px;
+  min-width: 30px;
+  cursor: pointer;
+  box-shadow: inset 0 0 0 1px rgba(255, 248, 232, 0.65);
+  transition: background 0.12s ease, transform 0.1s ease, color 0.12s ease;
+}
+.speed-toggle-btn:hover {
+  background: #fdf2d6;
+  transform: translateY(-1px);
+}
+.speed-toggle-btn.fast {
+  background: #9a291f;
+  border-color: #2c1a12;
+  color: #fdf2da;
+  box-shadow: inset 0 0 0 1px rgba(255, 226, 178, 0.42);
+}
+
+/* Subtle Antique Washi Edge Pan Tabs (Only appear when battlefield extends offscreen) */
+.cam-edge-btn {
+  position: absolute;
+  top: 46%;
+  transform: translateY(-50%);
+  z-index: 10;
+  width: 28px;
+  height: 54px;
+  background: rgba(247, 234, 204, 0.72);
+  border: 1.5px solid rgba(54, 37, 24, 0.56);
+  color: #2e1f14;
+  font-family: "Georgia", serif;
+  font-size: 22px;
+  font-weight: 900;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  opacity: 0.72;
+  transition: opacity 0.15s ease, background 0.15s ease, transform 0.15s ease;
+  box-shadow: 0 3px 10px rgba(26, 16, 8, 0.24);
+}
+.cam-edge-btn[hidden] { display: none; }
+.cam-edge-left {
+  left: 6px;
+  border-radius: 2px 6px 6px 2px;
+}
+.cam-edge-right {
+  right: 6px;
+  border-radius: 6px 2px 2px 6px;
+}
+.cam-edge-btn:hover {
+  opacity: 1;
+  background: rgba(253, 244, 222, 0.96);
+  border-color: #8f261b;
+  color: #8f261b;
+}
+
+/* Hand-Inked Tactical Unit Hover Tooltip above Bottom Unit Strip */
+.unit-tooltip {
+  position: absolute;
+  bottom: 146px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 16;
+  width: 248px;
+  padding: 9px 12px 9px;
+  background: linear-gradient(180deg, rgba(252, 244, 222, 0.97), rgba(242, 228, 196, 0.96));
+  border: 1.6px solid #3c291b;
+  border-top: 3.5px solid #483220;
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1px rgba(180, 148, 98, 0.45), 0 8px 20px rgba(24, 14, 6, 0.34);
+  color: #291c13;
+  font-family: "Georgia", "Songti SC", "Microsoft YaHei", serif;
+  pointer-events: none;
+  text-align: left;
+}
+.unit-tooltip[hidden] { display: none; }
+.ut-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 5px;
+  padding-bottom: 4px;
+  border-bottom: 1px dashed rgba(68, 48, 30, 0.35);
+}
+.ut-name {
+  font-size: 14px;
+  font-weight: 900;
+  color: #24170f;
+}
+.ut-role {
+  font-size: 10.5px;
+  font-weight: 900;
+  padding: 1px 6px;
+  border-radius: 2px;
+  border: 1.2px solid currentColor;
+  letter-spacing: 0.04em;
+}
+.ut-role.role-melee  { color: #246f66; background: rgba(36, 111, 102, 0.1); }
+.ut-role.role-ranged { color: #8c4d14; background: rgba(168, 102, 24, 0.1); }
+.ut-role.role-heavy  { color: #96261d; background: rgba(150, 38, 29, 0.1); }
+.ut-stats {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #463222;
+  margin-bottom: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.ut-stats b { color: #23160d; }
+.ut-trait {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #5e442f;
+  line-height: 1.35;
+}
+
+/* Victory Modal Newly-Unlocked Meta Special Stamp (fits comfortably inside scroll flourishes!) */
+.overlay-unlock {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 auto 7px;
+  padding: 4px 12px;
+  background: linear-gradient(90deg, rgba(166, 40, 30, 0.14), rgba(214, 152, 42, 0.18));
+  border: 1.4px solid #9c281e;
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1px rgba(255, 246, 224, 0.55);
+  color: #8a2017;
+  font-size: 12.5px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.overlay-unlock[hidden] { display: none; }
+body[data-style="pen"] .story-card {
+  width: min(704px, 95vw);
+  padding: 64px 92px 58px;
+  min-height: 416px;
+}
+body[data-style="pen"] .story-card h1 {
+  font-size: 25px;
+}
+body[data-style="pen"] .wax-star-img {
+  width: 34px;
+  height: 34px;
+}
+body[data-style="pen"] .overlay-actions {
+  margin-bottom: 6px;
+}
+body[data-style="pen"] .play-btn {
+  height: 42px;
+}
+
+/* Upgrade Crimson Lacquer Special Disc with Double Carved Seal Rim */
+body[data-style="pen"] .special-ring .action-svg-wrap {
+  border: 1.5px solid rgba(252, 236, 198, 0.55);
+  box-shadow: inset 0 0 0 2px rgba(72, 14, 10, 0.42);
+}

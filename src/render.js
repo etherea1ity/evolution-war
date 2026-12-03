@@ -402,7 +402,7 @@ window.EVO_RENDER = (() => {
       });
     }
 
-    // 2A. Draw ALL upward hand-inked wooden watchtower tiers FIRST (using real tower_tier.png!)
+    // 2A. Draw ALL upward era-matched watchtower tiers FIRST (Wood 0-3 / Riveted Steel 4-5 / Floating Torii Cloud 6!)
     const tierImg = sprites.pen_tower_tier;
     for (let slot = 1; slot < 3; slot++) {
       const pos = getTurretSlotPos(side, slot);
@@ -410,13 +410,55 @@ window.EVO_RENDER = (() => {
       if (!isUnlocked) continue;
       const lowerPos = getTurretSlotPos(side, slot - 1);
       const tierH = lowerPos.y - pos.y;
-      if (tierImg) {
+      if (era <= 3 && tierImg) {
         const th = tierH + 22;
         const tw = (tierImg.width / tierImg.height) * th;
         ctx.save();
         ctx.translate(pos.x, lowerPos.y + 8);
         if (!isPlayer) ctx.scale(-1, 1);
         ctx.drawImage(tierImg, -tw * 0.5, -th, tw, th);
+        ctx.restore();
+      } else if (era === 4 || era === 5) {
+        // Hand-inked riveted steel & concrete armored turret deck (matches Era 4 Industrial & Era 5 Modern!)
+        ctx.save();
+        ctx.translate(pos.x, lowerPos.y + 6);
+        const steelMain = isPlayer ? '#6e7b77' : '#736562';
+        const steelDk = '#474c4c';
+        // Cross-braced steel girders
+        poly(ctx, [[-26, -6], [-21, -tierH - 6], [-14, -tierH - 6], [-18, -6]], steelDk, INK, 1.8);
+        poly(ctx, [[18, -6], [14, -tierH - 6], [21, -tierH - 6], [26, -6]], steelDk, INK, 1.8);
+        ctx.strokeStyle = INK; ctx.lineWidth = 2.0;
+        ctx.beginPath();
+        ctx.moveTo(-18, -10); ctx.lineTo(18, -tierH);
+        ctx.moveTo(18, -10); ctx.lineTo(-18, -tierH);
+        ctx.stroke();
+        // Armored platform deck with rivets
+        poly(ctx, [[-34, -tierH - 12], [34, -tierH - 12], [30, -tierH], [-30, -tierH]], steelMain, INK, 2.0);
+        ctx.fillStyle = INK;
+        for (const rx of [-24, -12, 0, 12, 24]) {
+          ctx.beginPath(); ctx.arc(rx, -tierH - 6, 1.6, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+      } else {
+        // Era 6 Surreal: Floating vermilion shrine pillars + parchment cloud dais!
+        const floatY = Math.sin(tNow * 2.4 + slot * 1.1) * 3;
+        ctx.save();
+        ctx.translate(pos.x, pos.y + 4 + floatY);
+        ctx.strokeStyle = isPlayer ? TEAL : VERMILION;
+        ctx.lineWidth = 1.8;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(-16, 8); ctx.lineTo(-16, tierH - 6);
+        ctx.moveTo(16, 8); ctx.lineTo(16, tierH - 6);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        // Ukiyo-e cloud pillow + vermilion shrine rail
+        for (const [cx, cy, cr] of [[-20, 4, 11], [0, 6, 13], [20, 4, 11]]) {
+          ctx.beginPath(); ctx.arc(cx, cy, cr, 0, Math.PI * 2);
+          ctx.fillStyle = PAPER; ctx.fill();
+          ctx.strokeStyle = INK; ctx.lineWidth = 1.8; ctx.stroke();
+        }
+        poly(ctx, [[-30, -5], [30, -5], [27, 2], [-27, 2]], VERMILION, INK, 1.8);
         ctx.restore();
       }
     }

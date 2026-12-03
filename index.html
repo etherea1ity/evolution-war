@@ -19,12 +19,15 @@
   <main class="stage-shell">
     <!-- 07 Frameless Diegetic Top HUD -->
     <header class="top-bar">
-      <!-- Top-Left: Teal Pennant + Era + Segmented HP + Hairline/Glowing Evolution Trigger -->
+      <!-- Top-Left: Hand-Inked War Pennant + Era + Painterly HP + Evolution Seal -->
       <div class="side-hud left-hud">
         <div class="flag-row">
-          <svg class="faction-flag player-flag" viewBox="0 0 36 46" aria-hidden="true">
-            <line x1="6" y1="3" x2="10" y2="44" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
-            <polygon points="7,4 34,8 29,22 9,25" fill="var(--flag-fill)"/>
+          <svg class="faction-flag player-flag" viewBox="0 0 38 48" aria-hidden="true">
+            <line x1="7" y1="3" x2="10" y2="45" stroke="#2c1e14" stroke-width="2.6" stroke-linecap="round"/>
+            <circle cx="7" cy="3.5" r="2.2" fill="#d9a538" stroke="#2c1e14" stroke-width="1.2"/>
+            <path d="M8,7 L35,9.5 L30,17 L34.5,24 L10,26 Z" fill="var(--flag-fill)" stroke="#2c1e14" stroke-width="1.7" stroke-linejoin="round"/>
+            <path d="M13,13.5 L26,14.5 M12.5,19.5 L24,20" stroke="rgba(255,244,218,0.42)" stroke-width="1.2" stroke-linecap="round"/>
+            <circle cx="18" cy="16.5" r="3.2" fill="#f7ebd0" stroke="#2c1e14" stroke-width="1.1"/>
           </svg>
           <div class="side-meta">
             <div class="era-line">
@@ -37,7 +40,7 @@
             </div>
             <button id="btn-evolve" class="evo-inline" type="button" title="进化 (E)">
               <span class="evo-txt">进化 <em id="evolve-xp">0 / 110</em></span>
-              <strong class="evo-cta" id="evolve-label" hidden>✨ 进化青铜</strong>
+              <strong class="evo-cta" id="evolve-label" hidden>进化青铜</strong>
               <span class="evo-hairline"><i class="evolve-fill" id="evolve-fill"></i></span>
               <kbd>E</kbd>
             </button>
@@ -45,13 +48,14 @@
         </div>
       </div>
 
-      <!-- Top-Center: Hand-Inked Hourglass Timer + Pause / Map / Mute -->
+      <!-- Top-Center: Hand-Inked Hourglass Timer + 1x/2x Speed + Pause / Map / Mute -->
       <div class="center-hud">
         <div class="timer-row">
           <img class="hourglass-img" src="assets/styles/pen/ui_hourglass.png" alt="" aria-hidden="true">
           <span id="battle-timer">00:00</span>
+          <button id="btn-speed" class="speed-toggle-btn" type="button" title="切换倍速 (F)" aria-label="切换战斗倍速">1×</button>
           <button id="btn-pause" class="bare-icon-btn" type="button" title="暂停 (Space)" aria-label="暂停">
-            <svg viewBox="0 0 20 20" fill="currentColor"><rect x="4.5" y="3.5" width="3.5" height="13" rx="1"/><rect x="12" y="3.5" width="3.5" height="13" rx="1"/></svg>
+            <svg viewBox="0 0 20 20" fill="currentColor"><rect x="4.5" y="3.5" width="3.5" height="13" rx="0.8"/><rect x="12" y="3.5" width="3.5" height="13" rx="0.8"/></svg>
           </button>
           <button id="btn-top-map" class="bare-icon-btn" type="button" title="返回世界地图" aria-label="返回世界地图">
             <svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="3,5 9,3 15,5 19,3.5 19,17 15,18.5 9,16.5 3,18.5"/><line x1="9" y1="3" x2="9" y2="16.5"/><line x1="15" y1="5" x2="15" y2="18.5"/></svg>
@@ -60,13 +64,13 @@
             <svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="4,8 8.5,8 13,4 13,18 8.5,14 4,14" fill="currentColor" stroke="none"/><path d="M16 7.5a5 5 0 0 1 0 7"/><path d="M18.6 5a8.5 8.5 0 0 1 0 12"/></svg>
           </button>
         </div>
-        <!-- Slim Frameless Battlefield Minimap (Click or Drag to Pan 2200px Scroll!) -->
-        <div id="battle-minimap" class="battle-minimap" title="点击或拖动切换战场视野 (A/D)">
+        <!-- Slim Frameless Battlefield Minimap (Click or Drag to Pan Scroll!) -->
+        <div id="battle-minimap" class="battle-minimap" title="点击或拖动切换战场视野 (也可直接在战场拖拽 / 滚轮 / A·D)">
           <canvas id="minimap-canvas" width="240" height="16"></canvas>
         </div>
       </div>
 
-      <!-- Top-Right: Enemy HP + Era + Crimson Pennant -->
+      <!-- Top-Right: Enemy HP + Era + Hand-Inked Crimson War Pennant -->
       <div class="side-hud right-hud">
         <div class="flag-row right-flag-row">
           <div class="side-meta right-meta">
@@ -79,9 +83,12 @@
               <div class="hp-seg-overlay"></div>
             </div>
           </div>
-          <svg class="faction-flag enemy-flag" viewBox="0 0 36 46" aria-hidden="true">
-            <line x1="30" y1="3" x2="26" y2="44" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
-            <polygon points="29,4 2,8 7,22 27,25" fill="var(--flag-fill)"/>
+          <svg class="faction-flag enemy-flag" viewBox="0 0 38 48" aria-hidden="true">
+            <line x1="31" y1="3" x2="28" y2="45" stroke="#2c1e14" stroke-width="2.6" stroke-linecap="round"/>
+            <circle cx="31" cy="3.5" r="2.2" fill="#d9a538" stroke="#2c1e14" stroke-width="1.2"/>
+            <path d="M30,7 L3,9.5 L8,17 L3.5,24 L28,26 Z" fill="var(--flag-fill)" stroke="#2c1e14" stroke-width="1.7" stroke-linejoin="round"/>
+            <path d="M25,13.5 L12,14.5 M25.5,19.5 L14,20" stroke="rgba(255,244,218,0.38)" stroke-width="1.2" stroke-linecap="round"/>
+            <polygon points="20,13.2 23.4,16.6 20,20 16.6,16.6" fill="#f7ebd0" stroke="#2c1e14" stroke-width="1.1"/>
           </svg>
         </div>
       </div>
@@ -90,6 +97,9 @@
     <!-- Full-Bleed 2.5D Battlefield -->
     <section class="viewport">
       <canvas id="game-canvas" width="1280" height="720"></canvas>
+      <!-- Subtle Hand-Inked Edge Pan Arrows (Only visible when battlefield extends offscreen!) -->
+      <button id="cam-hint-left" class="cam-edge-btn cam-edge-left" type="button" title="查看己方城堡 (A)" aria-label="向左平移战场" hidden>‹</button>
+      <button id="cam-hint-right" class="cam-edge-btn cam-edge-right" type="button" title="查看敌方阵线 (D)" aria-label="向右平移战场" hidden>›</button>
       <!-- Hand-Inked 3-Slot Castle Turret Control Popover (Hidden until slot or 城防 clicked!) -->
       <div id="turret-popover" class="turret-popover" hidden></div>
 
@@ -105,6 +115,7 @@
           <p id="overlay-desc">
             整顿军备，待命再战。
           </p>
+          <div id="overlay-unlock" class="overlay-unlock" hidden></div>
           <div id="chapter-picker" class="chapter-picker" aria-label="选择关卡"></div>
           <div id="overlay-stars" class="overlay-stars" hidden></div>
           <div id="overlay-stats" class="overlay-stats" hidden></div>
@@ -119,6 +130,9 @@
         </div>
       </div>
     </section>
+
+    <!-- Floating Hand-Inked Tactical Unit Tooltip (Reveals cleanly on unit hover!) -->
+    <div id="unit-tooltip" class="unit-tooltip" hidden></div>
 
     <!-- 07 Hand-Inked 3-Zone Bottom Command Deck -->
     <section class="hud-bar" aria-label="战斗控制">

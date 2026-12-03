@@ -64,10 +64,10 @@ window.EVO_CHIBI = (() => {
     shikigami:     { src: 'assets/styles/pen/unit_shikigami.png',      mode: 'float', h: 98, oy: -4 },
     onmyoji:       { src: 'assets/styles/pen/unit_onmyoji.png',        mode: 'float', h: 106, oy: -2 },
     origami_titan: { src: 'assets/styles/pen/unit_origami_titan.png',  mode: 'float', h: 120, oy: -8 },
-    // Distinct-face upper-body hand-inked PNGs aligned accurately over crosshatched hakama/boots (hipOx matches exact torso center!)
-    ashigaru:      { src: 'assets/styles/pen/unit_ashigaru.png',       mode: 'bust', h: 78, oy: -18, hipOx: -14 },
-    samurai_bow:   { src: 'assets/styles/pen/unit_samurai_bow.png',    mode: 'bust', h: 78, oy: -18, hipOx: -6  },
-    red_samurai:   { src: 'assets/styles/pen/unit_red_samurai.png',    mode: 'bust', h: 86, oy: -18, hipOx: 8   },
+    ashigaru:      { src: 'assets/styles/pen/unit_ashigaru.png',       mode: 'full', h: 100, oy: 4  },
+    samurai_bow:   { src: 'assets/styles/pen/unit_samurai_bow.png',    mode: 'full', h: 128, oy: 4  },
+    red_samurai:   { src: 'assets/styles/pen/unit_red_samurai.png',    mode: 'full', h: 122, oy: 4  },
+    // Distinct-face upper-body hand-inked PNGs aligned accurately over crosshatched tactical boots
     assault:       { src: 'assets/styles/pen/unit_assault.png',        mode: 'bust', h: 86, oy: -10, hipOx: -5  },
     at_rocket:     { src: 'assets/styles/pen/unit_at_rocket.png',      mode: 'bust', h: 86, oy: -10, hipOx: 0   },
   };
@@ -77,21 +77,30 @@ window.EVO_CHIBI = (() => {
   let pendingUnitImgs = Object.keys(UNIT_SPRITE_MANIFEST).length;
 
   // Clean subtle enemy distinction: ONLY shift teal/olive cloth headbands & armor accents to muted crimson!
-  // Skin, hair, wood, fur, paper, and sepia ink lines remain 100% UNTOUCHED natural hand-drawn watercolor!
-  function buildEnemyAccentCanvas(img) {
+  // For armored vehicles (light_tank / mbt_tank), keep natural warm steel-slate armor (NO bright red hull!)
+  function buildEnemyAccentCanvas(img, uid) {
     const c = document.createElement('canvas');
     c.width = img.naturalWidth;
     c.height = img.naturalHeight;
     const g = c.getContext('2d');
     g.drawImage(img, 0, 0);
+    const isVehicle = uid === 'light_tank' || uid === 'mbt_tank';
     try {
       const id = g.getImageData(0, 0, c.width, c.height);
       const d = id.data;
       for (let i = 0; i < d.length; i += 4) {
         if (d[i + 3] < 24) continue;
         const r = d[i], gr = d[i + 1], b = d[i + 2];
-        // Target ONLY cool teal/cyan/olive-green team cloth accents (never warm skin/wood/cream!)
-        if ((gr > r + 10 || b > r + 14) && r < 175) {
+        if (isVehicle) {
+          // Shift military green hull subtly into warm antique charcoal-ochre steel (100% natural, never red!)
+          if (gr > r + 4 && r < 185) {
+            const lum = 0.3 * r + 0.59 * gr + 0.11 * b;
+            d[i]     = Math.min(205, Math.round(lum * 1.04 + 6));
+            d[i + 1] = Math.min(195, Math.round(lum * 0.94));
+            d[i + 2] = Math.min(185, Math.round(lum * 0.86));
+          }
+        } else if ((gr > r + 10 || b > r + 14) && r < 175) {
+          // Target ONLY cool teal/cyan/olive-green team cloth accents (never warm skin/wood/cream!)
           const lum = 0.3 * r + 0.59 * gr + 0.11 * b;
           d[i]     = Math.min(205, Math.round(lum * 1.24 + 28));
           d[i + 1] = Math.min(130, Math.round(lum * 0.56));
@@ -109,7 +118,7 @@ window.EVO_CHIBI = (() => {
     const im = new Image();
     im.onload = () => {
       unitImgs[uid] = im;
-      unitEnemyCache[uid] = buildEnemyAccentCanvas(im);
+      unitEnemyCache[uid] = buildEnemyAccentCanvas(im, uid);
       pendingUnitImgs--;
       if (pendingUnitImgs <= 0) readyCbs.forEach(fn => fn());
     };
@@ -990,6 +999,18 @@ window.EVO_CHIBI = (() => {
     ctx.rotate(tilt);
     ctx.scale(dynScX, dynScY);
     ctx.drawImage(srcImg, -dw * 0.5, -dh, dw, dh);
+
+    // Subtle hand-inked faction turret pennant on tanks (natural steel hull + tiny team flag!)
+    if (meta.mode === 'tank') {
+      const fx = -dw * 0.14;
+      const fy = -dh * 0.86;
+      const wave = Math.sin(time * 8 + uid) * 2.5;
+      strokePts(ctx, [pt(fx, fy + 8), pt(fx - 2, fy - 18)], INK, 1.8);
+      poly(ctx, [
+        pt(fx - 2, fy - 17), pt(fx - 18, fy - 14 + wave),
+        pt(fx - 15, fy - 10 + wave * 0.7), pt(fx - 2, fy - 8),
+      ], isPlayer ? '#2b8a80' : '#a82d26', INK, 1.4);
+    }
 
     // Live per-weapon animated combat overlays (eliminates "static sliding card" feel!)
     if (weapon === 'sling' && wind > 0.10) {

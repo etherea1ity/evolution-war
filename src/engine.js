@@ -471,7 +471,7 @@ window.EVO_ENGINE = (() => {
     p.hasteTimer = Math.max(p.hasteTimer, 5.0); // Japan Passive: 维新疾风 5s Haste!
     state.stats.evolutions++;
 
-    AUDIO.setBgmEra(Math.min(2, p.era));
+    AUDIO.setBgmEra(p.era);
     addVfx(state, 'evoBurst', FIELD.leftCastleX, FIELD.roadTop - 15, { life: 0.95, color: newEra.accent });
     addShake(state, 15);
     addHitstop(state, 0.08);
@@ -700,7 +700,8 @@ window.EVO_ENGINE = (() => {
         }
         if (target && Math.abs(target.x - u.x) <= def.range + 28) {
           applyDamageToUnit(state, target, def.dmg, u.dir, def.knockback, isHeavy, Boolean(def.armorPierce));
-          AUDIO.play(isHeavy ? 'heavyHit' : 'hit');
+          const meleeSfx = (def.weapon === 'sword' || def.weapon === 'pike' || def.weapon === 'greataxe') ? 'sword' : (isHeavy ? 'heavyHit' : 'hit');
+          AUDIO.play(meleeSfx);
         } else if (Math.abs(enemyCastleX - u.x) <= def.range + 28) {
           applyDamageToCastle(state, enemySide, def.dmg, enemyCastleX, u.y - 25);
           AUDIO.play('hit');
@@ -718,8 +719,12 @@ window.EVO_ENGINE = (() => {
     if (def.weapon === 'musket' || def.weapon === 'cannon') {
       addVfx(state, 'muzzle', u.x + u.dir * 34, u.y - 38, { dir: u.dir, life: 0.14 });
       AUDIO.play(def.weapon === 'cannon' ? 'cannon' : 'musket');
-    } else if (def.weapon === 'bow' || def.weapon === 'inkbolt') {
+    } else if (def.weapon === 'inkbolt' || def.weapon === 'inkwave') {
+      AUDIO.play('ink_chime');
+    } else if (def.weapon === 'bow') {
       AUDIO.play('arrow');
+    } else if (def.weapon === 'sling') {
+      AUDIO.play('sling');
     } else {
       AUDIO.play('spawn');
     }
@@ -861,16 +866,36 @@ window.EVO_ENGINE = (() => {
       }
     }
 
+    // Fair Dynamic Counter-AI: adapts 1 slot of multi-unit waves if player spams one role!
+    function adaptEnemyWave(rawUnits) {
+      const list = rawUnits.slice();
+      if (e.era < 1 || list.length < 2) return list;
+      const eEraDef = ERAS[e.era];
+      if (!eEraDef || !eEraDef.units || eEraDef.units.length < 3) return list;
+      const pUnits = state.units.filter(u => u.side === 'player' && !u.dead);
+      const pHeavy = pUnits.filter(u => u.def.role === 'heavy' || (u.def.armor || 0) >= 0.25).length;
+      const pRanged = pUnits.filter(u => u.def.role === 'ranged').length;
+      const pMelee = pUnits.filter(u => u.def.role === 'melee').length;
+      if (pHeavy >= 2) {
+        // Player stacking armored heavies/tanks -> swap 1 slot to era ranged/anti-armor unit!
+        list[list.length - 1] = eEraDef.units[1].id;
+      } else if (pRanged >= 3 && pMelee === 0) {
+        // Player stacking pure backline -> swap 1 slot to fast frontline vanguard!
+        list[0] = eEraDef.units[0].id;
+      }
+      return list;
+    }
+
     while (state.waveCursor < ch.waves.length && ch.waves[state.waveCursor].at <= state.time) {
       const wave = ch.waves[state.waveCursor++];
-      for (const id of wave.units) state.enemyQueue.push({ id, boss: false });
+      for (const id of adaptEnemyWave(wave.units)) state.enemyQueue.push({ id, boss: false });
     }
 
     if (state.waveCursor >= ch.waves.length) {
       state.enemyContinuousTimer -= dt;
       if (state.enemyContinuousTimer <= 0) {
         state.enemyContinuousTimer = state.hardMode ? 17.5 : 19.5;
-        for (const id of ch.endlessWave) state.enemyQueue.push({ id, boss: false });
+        for (const id of adaptEnemyWave(ch.endlessWave)) state.enemyQueue.push({ id, boss: false });
       }
     }
 
