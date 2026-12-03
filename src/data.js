@@ -24,11 +24,11 @@ window.EVO_DATA = (() => {
     { rate: 62.0, upgradeCost: null },
   ];
 
-  // Castle Turret Rack Expansion (starts with 1 slot; expanding slots 2 & 3 gets progressively pricier + strengthens wall!)
+  // Castle Turret Rack Expansion (starts with 1 base tier; expands UPWARD into 2nd & 3rd watchtower tiers + permanent wall HP!)
   const TURRET_RACK_EXPANSIONS = [
-    null, // Slot 0 starts unlocked
-    { slot: 1, name: '中层箭楼架', cost: 110, hpBonus: 180 },
-    { slot: 2, name: '前沿门楼架', cost: 250, hpBonus: 280 },
+    null, // Slot 0 (1层底座) starts unlocked
+    { slot: 1, name: '二层炮台架', cost: 110, hpBonus: 180 },
+    { slot: 2, name: '三层高塔架', cost: 250, hpBonus: 280 },
   ];
 
   // Meta Specials unlocked OUTSIDE battle via campaign progression (ZERO special button shown until unlocked!)

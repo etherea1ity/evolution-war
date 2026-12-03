@@ -318,7 +318,7 @@
     lastPopoverKey = key;
     pop.hidden = false;
 
-    const slotNames = ['1号·顶垛', '2号·中楼', '3号·门楼'];
+    const slotNames = ['1层·底座', '2层·中塔', '3层·高塔'];
     const tabsHtml = slotNames.map((nm, i) => {
       const unlocked = i < p.unlockedSlots;
       const occupied = Boolean(p.turrets[i]);
@@ -332,17 +332,17 @@
       if (exp && exp.slot === slot) {
         const canAfford = p.energy >= exp.cost;
         bodyHtml = `
-          <div class="tp-info"><span>未解锁炮台架</span><span>扩建永久 +${exp.hpBonus} 城防血量</span></div>
+          <div class="tp-info"><span>向上扩建炮台架</span><span>永久增加 +${exp.hpBonus} 城防血量</span></div>
           <button type="button" class="tp-btn expand-opt" data-tp-action="expand" ${canAfford ? '' : 'disabled'}>
             <span class="tp-btn-main">
               <strong>扩建 ${exp.name}</strong>
-              <small>新增独立武器槽位 · 越往上越坚固</small>
+              <small>在城堡上方加盖一层炮台架 · 独立开火</small>
             </span>
             <span class="tp-btn-cost">${exp.cost} 金</span>
           </button>
         `;
       } else {
-        bodyHtml = `<div class="tp-info"><span>需先扩建 2号·中楼炮台架</span><span>当前 ${p.unlockedSlots}/3 格</span></div>`;
+        bodyHtml = `<div class="tp-info"><span>需先扩建 2层·中塔炮台架</span><span>当前 ${p.unlockedSlots}/3 层</span></div>`;
       }
     } else if (!t) {
       const lAff = p.energy >= lDef.cost;
@@ -497,7 +497,7 @@
     $('enemy-hp-text').textContent = `${Math.ceil(Math.max(0, e.hp))}/${e.maxHp}`;
     $('enemy-hp-fill').style.width = `${Math.max(0, Math.min(100, (e.hp / e.maxHp) * 100))}%`;
 
-    // Energy & Slow-Start 8-Level Mint Upgrade Stamp
+    // Energy & Slow-Start 8-Level Circular Income Medallion
     $('energy-val').textContent = Math.floor(p.energy);
     const inc = INCOME_LEVELS[p.incomeLevel];
     const nextInc = INCOME_LEVELS[p.incomeLevel + 1] || null;
@@ -506,10 +506,9 @@
     $('income-lv').textContent = `Lv.${p.incomeLevel + 1}`;
     const incBtn = $('btn-income');
     const incRing = $('income-ring');
-    const incNext = $('income-next');
     if (inc.upgradeCost === null || !nextInc) {
-      $('income-cost').textContent = '已满级';
-      if (incNext) incNext.textContent = 'MAX';
+      $('income-cost').textContent = '已满';
+      incBtn.title = '产能已满级 (I)';
       if (incRing) incRing.style.setProperty('--pct', '100');
       incBtn.disabled = true;
       incBtn.classList.remove('ready');
@@ -517,31 +516,23 @@
       const nextRate = (nextInc.rate * state.chapter.incomeMult).toFixed(1);
       const pct = Math.min(100, Math.round((p.energy / inc.upgradeCost) * 100));
       const ready = playing && p.energy >= inc.upgradeCost;
-      $('income-cost').textContent = `${inc.upgradeCost} 金`;
-      if (incNext) incNext.textContent = `→ +${nextRate}/s`;
+      $('income-cost').textContent = `${inc.upgradeCost}`;
+      incBtn.title = `升级产能 Lv.${p.incomeLevel + 2} (+${nextRate}/s) · 快捷键 I`;
       if (incRing) incRing.style.setProperty('--pct', String(pct));
       incBtn.disabled = !ready;
       incBtn.classList.toggle('ready', ready);
     }
 
-    // 3 Frameless Unit Buttons + Per-Unit Independent Training Cooldown!
+    // 3 Frameless Unit Buttons (Pure Gold-Gated, ZERO Cooldown!)
     unitButtons.forEach((btn, idx) => {
       const def = pEra.units[idx];
-      const cd = p.unitCooldowns[idx] || 0;
-      const canBuy = playing && p.energy >= def.cost && cd <= 0;
+      const canBuy = playing && p.energy >= def.cost;
       btn.disabled = !canBuy;
       const pct = Math.min(100, Math.round((p.energy / def.cost) * 100));
       const fillEl = btn.querySelector('.ribbon-fill');
       if (fillEl) fillEl.style.setProperty('--fill', `${pct}%`);
       const cdEl = btn.querySelector('.cd-overlay');
-      if (cdEl) {
-        if (cd > 0.05) {
-          cdEl.hidden = false;
-          cdEl.textContent = `${cd.toFixed(1)}s`;
-        } else {
-          cdEl.hidden = true;
-        }
-      }
+      if (cdEl) cdEl.hidden = true;
     });
 
     // Bottom-Right Castle Fortification Seal + 3 Live Slot Pips!
@@ -863,10 +854,11 @@
       launchFromWorld({ place: jp, stage: jp.stages[0], equippedSpecial: null });
       state.player.era = 2;
       state.enemy.era = 2;
-      state.player.unlockedSlots = 2;
-      state.player.energy = 600;
+      state.player.unlockedSlots = 3;
+      state.player.energy = 850;
       ENGINE.buildTurret(state, 0, 'heavy');
       ENGINE.buildTurret(state, 1, 'light');
+      ENGINE.buildTurret(state, 2, 'light');
       ENGINE.spawnUnit(state, 'player', 'ashigaru');
       ENGINE.spawnUnit(state, 'player', 'samurai_bow');
       ENGINE.spawnUnit(state, 'player', 'red_samurai');

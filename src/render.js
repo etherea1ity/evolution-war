@@ -90,16 +90,16 @@ window.EVO_RENDER = (() => {
     if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
   }
 
-  // Exact world-space coordinates for the 3 independent turret rack slots!
-  // Slot 0: 顶层城垛 | Slot 1: 中层箭楼架 | Slot 2: 前沿门楼架
+  // Exact world-space coordinates for the 3 UPWARD-STACKED turret tower tiers!
+  // Slot 0: 1层底座 (Castle Roof) | Slot 1: 2层中塔 (Directly Above) | Slot 2: 3层高塔 (Top Watchtower)
   function getTurretSlotPos(side, slotIdx) {
     const isPlayer = side === 'player';
     const baseX = isPlayer ? FIELD.leftCastleX : FIELD.rightCastleX;
     const baseY = 476;
     const dir = isPlayer ? 1 : -1;
-    if (slotIdx === 0) return { x: baseX + dir * 2,  y: baseY - 178 };
-    if (slotIdx === 1) return { x: baseX + dir * 48, y: baseY - 120 };
-    return { x: baseX + dir * 92, y: baseY - 76 };
+    if (slotIdx === 0) return { x: baseX + dir * 2, y: baseY - 176 };
+    if (slotIdx === 1) return { x: baseX + dir * 2, y: baseY - 236 };
+    return { x: baseX + dir * 2, y: baseY - 296 };
   }
 
   // =========================================================================
@@ -398,7 +398,30 @@ window.EVO_RENDER = (() => {
       });
     }
 
-    // 2. Render all 3 independent turret slots (occupied weapons + interactive player slot pads!)
+    // 2A. Draw ALL upward watchtower timber/iron scaffold frames FIRST (behind turrets!)
+    for (let slot = 1; slot < 3; slot++) {
+      const pos = getTurretSlotPos(side, slot);
+      const isUnlocked = slot < (camp.unlockedSlots || 1);
+      if (!isUnlocked) continue;
+      const lowerPos = getTurretSlotPos(side, slot - 1);
+      const tierH = lowerPos.y - pos.y;
+      const wHalf = slot === 1 ? 30 : 26;
+      ctx.save();
+      ctx.translate(pos.x, pos.y);
+      ctx.strokeStyle = INK; ctx.lineWidth = 4.2;
+      ctx.beginPath();
+      ctx.moveTo(-wHalf + 5, 4); ctx.lineTo(wHalf - 5, tierH - 4);
+      ctx.moveTo(wHalf - 5, 4); ctx.lineTo(-wHalf + 5, tierH - 4);
+      ctx.stroke();
+      ctx.strokeStyle = era >= 4 ? '#7f878c' : '#9c6e46'; ctx.lineWidth = 2.0;
+      ctx.stroke();
+      poly(ctx, [[-wHalf - 1, 2], [-wHalf + 5, 2], [-wHalf + 5, tierH], [-wHalf - 1, tierH]], era >= 4 ? '#697278' : '#7a5233', INK, 2.2);
+      poly(ctx, [[wHalf - 5, 2], [wHalf + 1, 2], [wHalf + 1, tierH], [wHalf - 5, tierH]], era >= 4 ? '#697278' : '#7a5233', INK, 2.2);
+      poly(ctx, [[-wHalf - 7, -4], [wHalf + 7, -4], [wHalf + 4, 6], [-wHalf - 4, 6]], era >= 4 ? '#8a9196' : '#a87b4e', INK, 2.4);
+      ctx.restore();
+    }
+
+    // 2B. Draw all 3 turrets & interactive '+' / '扩' pads cleanly IN FRONT of scaffold beams!
     for (let slot = 0; slot < 3; slot++) {
       const pos = getTurretSlotPos(side, slot);
       const t = camp.turrets ? camp.turrets[slot] : null;
@@ -406,22 +429,12 @@ window.EVO_RENDER = (() => {
       const isSelected = isPlayer && state.selectedTurretSlot === slot;
       const isHovered = isPlayer && state.hoverTurretSlot === slot;
 
-      // Wooden scaffold bracket under unlocked slots 1 & 2
-      if (isUnlocked && slot > 0) {
-        ctx.save();
-        ctx.translate(pos.x, pos.y + 4);
-        poly(ctx, [[-22, 0], [22, 0], [18, 8], [-18, 8]], '#7c5337', INK, 2.2);
-        ctx.strokeStyle = INK; ctx.lineWidth = 2.4;
-        ctx.beginPath(); ctx.moveTo(-14, 8); ctx.lineTo(-22 * dir, 28); ctx.stroke();
-        ctx.restore();
-      }
-
       if (t) {
         if (isSelected || isHovered) {
           ctx.save();
           ctx.strokeStyle = isSelected ? '#f6d87a' : 'rgba(246, 216, 122, 0.75)';
           ctx.lineWidth = 3;
-          ctx.beginPath(); ctx.arc(pos.x, pos.y - 16, 32, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.arc(pos.x, pos.y - 16, 30, 0, Math.PI * 2); ctx.stroke();
           ctx.restore();
         }
         drawTurretWeapon(ctx, t, pos.x, pos.y, dir, isPlayer, tNow);
@@ -430,27 +443,35 @@ window.EVO_RENDER = (() => {
           // Clean clickable antique parchment '+' turret pad!
           const pulse = 1 + Math.sin(tNow * 4.5 + slot) * 0.06;
           ctx.save();
-          ctx.translate(pos.x, pos.y - 8);
+          ctx.translate(pos.x, pos.y - 14);
           ctx.scale(pulse, pulse);
-          ctx.fillStyle = isSelected ? '#f6d87a' : isHovered ? '#faecc6' : 'rgba(246, 236, 212, 0.90)';
+          ctx.fillStyle = isSelected ? '#f6d87a' : isHovered ? '#faecc6' : 'rgba(246, 236, 212, 0.92)';
           ctx.strokeStyle = isSelected ? '#9c3424' : INK;
           ctx.lineWidth = isSelected ? 3.0 : 2.2;
-          ctx.beginPath(); ctx.arc(0, 0, 15, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.arc(0, 0, 14, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
           ctx.strokeStyle = INK; ctx.lineWidth = 2.6;
           ctx.beginPath();
-          ctx.moveTo(-6, 0); ctx.lineTo(6, 0);
-          ctx.moveTo(0, -6); ctx.lineTo(0, 6);
+          ctx.moveTo(-5.5, 0); ctx.lineTo(5.5, 0);
+          ctx.moveTo(0, -5.5); ctx.lineTo(0, 5.5);
           ctx.stroke();
           ctx.restore();
         } else if (slot === camp.unlockedSlots) {
-          // Next expandable locked rack slot — subtle dashed expansion pad!
+          // Next upward expandable tower tier — subtle dotted upward scaffold ghost + '扩' pad!
+          const lowerPos = getTurretSlotPos(side, slot - 1);
+          const tierH = lowerPos.y - pos.y;
           ctx.save();
-          ctx.translate(pos.x, pos.y - 8);
-          ctx.fillStyle = isSelected || isHovered ? 'rgba(246, 236, 212, 0.88)' : 'rgba(246, 236, 212, 0.48)';
-          ctx.strokeStyle = isSelected || isHovered ? INK : 'rgba(36, 27, 23, 0.55)';
+          ctx.translate(pos.x, pos.y);
+          ctx.strokeStyle = isSelected || isHovered ? 'rgba(46, 32, 22, 0.72)' : 'rgba(46, 32, 22, 0.34)';
+          ctx.lineWidth = 1.8;
+          ctx.setLineDash([4, 4]);
+          ctx.strokeRect(-26, -2, 52, tierH);
+          ctx.setLineDash([]);
+          ctx.translate(0, -14);
+          ctx.fillStyle = isSelected || isHovered ? 'rgba(246, 236, 212, 0.94)' : 'rgba(246, 236, 212, 0.62)';
+          ctx.strokeStyle = isSelected || isHovered ? INK : 'rgba(36, 27, 23, 0.62)';
           ctx.lineWidth = 2.0;
           ctx.setLineDash([4, 3]);
-          ctx.beginPath(); ctx.arc(0, 0, 14, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.arc(0, 0, 13, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
           ctx.setLineDash([]);
           ctx.fillStyle = INK;
           ctx.font = '900 10px system-ui, sans-serif';

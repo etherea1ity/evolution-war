@@ -269,21 +269,17 @@ window.EVO_ENGINE = (() => {
     return unit;
   }
 
-  // ---- Player Unit Deployment (Per-Unit Independent Cooldown!) ----
+  // ---- Player Unit Deployment (Pure Gold-Gated, ZERO unit cooldown!) ----
   function deployUnit(state, slotIndex) {
     if (state.phase !== 'playing') return false;
     const p = state.player;
     const era = ERAS[p.era];
     const def = era.units[slotIndex];
     if (!def || p.energy < def.cost) return false;
-    if ((p.unitCooldowns[slotIndex] || 0) > 0) return false;
     const allyCount = state.units.filter(u => u.side === 'player' && !u.dead).length;
     if (allyCount >= 32) return false;
 
     p.energy -= def.cost;
-    const cd = def.trainCd || 2.5;
-    p.unitCooldowns[slotIndex] = cd;
-    p.unitCooldownMax[slotIndex] = cd;
     state.stats.unitsSpawned++;
     spawnUnit(state, 'player', def.id);
     AUDIO.play('spawn');
@@ -469,10 +465,10 @@ window.EVO_ENGINE = (() => {
     const newEra = ERAS[p.era];
     p.castlePop = 1.0;
     const bonusHp = newEra.castleHpBonus || 0;
+    // Only add newly fortified max HP — already lost castle HP is NEVER healed back!
     p.maxHp += bonusHp;
-    p.hp = Math.min(p.maxHp, p.hp + bonusHp + Math.round(p.maxHp * 0.16));
+    p.hp = Math.min(p.maxHp, p.hp + bonusHp);
     p.hasteTimer = Math.max(p.hasteTimer, 5.0); // Japan Passive: 维新疾风 5s Haste!
-    p.unitCooldowns = [0, 0, 0]; // Fresh era troops ready immediately!
     state.stats.evolutions++;
 
     AUDIO.setBgmEra(Math.min(2, p.era));
@@ -781,8 +777,8 @@ window.EVO_ENGINE = (() => {
       t.cooldown = stats.rate;
       t.recoil = 1.0;
 
-      const startZ = slot === 0 ? 158 : slot === 1 ? 112 : 76;
-      const sxOffset = slot === 2 ? (isPlayer ? 56 : -56) : (isPlayer ? 22 : -22);
+      const startZ = slot === 0 ? 158 : slot === 1 ? 218 : 278;
+      const sxOffset = isPlayer ? 18 : -18;
 
       if (stats.def.weapon === 'cannon' || stats.def.weapon === 'musket') {
         addVfx(state, 'muzzle', originX + sxOffset + (isPlayer ? 24 : -24), FIELD.roadTop + 20 - startZ, {
