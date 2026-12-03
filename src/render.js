@@ -454,6 +454,16 @@ window.EVO_RENDER = (() => {
           ctx.moveTo(-5.5, 0); ctx.lineTo(5.5, 0);
           ctx.moveTo(0, -5.5); ctx.lineTo(0, 5.5);
           ctx.stroke();
+          if (isHovered || isSelected) {
+            ctx.fillStyle = 'rgba(250, 240, 216, 0.94)';
+            ctx.strokeStyle = '#362418';
+            ctx.lineWidth = 1.5;
+            rr(ctx, 20, -11, 56, 22, 2); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#2b1c12';
+            ctx.font = '900 11px "Songti SC", "Microsoft YaHei", serif';
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText('筑城防', 48, 0.5);
+          }
           ctx.restore();
         } else if (slot === camp.unlockedSlots) {
           // Next upward expandable tower tier — subtle dotted upward scaffold ghost + '扩' pad!
@@ -477,6 +487,15 @@ window.EVO_RENDER = (() => {
           ctx.font = '900 10px system-ui, sans-serif';
           ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
           ctx.fillText('扩', 0, 0.5);
+          if (isHovered || isSelected) {
+            ctx.fillStyle = 'rgba(250, 240, 216, 0.94)';
+            ctx.strokeStyle = '#362418';
+            ctx.lineWidth = 1.5;
+            rr(ctx, 19, -11, 66, 22, 2); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#8f261b';
+            ctx.font = '900 11px "Songti SC", "Microsoft YaHei", serif';
+            ctx.fillText('向上扩建', 52, 0.5);
+          }
           ctx.restore();
         }
       }

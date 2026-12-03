@@ -2264,6 +2264,107 @@ body[data-style="pen"] .stat-chip {
   letter-spacing: 0.1em;
 }
 .bc-attack-btn:hover:not(:disabled) {
-  transform: translateY(-2px);
+  transform: translateY(-2px) scale(1.03);
   filter: brightness(1.07) drop-shadow(0 6px 14px rgba(48, 14, 8, 0.44));
+}
+
+/* =====================================================================
+   FINAL ANTI-AI MICRO-POLISHES (Wax Seals, Brass Compass, Washi Tabs, Lacquer Evo)
+   ===================================================================== */
+/* Antique Brass & Parchment Compass Rose Medallion (World Map Bottom-Left Locate) */
+.bc-locate-btn {
+  width: 48px !important;
+  height: 48px !important;
+  background: radial-gradient(circle at 38% 32%, #fdf3d8 0%, #e7d1a2 66%, #c8a86c 100%) !important;
+  border: 2.2px solid #3c2918 !important;
+  color: #362214 !important;
+  box-shadow:
+    inset 0 0 0 2.5px rgba(255, 249, 232, 0.78),
+    inset 0 0 0 4px rgba(102, 70, 36, 0.42),
+    0 5px 14px rgba(26, 15, 6, 0.34) !important;
+}
+.bc-locate-btn:hover {
+  transform: scale(1.08) rotate(12deg);
+  filter: brightness(1.06);
+}
+
+/* Embossed Antique Wax Seal Step Circles & Soft Warm Brush-Highlight Stage Cards */
+.sheet-stage-item {
+  border-radius: 2px !important;
+  background: linear-gradient(180deg, rgba(248, 239, 216, 0.78), rgba(238, 224, 192, 0.72)) !important;
+  border: 1.5px solid rgba(74, 52, 34, 0.42) !important;
+  box-shadow: inset 0 0 0 2px rgba(252, 244, 224, 0.52);
+}
+.sheet-stage-item.selected {
+  background: linear-gradient(180deg, rgba(253, 244, 218, 0.94), rgba(245, 228, 190, 0.92)) !important;
+  border: 1.8px solid #96251c !important;
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 248, 230, 0.8),
+    inset 0 0 0 3.2px rgba(150, 37, 28, 0.24),
+    0 4px 12px rgba(96, 26, 16, 0.16) !important;
+}
+.sheet-step-circle {
+  width: 32px !important;
+  height: 32px !important;
+  background: radial-gradient(circle at 34% 30%, #523b2a, #2d1e14 78%) !important;
+  border: 1.5px solid rgba(250, 238, 210, 0.78);
+  box-shadow: inset 0 0 0 2px rgba(28, 16, 8, 0.25), 0 2px 5px rgba(30, 18, 10, 0.3);
+  font-family: "Georgia", "Songti SC", serif;
+}
+.sheet-stage-item.selected .sheet-step-circle {
+  background: radial-gradient(circle at 34% 30%, #c84438, #8c1e16 78%) !important;
+  box-shadow: inset 0 0 0 2px rgba(255, 224, 188, 0.32), 0 2px 6px rgba(120, 22, 14, 0.36);
+}
+.sheet-stage-item.done .sheet-step-circle {
+  background: radial-gradient(circle at 34% 30%, #319488, #195f56 78%) !important;
+}
+.sheet-stage-item.grand:not(.locked) .sheet-step-circle {
+  background: radial-gradient(circle at 34% 30%, #e0a738, #9c620a 78%) !important;
+}
+.sheet-stage-item.locked .sheet-step-circle {
+  background: radial-gradient(circle at 34% 30%, #8c7b69, #635445 78%) !important;
+}
+
+/* Painterly Hand-Inked HP Bar Frame + Lacquer-Seal Ready Evolution CTA */
+body[data-style="pen"] .hp-bar-shell {
+  height: 8px;
+  background: rgba(54, 38, 26, 0.24);
+  border: 1.3px solid rgba(46, 32, 22, 0.52);
+  border-radius: 2px;
+  box-shadow: inset 0 1px 2px rgba(28, 18, 10, 0.24);
+}
+body[data-style="pen"] .player-fill {
+  background: linear-gradient(90deg, #246f66 0%, #379287 68%, #52b0a2 100%);
+  border-right: 1.5px solid rgba(250, 240, 214, 0.65);
+}
+body[data-style="pen"] .enemy-fill {
+  background: linear-gradient(90deg, #8c231c 0%, #b83a30 68%, #d2564a 100%);
+  border-right: 1.5px solid rgba(250, 240, 214, 0.58);
+}
+body[data-style="pen"] .evo-inline.ready {
+  background: linear-gradient(90deg, #a62b21 0%, #c4412e 65%, #d69632 100%);
+  border: 1.5px solid #2e1d12;
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1.2px rgba(255, 232, 182, 0.45), 0 3px 10px rgba(96, 26, 14, 0.38);
+  padding: 4px 14px 4px 11px;
+}
+body[data-style="pen"] .evo-inline.ready .evo-cta {
+  color: #fdf2da;
+  text-shadow: 0 1px 2px rgba(42, 12, 6, 0.72);
+}
+
+/* Folded Antique Washi Bookmark Tabs inside Turret Popover */
+.tp-tab {
+  border-radius: 2px 2px 0 0 !important;
+  background: rgba(232, 215, 180, 0.74) !important;
+  border: 1.4px solid rgba(68, 48, 30, 0.45) !important;
+  border-bottom: 1.8px solid rgba(68, 48, 30, 0.55) !important;
+  font-family: "Georgia", "Songti SC", serif;
+}
+.tp-tab.active {
+  background: linear-gradient(180deg, #fdf3db, #f4e3be) !important;
+  border-color: #8f261b !important;
+  border-bottom-color: #f4e3be !important;
+  color: #8f261b !important;
+  box-shadow: inset 0 2px 0 rgba(164, 42, 28, 0.25);
 }

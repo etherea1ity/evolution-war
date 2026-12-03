@@ -45,7 +45,7 @@ window.EVO_CHIBI = (() => {
   let penSkinReady = false;
   const readyCbs = [];
 
-  // Hand-Inked Distinct-Face Transparent PNG Sprites ("一兵一脸" — balanced sizes & natural enemy palette!)
+  // Hand-Inked Distinct-Face Transparent PNG Sprites ("一兵一脸" — ALL 21/21 units across all 7 eras!)
   const UNIT_SPRITE_MANIFEST = {
     // Full-body hand-inked PNG sprites (mode: 'full')
     clubman:       { src: 'assets/styles/pen/unit_clubman_body.png',   mode: 'full', h: 90,  oy: 4  },
@@ -53,19 +53,23 @@ window.EVO_CHIBI = (() => {
     brute:         { src: 'assets/styles/pen/unit_brute_body.png',     mode: 'full', h: 112, oy: 4  },
     shieldman:     { src: 'assets/styles/pen/unit_shieldman.png',      mode: 'full', h: 98,  oy: 4  },
     archer:        { src: 'assets/styles/pen/unit_archer_body.png',    mode: 'full', h: 102, oy: 4  },
+    axeman:        { src: 'assets/styles/pen/unit_axeman.png',         mode: 'full', h: 104, oy: 4  },
+    pikeman:       { src: 'assets/styles/pen/unit_pikeman.png',        mode: 'full', h: 122, oy: 4  },
     musketeer:     { src: 'assets/styles/pen/unit_musketeer_body.png', mode: 'full', h: 100, oy: 4  },
+    grenadier:     { src: 'assets/styles/pen/unit_grenadier.png',      mode: 'full', h: 102, oy: 4  },
     rifleman:      { src: 'assets/styles/pen/unit_rifleman.png',       mode: 'full', h: 98,  oy: 4  },
+    mg_gunner:     { src: 'assets/styles/pen/unit_mg_gunner.png',      mode: 'full', h: 86,  oy: 4  },
     light_tank:    { src: 'assets/styles/pen/unit_light_tank.png',     mode: 'tank', h: 80,  oy: 2  },
     mbt_tank:      { src: 'assets/styles/pen/unit_mbt_tank.png',       mode: 'tank', h: 88,  oy: 2  },
     shikigami:     { src: 'assets/styles/pen/unit_shikigami.png',      mode: 'float', h: 98, oy: -4 },
     onmyoji:       { src: 'assets/styles/pen/unit_onmyoji.png',        mode: 'float', h: 106, oy: -2 },
     origami_titan: { src: 'assets/styles/pen/unit_origami_titan.png',  mode: 'float', h: 120, oy: -8 },
-    // Distinct-face upper-body hand-inked PNGs mounted over finely crosshatched legs (mode: 'bust')
-    ashigaru:      { src: 'assets/styles/pen/unit_ashigaru.png',       mode: 'bust', h: 78,  oy: -22 },
-    samurai_bow:   { src: 'assets/styles/pen/unit_samurai_bow.png',    mode: 'bust', h: 76,  oy: -22 },
-    red_samurai:   { src: 'assets/styles/pen/unit_red_samurai.png',    mode: 'bust', h: 86,  oy: -22 },
-    assault:       { src: 'assets/styles/pen/unit_assault.png',        mode: 'bust', h: 78,  oy: -22 },
-    at_rocket:     { src: 'assets/styles/pen/unit_at_rocket.png',      mode: 'bust', h: 80,  oy: -22 },
+    // Distinct-face upper-body hand-inked PNGs aligned accurately over crosshatched hakama/boots (hipOx matches exact torso center!)
+    ashigaru:      { src: 'assets/styles/pen/unit_ashigaru.png',       mode: 'bust', h: 78, oy: -18, hipOx: -14 },
+    samurai_bow:   { src: 'assets/styles/pen/unit_samurai_bow.png',    mode: 'bust', h: 78, oy: -18, hipOx: -6  },
+    red_samurai:   { src: 'assets/styles/pen/unit_red_samurai.png',    mode: 'bust', h: 86, oy: -18, hipOx: 8   },
+    assault:       { src: 'assets/styles/pen/unit_assault.png',        mode: 'bust', h: 86, oy: -10, hipOx: -5  },
+    at_rocket:     { src: 'assets/styles/pen/unit_at_rocket.png',      mode: 'bust', h: 86, oy: -10, hipOx: 0   },
   };
 
   const unitImgs = {};
@@ -890,40 +894,92 @@ window.EVO_CHIBI = (() => {
       }
     }
 
+    // Subtle ground footfall dust flecks on energetic march stride peaks!
+    if (moving && fall === 0) {
+      if (meta.mode === 'tank') {
+        ctx.save();
+        for (let k = 0; k < 3; k++) {
+          const ph = ((time * 3.8 + uid * 0.7 + k * 0.33) % 1);
+          const dx = -22 - ph * 26 + k * 6;
+          const dy = -2 - ph * 8;
+          ctx.globalAlpha = (1 - ph) * 0.38;
+          ctx.fillStyle = '#c8b08a';
+          ctx.beginPath();
+          ctx.arc(dx, dy, 2.2 + ph * 4.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        // Subtle rear engine exhaust wisp
+        const eph = (time * 2.1 + uid * 0.4) % 1;
+        ctx.globalAlpha = (1 - eph) * 0.30;
+        ctx.fillStyle = '#8b8378';
+        ctx.beginPath();
+        ctx.arc(-36 - eph * 18, -32 - eph * 18, 3.0 + eph * 5.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      } else if (meta.mode !== 'float' && stepBounce > 0.78) {
+        ctx.save();
+        ctx.globalAlpha = (stepBounce - 0.78) * 1.4;
+        ctx.fillStyle = '#c4ab84';
+        ctx.beginPath();
+        ctx.arc(-10 - walk * 6, -2, 3.0, 0, Math.PI * 2);
+        ctx.arc(-16 - walk * 8, -4, 2.1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
     // For distinct-face upper-body portraits ('bust'), render finely crosshatched samurai hakama / tactical trousers (NO thick cartoon sticks!)
+    const isSamuraiBust = meta.mode === 'bust' && (opts.unitId === 'ashigaru' || opts.unitId === 'samurai_bow' || opts.unitId === 'red_samurai');
     if (meta.mode === 'bust') {
-      const isSamurai = opts.unitId === 'ashigaru' || opts.unitId === 'samurai_bow' || opts.unitId === 'red_samurai';
-      const clothA = isSamurai
-        ? (opts.unitId === 'red_samurai' ? '#7a2b28' : isPlayer ? '#4e5b59' : '#634342')
-        : (isPlayer ? '#5c665a' : '#66514d');
-      const clothB = isSamurai ? '#3b3733' : '#434a42';
+      const clothA = isSamuraiBust
+        ? (opts.unitId === 'red_samurai' ? '#7a2b28' : isPlayer ? '#445956' : '#634342')
+        : (isPlayer ? '#556456' : '#66514d');
+      const clothB = isSamuraiBust ? '#363330' : '#3f4740';
       const bootCol = '#2d231d';
 
+      const hipOx = meta.hipOx || 0;
       for (const leg of [-1, 1]) {
-        const reach = leg * walk * 11;
-        const lift = Math.max(0, Math.cos(walkPhase) * leg) * (moving && fall === 0 ? 7.5 : 0);
-        const hipX = leg * 5;
-        const hipY = -28 - bob * 0.45;
-        const kneeX = hipX + reach * 0.55 + 2;
-        const kneeY = -14 - lift * 0.45;
-        const footX = hipX + reach + (isRangedWeapon ? 0 : strike * 5);
+        const reach = leg * walk * 10;
+        const lift = Math.max(0, Math.cos(walkPhase) * leg) * (moving && fall === 0 ? 7.0 : 0);
+        const hipX = hipOx + lungeX + leg * 5;
+        const hipY = (isSamuraiBust ? -24 : -15) - bob * 0.45;
+        const kneeX = hipX + reach * 0.55 + 1.5;
+        const kneeY = (isSamuraiBust ? -12 : -8) - lift * 0.45;
+        const footX = hipX + reach + (isRangedWeapon ? 0 : strike * 4);
         const footY = -2 - lift;
         const col = leg < 0 ? clothB : clothA;
 
-        // Tapered hakama / trouser leg with fine sepia ink outline (lw: 1.7)
+        // Tapered hakama / trouser leg aligned right under torso center
         poly(ctx, [
           pt(hipX - 6, hipY), pt(hipX + 6, hipY),
-          pt(kneeX + 5.5, kneeY), pt(footX + 3.5, footY - 3),
-          pt(footX - 3.5, footY - 3), pt(kneeX - 5, kneeY),
-        ], col, INK, 1.7);
-        // Subtle pen fold hatch line along trouser
-        strokePts(ctx, [pt(hipX, hipY + 3), pt(kneeX, kneeY), pt(footX, footY - 4)], 'rgba(36,27,23,0.38)', 1.1);
+          pt(kneeX + 5.2, kneeY), pt(footX + 3.4, footY - 3),
+          pt(footX - 3.4, footY - 3), pt(kneeX - 4.8, kneeY),
+        ], col, INK, 1.6);
+        strokePts(ctx, [pt(hipX, hipY + 3), pt(kneeX, kneeY), pt(footX, footY - 4)], 'rgba(36,27,23,0.34)', 1.0);
         // Refined sandal / tactical boot
         poly(ctx, [
           pt(footX - 4, footY - 4), pt(footX + 4, footY - 4),
-          pt(footX + 9, footY), pt(footX + 9, footY + 2.5), pt(footX - 5, footY + 2.5),
-        ], bootCol, INK, 1.6);
+          pt(footX + 8.5, footY), pt(footX + 8.5, footY + 2.4), pt(footX - 4.8, footY + 2.4),
+        ], bootCol, INK, 1.5);
       }
+    }
+
+    // Era 6 Surreal floating calligraphy talismans orbiting gently behind the sprite!
+    if (meta.mode === 'float') {
+      ctx.save();
+      const talCount = opts.unitId === 'origami_titan' ? 3 : 2;
+      for (let t = 0; t < talCount; t++) {
+        const ang = time * 2.1 + uid * 1.1 + (t * Math.PI * 2) / talCount;
+        const tx = Math.cos(ang) * (opts.unitId === 'origami_titan' ? 38 : 28);
+        const ty = -54 - bob * 0.5 + Math.sin(ang * 1.4) * 14;
+        ctx.save();
+        ctx.translate(tx, ty);
+        ctx.rotate(Math.sin(ang) * 0.25);
+        poly(ctx, [pt(-3.5, -8), pt(3.5, -8), pt(3.5, 8), pt(-3.5, 8)], PAPER, INK, 1.4);
+        strokePts(ctx, [pt(0, -4.5), pt(0, 4.5)], isPlayer ? CYAN_INK : VERMILION, 1.4);
+        ctx.restore();
+      }
+      ctx.restore();
     }
 
     // Draw the actual finely crosshatched hand-inked PNG with springy combat motion!
@@ -934,6 +990,85 @@ window.EVO_CHIBI = (() => {
     ctx.rotate(tilt);
     ctx.scale(dynScX, dynScY);
     ctx.drawImage(srcImg, -dw * 0.5, -dh, dw, dh);
+
+    // Live per-weapon animated combat overlays (eliminates "static sliding card" feel!)
+    if (weapon === 'sling' && wind > 0.10) {
+      // Overhead spinning leather sling whirl blur!
+      const spin = time * 18 + uid;
+      ctx.save();
+      ctx.translate(4, -dh + 10);
+      ctx.strokeStyle = 'rgba(44, 34, 28, 0.52)';
+      ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 19, 7, -0.14, spin, spin + Math.PI * 1.45);
+      ctx.stroke();
+      ctx.fillStyle = '#7c756c';
+      ctx.beginPath();
+      ctx.arc(Math.cos(spin + Math.PI * 1.45) * 19, Math.sin(spin + Math.PI * 1.45) * 7, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    } else if (weapon === 'bow' && (wind > 0.16 || strike > 0.15)) {
+      // Bowstring draw tension glint OR release twang ripple!
+      ctx.save();
+      ctx.translate(dw * 0.34, -dh * 0.58);
+      if (wind > 0.16) {
+        ctx.strokeStyle = 'rgba(246, 226, 168, 0.72)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(-4, -14);
+        ctx.lineTo(-4 - wind * 9, 0);
+        ctx.lineTo(-4, 14);
+        ctx.stroke();
+      } else {
+        ctx.strokeStyle = 'rgba(42, 33, 27, 0.45)';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.arc(4, 0, 10 + (1 - strike) * 10, -0.7, 0.7);
+        ctx.stroke();
+      }
+      ctx.restore();
+    } else if (weapon === 'bomb' && (wind > 0.08 || strike > 0.18)) {
+      // Glowing lit ceramic 焙烙玉 bomb fuse in grenadier's forward hand!
+      const bx = dw * 0.34 + strike * 10;
+      const by = -dh * 0.58 - wind * 10;
+      dot(ctx, bx, by, 5.2, '#4a3d36', INK, 1.8);
+      const spk = 0.6 + Math.sin(time * 36) * 0.4;
+      dot(ctx, bx + 4, by - 6, 2.8 * spk, '#f3b952', '#c84b31', 1.2);
+    } else if ((weapon === 'musket' || weapon === 'cannon') && strike > 0.24) {
+      // Crisp hand-inked muzzle spark + drifting watercolor gunsmoke curl!
+      const mx = meta.mode === 'tank' ? dw * 0.52 : dw * 0.46;
+      const my = meta.mode === 'tank' ? -dh * 0.64 : -dh * 0.56;
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, strike * 1.15);
+      // Warm parchment-gold tapered flash cone
+      poly(ctx, [
+        pt(mx, my - 2), pt(mx + 14 * strike, my - 8 * strike),
+        pt(mx + 22 * strike, my), pt(mx + 14 * strike, my + 8 * strike), pt(mx, my + 2),
+      ], '#f7e1a0', '#b8682e', 1.4);
+      // Soft charcoal watercolor smoke puff
+      ctx.fillStyle = 'rgba(130, 122, 114, 0.42)';
+      ctx.beginPath();
+      ctx.arc(mx + 12 + (1 - strike) * 16, my - 5 - (1 - strike) * 10, 5 + (1 - strike) * 7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    } else if (!isRangedWeapon && strike > 0.14) {
+      // Tapered sumi-e calligraphy crescent motion smear on melee cleave/thrust!
+      ctx.save();
+      ctx.globalAlpha = Math.min(0.82, strike * 0.92);
+      const r = (opts.unitId === 'brute' || opts.unitId === 'axeman' || opts.unitId === 'red_samurai') ? 44 : 34;
+      ctx.translate(dw * 0.18, -dh * 0.52);
+      ctx.beginPath();
+      ctx.arc(0, 0, r, -1.05, 0.55);
+      ctx.arc(-5, 2, r * 0.78, 0.55, -1.05, true);
+      ctx.closePath();
+      ctx.fillStyle = isPlayer ? 'rgba(248, 240, 218, 0.78)' : 'rgba(240, 224, 210, 0.74)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(38, 28, 23, 0.58)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.restore();
+    }
+
     if (isBoss) drawBossCrown(ctx, 0, -dh + 32);
     ctx.restore();
   }
