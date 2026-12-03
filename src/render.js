@@ -97,15 +97,15 @@ window.EVO_RENDER = (() => {
   }
 
   // Exact world-space coordinates for the 3 UPWARD-STACKED turret tower tiers!
-  // Slot 0: 1层底座 (Castle Roof) | Slot 1: 2层中塔 (Directly Above) | Slot 2: 3层高塔 (Top Watchtower)
+  // Slot 0: 1层底座 (Snug on Enlarged Castle Roof) | Slot 1: 2层中塔 | Slot 2: 3层高塔
   function getTurretSlotPos(side, slotIdx) {
     const isPlayer = side === 'player';
     const baseX = isPlayer ? FIELD.leftCastleX : FIELD.rightCastleX;
-    const baseY = 476;
+    const baseY = 486;
     const dir = isPlayer ? 1 : -1;
-    if (slotIdx === 0) return { x: baseX + dir * 2, y: baseY - 176 };
-    if (slotIdx === 1) return { x: baseX + dir * 2, y: baseY - 236 };
-    return { x: baseX + dir * 2, y: baseY - 296 };
+    if (slotIdx === 0) return { x: baseX + dir * 2, y: baseY - 222 };
+    if (slotIdx === 1) return { x: baseX + dir * 2, y: baseY - 284 };
+    return { x: baseX + dir * 2, y: baseY - 344 };
   }
 
   // =========================================================================
@@ -332,24 +332,24 @@ window.EVO_RENDER = (() => {
     const dir = isPlayer ? 1 : -1;
     const era = camp.era;
     const baseX = isPlayer ? FIELD.leftCastleX : FIELD.rightCastleX;
-    const baseY = 476;
+    const baseY = 486;
 
-    // 1. Castle Base & Sprite/Vector Architecture
+    // 1. Castle Base & Sprite/Vector Architecture (Enlarged heroic scale + 100% correct inward doorway facing!)
     const pop = camp.castlePop || 0;
-    const scY = 1 + Math.sin(pop * Math.PI * 2.6) * pop * 0.22;
-    const scX = 1 - Math.sin(pop * Math.PI * 2.6) * pop * 0.12;
+    const scY = 1 + Math.sin(pop * Math.PI * 2.6) * pop * 0.16;
+    const scX = 1 - Math.sin(pop * Math.PI * 2.6) * pop * 0.08;
 
     ctx.save();
     ctx.translate(baseX, baseY + 12);
     ctx.fillStyle = 'rgba(46, 32, 22, 0.28)';
     ctx.beginPath();
-    ctx.ellipse(isPlayer ? 6 : -6, -6, 108, 25, 0, 0, Math.PI * 2);
+    ctx.ellipse(isPlayer ? 8 : -8, -6, 134, 28, 0, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.scale(scX, scY);
-    if (camp.castleHitFlash > 0) ctx.translate((Math.random() - 0.5) * 6, 0);
+    if (camp.castleHitFlash > 0) ctx.translate((Math.random() - 0.5) * 5, 0);
 
-    // ALL 7 Eras now use real finely crosshatched hand-inked PNG castles!
+    // ALL 7 Eras use real finely crosshatched hand-inked PNG castles!
     const cKey = `pen_castle_${isPlayer ? 'p' : 'e'}_${era}`;
     const cImg = sprites[cKey];
 
@@ -357,14 +357,11 @@ window.EVO_RENDER = (() => {
       const floatBob = era === 6 ? Math.sin(tNow * 2.4 + (isPlayer ? 0 : 1.7)) * 5 : 0;
       ctx.save();
       ctx.translate(0, floatBob);
-      if (!isPlayer && (era === 2 || era === 4 || era === 5 || era === 6)) ctx.scale(-1, 1);
-      const dh = era === 2 ? 236 : era === 6 ? 228 : era === 5 ? 204 : 220;
+      // Every enemy castle EXCEPT era 1 (already painted facing left) is flipped so doorway ALWAYS faces inward!
+      if (!isPlayer && era !== 1) ctx.scale(-1, 1);
+      const dh = era === 2 ? 294 : era === 6 ? 286 : era === 5 ? 256 : 278;
       const dw = (cImg.width / cImg.height) * dh;
-      ctx.drawImage(cImg, -dw * 0.5, -dh + 10, dw, dh);
-      if (camp.castleHitFlash > 0 && flashCache[cKey]) {
-        ctx.globalAlpha = 0.5;
-        ctx.drawImage(flashCache[cKey], -dw * 0.5, -dh + 10, dw, dh);
-      }
+      ctx.drawImage(cImg, -dw * 0.5, -dh + 12, dw, dh);
       ctx.restore();
     } else {
       ctx.save();
@@ -378,8 +375,8 @@ window.EVO_RENDER = (() => {
     if (era === 4 && Math.random() < 0.08 && state.phase === 'playing') {
       state.particles.push({
         kind: 'smoke',
-        x: baseX - dir * 56,
-        y: baseY - 196,
+        x: baseX - dir * 64,
+        y: baseY - 246,
         vx: dir * 12,
         vy: -34,
         size: 10,
@@ -388,26 +385,28 @@ window.EVO_RENDER = (() => {
         maxLife: 0.9,
       });
     }
-    if (camp.hp < camp.maxHp * 0.45 && Math.random() < 0.16 && state.phase === 'playing') {
+    if (camp.hp < camp.maxHp * 0.45 && Math.random() < 0.14 && state.phase === 'playing') {
       state.particles.push({
         kind: 'smoke',
-        x: baseX + (Math.random() - 0.5) * 60,
-        y: baseY - 115 - Math.random() * 40,
+        x: baseX + (Math.random() - 0.5) * 68,
+        y: baseY - 148 - Math.random() * 44,
         vx: (Math.random() - 0.5) * 16,
         vy: -38 - Math.random() * 20,
-        size: 12 + Math.random() * 11,
+        size: 11 + Math.random() * 10,
         color: '#6b6058',
         life: 0.78,
         maxLife: 0.78,
       });
     }
 
-    // 2A. Draw ALL upward era-matched watchtower tiers FIRST (Wood 0-3 / Riveted Steel 4-5 / Floating Torii Cloud 6!)
+    // 2A. Draw ALL upward era-matched watchtower tiers FIRST
+    // For enemy castle, ONLY draw upper tower tier if enemy actually built a turret on that tier (ZERO phantom empty tower!)
     const tierImg = sprites.pen_tower_tier;
     for (let slot = 1; slot < 3; slot++) {
       const pos = getTurretSlotPos(side, slot);
       const isUnlocked = slot < (camp.unlockedSlots || 1);
-      if (!isUnlocked) continue;
+      const enemyHasUpper = !isPlayer && camp.turrets && (camp.turrets[slot] || (slot === 1 && camp.turrets[2]));
+      if (isPlayer ? !isUnlocked : !enemyHasUpper) continue;
       const lowerPos = getTurretSlotPos(side, slot - 1);
       const tierH = lowerPos.y - pos.y;
       if (era <= 3 && tierImg) {
@@ -561,26 +560,33 @@ window.EVO_RENDER = (() => {
 
     function strokeRangeArc(range, strokeCol, fillCol, label, yOff) {
       ctx.save();
+      // Smooth curved range fill (clamped strictly inside road band, ZERO ugly 90-degree L-corners!)
       ctx.fillStyle = fillCol;
-      ctx.strokeStyle = strokeCol;
-      ctx.lineWidth = 2.8;
-      ctx.setLineDash([10, 7]);
       ctx.beginPath();
-      ctx.ellipse(rx, ry, range, 78, 0, -Math.PI * 0.5, Math.PI * 0.5);
-      ctx.lineTo(rx, ry);
+      ctx.ellipse(rx, ry, range, 64, 0, -Math.PI * 0.48, Math.PI * 0.48);
+      ctx.lineTo(rx, ry + 62);
+      ctx.lineTo(rx, ry - 62);
       ctx.closePath();
       ctx.fill();
+
+      // Stroke ONLY the smooth outer curved firing-range arc!
+      ctx.strokeStyle = strokeCol;
+      ctx.lineWidth = 2.6;
+      ctx.setLineDash([10, 7]);
+      ctx.beginPath();
+      ctx.ellipse(rx, ry, range, 64, 0, -Math.PI * 0.48, Math.PI * 0.48);
       ctx.stroke();
       ctx.setLineDash([]);
-      // Range marker pill right at the firing boundary!
-      const lx = rx + range - 4;
-      const ly = ry + yOff;
-      ctx.fillStyle = 'rgba(246, 236, 212, 0.94)';
+
+      // Place compact range label cleanly along bottom roadside rock edge (NEVER blocking fighting units!)
+      const lx = Math.min(FIELD.width - 70, rx + range * 0.88);
+      const ly = FIELD.roadBottom + 10 + (yOff > 0 ? 0 : -24);
+      ctx.fillStyle = 'rgba(248, 238, 214, 0.94)';
       ctx.strokeStyle = INK;
-      ctx.lineWidth = 1.8;
-      rr(ctx, lx - 48, ly - 11, 96, 22, 6); ctx.fill(); ctx.stroke();
+      ctx.lineWidth = 1.6;
+      rr(ctx, lx - 52, ly - 10, 104, 20, 3); ctx.fill(); ctx.stroke();
       ctx.fillStyle = INK;
-      ctx.font = '800 11px system-ui, sans-serif';
+      ctx.font = '900 11px "Songti SC", "Microsoft YaHei", serif';
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(label, lx, ly + 0.5);
       ctx.restore();
@@ -918,7 +924,8 @@ window.EVO_RENDER = (() => {
       const alpha = Math.min(1, (pop.life / pop.maxLife) * 1.4);
       ctx.save(); ctx.globalAlpha = alpha;
       ctx.font = `900 ${pop.size}px Georgia, "Songti SC", serif`; ctx.textAlign = 'center';
-      ctx.strokeStyle = INK; ctx.lineWidth = 3.2; ctx.strokeText(pop.text, pop.x, pop.y);
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = '#20140d'; ctx.lineWidth = 4.4; ctx.strokeText(pop.text, pop.x, pop.y);
       ctx.fillStyle = pop.color; ctx.fillText(pop.text, pop.x, pop.y); ctx.restore();
     }
   }

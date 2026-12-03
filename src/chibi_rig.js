@@ -47,30 +47,31 @@ window.EVO_CHIBI = (() => {
 
   // Hand-Inked Distinct-Face Transparent PNG Sprites ("一兵一脸" — ALL 21/21 units across all 7 eras!)
   const UNIT_SPRITE_MANIFEST = {
-    // True 8-Frame Hand-Inked Sprite Sheets (mode: 'anim': Row 0 = 4-frame Walk, Row 1 = 4-frame Attack!)
-    clubman:       { src: 'assets/styles/pen/anim_clubman.png',        mode: 'anim', cols: 4, rows: 2, h: 148, oy: 12 },
-    slinger:       { src: 'assets/styles/pen/anim_slinger.png',        mode: 'anim', cols: 4, rows: 2, h: 152, oy: 12 },
-    brute:         { src: 'assets/styles/pen/anim_brute.png',          mode: 'anim', cols: 4, rows: 2, h: 176, oy: 12 },
+    // True 8-Frame Hand-Inked Sprite Sheets (mode: 'anim': Row 0 = 4-frame Walk, Row 1 = 4-frame Combat Ready + Attack!)
+    // Sized cleanly so warriors look bold & heroic (~96-118px visible height on 720p road!)
+    clubman:       { src: 'assets/styles/pen/anim_clubman.png',        mode: 'anim', cols: 4, rows: 2, h: 172, oy: 12 },
+    slinger:       { src: 'assets/styles/pen/anim_slinger.png',        mode: 'anim', cols: 4, rows: 2, h: 174, oy: 12 },
+    brute:         { src: 'assets/styles/pen/anim_brute.png',          mode: 'anim', cols: 4, rows: 2, h: 196, oy: 12 },
     // Full-body hand-inked PNG sprites (mode: 'full')
-    shieldman:     { src: 'assets/styles/pen/unit_shieldman.png',      mode: 'full', h: 98,  oy: 4  },
-    archer:        { src: 'assets/styles/pen/unit_archer_body.png',    mode: 'full', h: 102, oy: 4  },
-    axeman:        { src: 'assets/styles/pen/unit_axeman.png',         mode: 'full', h: 104, oy: 4  },
-    pikeman:       { src: 'assets/styles/pen/unit_pikeman.png',        mode: 'full', h: 122, oy: 4  },
-    musketeer:     { src: 'assets/styles/pen/unit_musketeer_body.png', mode: 'full', h: 100, oy: 4  },
-    grenadier:     { src: 'assets/styles/pen/unit_grenadier.png',      mode: 'full', h: 102, oy: 4  },
-    rifleman:      { src: 'assets/styles/pen/unit_rifleman.png',       mode: 'full', h: 98,  oy: 4  },
-    mg_gunner:     { src: 'assets/styles/pen/unit_mg_gunner.png',      mode: 'full', h: 86,  oy: 4  },
-    light_tank:    { src: 'assets/styles/pen/unit_light_tank.png',     mode: 'tank', h: 80,  oy: 2  },
-    mbt_tank:      { src: 'assets/styles/pen/unit_mbt_tank.png',       mode: 'tank', h: 88,  oy: 2  },
-    shikigami:     { src: 'assets/styles/pen/unit_shikigami.png',      mode: 'float', h: 98, oy: -4 },
-    onmyoji:       { src: 'assets/styles/pen/unit_onmyoji.png',        mode: 'float', h: 106, oy: -2 },
-    origami_titan: { src: 'assets/styles/pen/unit_origami_titan.png',  mode: 'float', h: 120, oy: -8 },
-    ashigaru:      { src: 'assets/styles/pen/unit_ashigaru.png',       mode: 'full', h: 100, oy: 4  },
-    samurai_bow:   { src: 'assets/styles/pen/unit_samurai_bow.png',    mode: 'full', h: 128, oy: 4  },
-    red_samurai:   { src: 'assets/styles/pen/unit_red_samurai.png',    mode: 'full', h: 122, oy: 4  },
+    shieldman:     { src: 'assets/styles/pen/unit_shieldman.png',      mode: 'full', h: 112, oy: 4  },
+    archer:        { src: 'assets/styles/pen/unit_archer_body.png',    mode: 'full', h: 114, oy: 4  },
+    axeman:        { src: 'assets/styles/pen/unit_axeman.png',         mode: 'full', h: 118, oy: 4  },
+    pikeman:       { src: 'assets/styles/pen/unit_pikeman.png',        mode: 'full', h: 136, oy: 4  },
+    musketeer:     { src: 'assets/styles/pen/unit_musketeer_body.png', mode: 'full', h: 114, oy: 4  },
+    grenadier:     { src: 'assets/styles/pen/unit_grenadier.png',      mode: 'full', h: 116, oy: 4  },
+    rifleman:      { src: 'assets/styles/pen/unit_rifleman.png',       mode: 'full', h: 112, oy: 4  },
+    mg_gunner:     { src: 'assets/styles/pen/unit_mg_gunner.png',      mode: 'full', h: 98,  oy: 4  },
+    light_tank:    { src: 'assets/styles/pen/unit_light_tank.png',     mode: 'tank', h: 92,  oy: 2  },
+    mbt_tank:      { src: 'assets/styles/pen/unit_mbt_tank.png',       mode: 'tank', h: 100, oy: 2  },
+    shikigami:     { src: 'assets/styles/pen/unit_shikigami.png',      mode: 'float', h: 112, oy: -4 },
+    onmyoji:       { src: 'assets/styles/pen/unit_onmyoji.png',        mode: 'float', h: 120, oy: -2 },
+    origami_titan: { src: 'assets/styles/pen/unit_origami_titan.png',  mode: 'float', h: 134, oy: -8 },
+    ashigaru:      { src: 'assets/styles/pen/unit_ashigaru.png',       mode: 'full', h: 114, oy: 4  },
+    samurai_bow:   { src: 'assets/styles/pen/unit_samurai_bow.png',    mode: 'full', h: 142, oy: 4  },
+    red_samurai:   { src: 'assets/styles/pen/unit_red_samurai.png',    mode: 'full', h: 136, oy: 4  },
     // Distinct-face upper-body hand-inked PNGs aligned accurately over crosshatched tactical boots
-    assault:       { src: 'assets/styles/pen/unit_assault.png',        mode: 'bust', h: 86, oy: -10, hipOx: -5  },
-    at_rocket:     { src: 'assets/styles/pen/unit_at_rocket.png',      mode: 'bust', h: 86, oy: -10, hipOx: 0   },
+    assault:       { src: 'assets/styles/pen/unit_assault.png',        mode: 'bust', h: 96, oy: -10, hipOx: -5  },
+    at_rocket:     { src: 'assets/styles/pen/unit_at_rocket.png',      mode: 'bust', h: 96, oy: -10, hipOx: 0   },
   };
 
   const unitImgs = {};
@@ -869,77 +870,59 @@ window.EVO_CHIBI = (() => {
     const stepBounce = moving && fall === 0 ? Math.abs(walk) : 0;
     const isRangedWeapon = weapon === 'sling' || weapon === 'bow' || weapon === 'musket' || weapon === 'cannon' || weapon === 'bomb' || weapon === 'inkbolt' || weapon === 'inkwave';
 
-    // Priority A: True Multi-Frame Hand-Inked Sprite Sheet Animation (mode: 'anim': Row 0 = Walk 0..3, Row 1 = Attack 0..3!)
+    // Priority A: True Multi-Frame Hand-Inked Sprite Sheet Animation (mode: 'anim': Row 0 = Walk 0..3, Row 1 = Combat Ready + Attack!)
     if (meta.mode === 'anim') {
       const cols = meta.cols || 4;
       const rows = meta.rows || 2;
       const fw = srcImg.width / cols;
       const fh = srcImg.height / rows;
 
-      let row = 0;
+      let row = 1;
       let col = 0;
       if (fall > 0.01) {
         row = 1;
         col = 3;
       } else if (strike > 0.01) {
-        // Strike goes 1 -> 0: 1.0..0.42 = Peak Impact Frame 2, 0.42..0.01 = Follow-Through Frame 3!
+        // Strike goes 1 -> 0: 1.0..0.38 = Peak Impact Frame 2, 0.38..0.01 = Follow-Through Frame 3!
         row = 1;
-        col = strike > 0.42 ? 2 : 3;
+        col = strike > 0.38 ? 2 : 3;
       } else if (wind > 0.01) {
-        // Wind goes 0 -> 1: 0.01..0.46 = Windup Start Frame 0, 0.46..1.0 = Peak Overhead Backswing Frame 1!
+        // Wind goes 0 -> 1: 0.01..0.38 = Combat Ready/Start Frame 0, 0.38..1.0 = Peak Overhead Backswing Frame 1!
         row = 1;
-        col = wind < 0.46 ? 0 : 1;
+        col = wind < 0.38 ? 0 : 1;
       } else if (moving) {
-        // Smooth 4-frame stride cycle locked directly to walkPhase (real striding legs, zero card bouncing!)
+        // Smooth 4-frame alternating stride cycle locked cleanly to walkPhase!
         row = 0;
-        col = Math.floor(((walkPhase / (Math.PI * 2)) % 1 + 1) % 1 * cols) % cols;
+        const cycle = (((walkPhase * 0.78) / (Math.PI * 2)) % 1 + 1) % 1;
+        col = Math.floor(cycle * cols) % cols;
       } else {
-        // Calm Idle on Walk Frame 0 with ultra-subtle breathing only
-        row = 0;
+        // Grounded Combat Ready Stance (Row 1 Col 0: BOTH feet firmly planted! NEVER snaps back to running frame!)
+        row = 1;
         col = 0;
       }
 
-      // Footfall dust puff on stride plant frames (Walk col 0 & 2)
-      if (moving && fall === 0 && row === 0 && (col === 0 || col === 2) && stepBounce > 0.72) {
+      // Subtle footfall dust puff on stride plant frames (Walk col 0 & 2)
+      if (moving && fall === 0 && row === 0 && (col === 0 || col === 2) && stepBounce > 0.76) {
         ctx.save();
-        ctx.globalAlpha = (stepBounce - 0.72) * 1.3;
+        ctx.globalAlpha = (stepBounce - 0.76) * 1.1;
         ctx.fillStyle = '#c4ab84';
         ctx.beginPath();
-        ctx.arc(-8, -2, 2.8, 0, Math.PI * 2);
-        ctx.arc(-14, -4, 1.9, 0, Math.PI * 2);
+        ctx.arc(-8, -2, 2.6, 0, Math.PI * 2);
+        ctx.arc(-14, -4, 1.8, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
       }
 
       const dh = meta.h;
       const dw = (fw / fh) * dh;
-      const breath = (!moving && wind === 0 && strike === 0 && fall === 0) ? Math.sin(idlePhase) * 0.016 : 0;
-      const microLunge = (!isRangedWeapon && strike > 0.35) ? strike * 7 : 0;
+      const breath = (!moving && wind === 0 && strike === 0 && fall === 0) ? Math.sin(idlePhase) * 0.014 : 0;
+      const microLunge = (!isRangedWeapon && strike > 0.35) ? strike * 6 : 0;
 
       ctx.save();
       ctx.translate(microLunge, (meta.oy || 0));
       ctx.scale(1 - breath, 1 + breath);
       // Anchor at 0.44 of cell width to match build_anim_sheet.py foot-baseline alignment!
       ctx.drawImage(srcImg, col * fw, row * fh, fw, fh, -dw * 0.44, -dh, dw, dh);
-
-      // Subtle sumi-e melee motion smear ONLY on exact Peak Impact frame (Row 1 Col 2)!
-      if (!isRangedWeapon && row === 1 && col === 2 && strike > 0.48) {
-        ctx.save();
-        ctx.globalAlpha = Math.min(0.68, (strike - 0.35) * 1.1);
-        const r = opts.unitId === 'brute' ? 46 : 36;
-        ctx.translate(dw * 0.14, -dh * 0.42);
-        ctx.beginPath();
-        ctx.arc(0, 0, r, -1.0, 0.55);
-        ctx.arc(-5, 2, r * 0.78, 0.55, -1.0, true);
-        ctx.closePath();
-        ctx.fillStyle = 'rgba(248, 240, 218, 0.72)';
-        ctx.fill();
-        ctx.strokeStyle = 'rgba(38, 28, 23, 0.52)';
-        ctx.lineWidth = 1.4;
-        ctx.stroke();
-        ctx.restore();
-      }
-
       if (isBoss) drawBossCrown(ctx, 0, -dh * 0.72);
       ctx.restore();
       return;
@@ -1285,12 +1268,14 @@ window.EVO_CHIBI = (() => {
     const dir = u.side === 'player' ? 1 : -1;
     const roadT = clamp((u.y - 392) / (514 - 392), 0, 1);
     const persp = 0.88 + roadT * 0.20;
-    const baseScale = 0.78 * u.def.scale * persp * (u.isBoss ? 1.15 : 1.0);
+    const baseScale = 0.90 * u.def.scale * persp * (u.isBoss ? 1.14 : 1.0);
+    const spriteMeta = UNIT_SPRITE_MANIFEST[u.def.id];
+    const isAnimSheet = Boolean(spriteMeta && spriteMeta.mode === 'anim');
 
     const wind = u.windup > 0 && u.windupMax > 0 ? clamp(1 - u.windup / u.windupMax, 0, 1) : 0;
     const strike = u.attackAnim > 0 && u.attackAnimMax > 0 ? clamp(u.attackAnim / u.attackAnimMax, 0, 1) : 0;
-    const fall = u.dead ? clamp(1 - (u.deadTimer || 0) / 0.65, 0, 1) : 0;
-    const alpha = u.dead ? clamp((u.deadTimer || 0) / 0.38, 0, 1) : 1;
+    const fall = u.dead ? clamp(1 - (u.deadTimer || 0) / 0.52, 0, 1) : 0;
+    const alpha = u.dead ? clamp((u.deadTimer || 0) / 0.30, 0, 1) : 1;
 
     const opts = {
       unitId: u.def.id,
@@ -1311,7 +1296,9 @@ window.EVO_CHIBI = (() => {
 
     ctx.save();
     ctx.globalAlpha = alpha;
-    ctx.translate(u.x, u.y - (u.z || 0));
+    // Crisp organic hit recoil kickback (-4px + tiny stagger tilt) — ZERO ugly solid-white ghost flash!
+    const hitKick = (!u.dead && u.hitFlash > 0) ? Math.min(1, u.hitFlash / 0.12) : 0;
+    ctx.translate(u.x - dir * hitKick * 4.5, u.y - (u.z || 0));
 
     // Japan Haste aura (维新疾风) golden wind swirl behind player units!
     if (u.side === 'player' && !u.dead && state.player && state.player.hasteTimer > 0) {
@@ -1328,26 +1315,16 @@ window.EVO_CHIBI = (() => {
       ctx.restore();
     }
 
-    const sqX = 1 + strike * 0.11 - wind * 0.05;
-    const sqY = 1 - strike * 0.07 + wind * 0.05;
+    // Never artificially squash/stretch hand-drawn multi-frame animation sheets!
+    const sqX = isAnimSheet ? 1 : (1 + strike * 0.08 - wind * 0.04);
+    const sqY = isAnimSheet ? 1 : (1 - strike * 0.05 + wind * 0.04);
     ctx.scale(dir * baseScale * sqX, baseScale * sqY);
 
-    const airTilt = u.z > 2 ? -Math.min(0.45, u.z * 0.008) : 0;
-    ctx.rotate(airTilt - fall * 1.38);
+    const airTilt = u.z > 4 ? -Math.min(0.28, u.z * 0.006) : 0;
+    const hitTilt = -hitKick * 0.075;
+    ctx.rotate(airTilt + hitTilt - Math.min(1, fall * 1.25) * 1.32);
 
-    if (u.hitFlash > 0) {
-      flashCtx.clearRect(0, 0, 280, 280);
-      flashCtx.save();
-      flashCtx.translate(140, 220);
-      renderChibiCore(flashCtx, opts);
-      flashCtx.globalCompositeOperation = 'source-atop';
-      flashCtx.fillStyle = 'rgba(255, 250, 234, 0.72)';
-      flashCtx.fillRect(-140, -220, 280, 280);
-      flashCtx.restore();
-      ctx.drawImage(flashCanvas, -140, -220);
-    } else {
-      renderChibiCore(ctx, opts);
-    }
+    renderChibiCore(ctx, opts);
 
     // Translucent cyan barrier aura ring when unit has active Barrier Shield (Era 6 Surreal!)
     if (!u.dead && u.shield > 0) {

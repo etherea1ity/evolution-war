@@ -59,13 +59,25 @@
     AUDIO.play('spawn');
   }
 
+  function getViewportCropX() {
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return 0;
+    const scale = Math.max(rect.width / FIELD.viewWidth, rect.height / FIELD.height);
+    const visW = rect.width / scale;
+    return Math.max(0, (FIELD.viewWidth - visW) * 0.5);
+  }
+
+  function minCamX() {
+    return -getViewportCropX();
+  }
+
   function maxCamX() {
-    return Math.max(0, FIELD.width - FIELD.viewWidth);
+    return Math.max(0, FIELD.width - FIELD.viewWidth) + getViewportCropX();
   }
 
   function setCamX(val) {
     state.camTargetX = null;
-    state.camX = Math.max(0, Math.min(maxCamX(), val));
+    state.camX = Math.max(minCamX(), Math.min(maxCamX(), val));
   }
 
   function openWorldAtlas() {
@@ -138,7 +150,7 @@
     } : null;
     state = ENGINE.createState(selectedChapter, opts);
     state.phase = 'playing';
-    state.camX = 0;
+    state.camX = minCamX();
     closeTurretPopover();
     lastEraDrawn = -1;
     lastSpecialIcon = null;
@@ -206,10 +218,12 @@
     overlay.hidden = false;
     picker.hidden = true;
     starsBox.hidden = true;
+    starsBox.innerHTML = '';
     stats.hidden = true;
+    stats.innerHTML = '';
     nextBtn.hidden = true;
     restartBtn.hidden = true;
-    if (unlockBox) unlockBox.hidden = true;
+    if (unlockBox) { unlockBox.hidden = true; unlockBox.textContent = ''; }
 
     if (state.phase === 'title') {
       if (WORLD_UI && !$('world-home').hidden) {
@@ -622,10 +636,11 @@
       } else {
         evoXp.textContent = `${Math.floor(p.xp)}/${needed} · ${gCost}金`;
       }
-      evoCta.hidden = !ready;
+      const showCta = playing && ready;
+      evoCta.hidden = !showCta;
       evoCta.textContent = `进化 ${nextEra.cn} (-${gCost}金)`;
-      evoBtn.disabled = !playing || !ready;
-      evoBtn.classList.toggle('ready', playing && ready);
+      evoBtn.disabled = !showCta;
+      evoBtn.classList.toggle('ready', showCta);
     }
 
     // Meta Special Button — 100% HIDDEN when state.equippedSpecial is null!
@@ -698,6 +713,7 @@
     tip.innerHTML = `
       <div class="ut-head">
         <span class="ut-name">${def.cn}</span>
+        <span class="ut-cost">${def.cost}金</span>
         <span class="ut-role ${r.cls}">${r.label}</span>
       </div>
       <div class="ut-stats">
@@ -793,7 +809,7 @@
   // Edge Pan Buttons (Click to glide smoothly toward own castle or enemy frontline!)
   $('cam-hint-left')?.addEventListener('click', () => {
     camDrag.vx = 0;
-    state.camTargetX = Math.max(0, state.camX - 360);
+    state.camTargetX = Math.max(minCamX(), state.camX - 360);
   });
   $('cam-hint-right')?.addEventListener('click', () => {
     camDrag.vx = 0;
@@ -940,10 +956,11 @@
         if (Math.abs(camDrag.vx) <= 6) camDrag.vx = 0;
       }
       // Show subtle left/right edge scroll arrows ONLY when battlefield extends offscreen!
+      const minC = minCamX();
       const maxC = maxCamX();
       const leftHint = $('cam-hint-left');
       const rightHint = $('cam-hint-right');
-      if (leftHint) leftHint.hidden = state.camX <= 16;
+      if (leftHint) leftHint.hidden = state.camX <= minC + 16;
       if (rightHint) rightHint.hidden = state.camX >= maxC - 16;
     } else {
       const leftHint = $('cam-hint-left');

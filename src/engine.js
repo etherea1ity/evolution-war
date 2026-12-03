@@ -581,11 +581,12 @@ window.EVO_ENGINE = (() => {
     if (target.hp <= 0) {
       target.hp = 0;
       target.dead = true;
-      target.deadTimer = 0.65;
-      target.vx = pushDir * (145 + Math.random() * 85);
-      target.vz = 175 + Math.random() * 75;
-      target.tumbleSpeed = pushDir * (6.5 + Math.random() * 4.5);
-      spawnDust(state, target.x, target.y, target.isBoss ? 14 : 5, '#f6e7c9');
+      target.deadTimer = 0.52;
+      // Grounded natural fall onto the sand (NO floating spinning white ghost!)
+      target.vx = pushDir * (46 + Math.random() * 26);
+      target.vz = 24 + Math.random() * 14;
+      target.tumbleSpeed = pushDir * 1.8;
+      spawnDust(state, target.x, target.y, target.isBoss ? 12 : 5, '#e8d2ac');
 
       if (target.side === 'enemy') {
         state.stats.kills++;
@@ -663,12 +664,15 @@ window.EVO_ENGINE = (() => {
 
     if (!isRanged) {
       const isHeavy = def.role === 'heavy' || u.isBoss;
-      addVfx(state, 'slash', u.x + u.dir * 30, u.y - 32, {
-        dir: u.dir,
-        radius: isHeavy ? 50 : 32,
-        color: u.side === 'player' ? '#ffdd57' : '#ff6b6b',
-        life: 0.22,
-      });
+      // Subtle crisp hand-inked impact spark (never a giant cartoon white boomerang over hand-drawn melee frames!)
+      if (def.id !== 'clubman' && def.id !== 'brute') {
+        addVfx(state, 'slash', u.x + u.dir * 32, u.y - 38, {
+          dir: u.dir,
+          radius: isHeavy ? 42 : 28,
+          color: u.side === 'player' ? '#f5e8c8' : '#edd5c2',
+          life: 0.18,
+        });
+      }
 
       if (def.splash) {
         let hitAny = false;
@@ -975,13 +979,12 @@ window.EVO_ENGINE = (() => {
       if (state.banner.timer <= 0) state.banner = null;
     }
 
-    // Smooth camera ease if target set
+    // Smooth camera ease if target set (supports negative/extended camTargetX on narrow cover viewports!)
     if (state.camTargetX !== null) {
-      const maxCam = FIELD.width - FIELD.viewWidth;
-      const clamped = Math.max(0, Math.min(maxCam, state.camTargetX));
-      state.camX += (clamped - state.camX) * Math.min(1, dt * 9);
-      if (Math.abs(clamped - state.camX) < 1) {
-        state.camX = clamped;
+      const targetX = state.camTargetX;
+      state.camX += (targetX - state.camX) * Math.min(1, dt * 9);
+      if (Math.abs(targetX - state.camX) < 1) {
+        state.camX = targetX;
         state.camTargetX = null;
       }
     }
@@ -1096,11 +1099,35 @@ window.EVO_ENGINE = (() => {
 
       if (inUnitRange || inCastleRange) {
         u.isMoving = false;
+        // Gentle standing separation so fighting units fan out naturally across the lane instead of stacking on 1 pixel!
+        for (const friend of state.units) {
+          if (friend === u || friend.side !== u.side || friend.dead) continue;
+          const dx = u.x - friend.x;
+          const dy = u.y - friend.y;
+          const d2 = dx * dx + dy * dy;
+          if (d2 > 0.01 && d2 < 1440) {
+            const d = Math.sqrt(d2);
+            u.x += (dx / d) * 16 * dt;
+            u.y += (dy / d) * 44 * dt;
+          } else if (d2 <= 0.01) {
+            u.y += (u.uid % 2 === 0 ? 1 : -1) * 30 * dt;
+          }
+        }
+        // Keep melee foes cleanly face-to-face instead of overlapping torsos at dx=0!
+        if (target && !isRangedRole) {
+          const gap = (target.x - u.x) * u.dir;
+          const minGap = (u.def.role === 'heavy' || target.def.role === 'heavy') ? 54 : 42;
+          if (gap < minGap && gap > -20) {
+            u.x -= u.dir * (minGap - gap) * Math.min(1, dt * 6);
+          }
+        }
+        u.y = Math.max(FIELD.roadTop + 18, Math.min(FIELD.roadBottom - 18, u.y));
+
         if (u.attackTimer <= 0) {
           const wDur = u.def.weapon === 'sling' ? 0.32
             : u.def.weapon === 'bow' ? 0.30
             : u.def.weapon === 'bomb' ? 0.28
-            : (u.def.role === 'heavy' || u.isBoss) ? 0.26 : 0.18;
+            : (u.def.role === 'heavy' || u.isBoss) ? 0.28 : 0.20;
           u.windupMax = wDur;
           u.windup = wDur;
           u.attackTimer = u.def.rate;
@@ -1126,10 +1153,10 @@ window.EVO_ENGINE = (() => {
           const dx = u.x - friend.x;
           const dy = u.y - friend.y;
           const d2 = dx * dx + dy * dy;
-          if (d2 > 0.1 && d2 < 780) {
+          if (d2 > 0.1 && d2 < 1280) {
             const d = Math.sqrt(d2);
-            u.x += (dx / d) * 24 * dt;
-            u.y += (dy / d) * 32 * dt;
+            u.x += (dx / d) * 28 * dt;
+            u.y += (dy / d) * 42 * dt;
           }
         }
         u.y = Math.max(FIELD.roadTop + 18, Math.min(FIELD.roadBottom - 18, u.y));
