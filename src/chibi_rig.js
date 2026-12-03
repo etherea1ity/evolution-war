@@ -47,10 +47,11 @@ window.EVO_CHIBI = (() => {
 
   // Hand-Inked Distinct-Face Transparent PNG Sprites ("一兵一脸" — ALL 21/21 units across all 7 eras!)
   const UNIT_SPRITE_MANIFEST = {
+    // True 8-Frame Hand-Inked Sprite Sheets (mode: 'anim': Row 0 = 4-frame Walk, Row 1 = 4-frame Attack!)
+    clubman:       { src: 'assets/styles/pen/anim_clubman.png',        mode: 'anim', cols: 4, rows: 2, h: 148, oy: 12 },
+    slinger:       { src: 'assets/styles/pen/anim_slinger.png',        mode: 'anim', cols: 4, rows: 2, h: 152, oy: 12 },
+    brute:         { src: 'assets/styles/pen/anim_brute.png',          mode: 'anim', cols: 4, rows: 2, h: 176, oy: 12 },
     // Full-body hand-inked PNG sprites (mode: 'full')
-    clubman:       { src: 'assets/styles/pen/unit_clubman_body.png',   mode: 'full', h: 90,  oy: 4  },
-    slinger:       { src: 'assets/styles/pen/unit_slinger_body.png',   mode: 'full', h: 100, oy: 4  },
-    brute:         { src: 'assets/styles/pen/unit_brute_body.png',     mode: 'full', h: 112, oy: 4  },
     shieldman:     { src: 'assets/styles/pen/unit_shieldman.png',      mode: 'full', h: 98,  oy: 4  },
     archer:        { src: 'assets/styles/pen/unit_archer_body.png',    mode: 'full', h: 102, oy: 4  },
     axeman:        { src: 'assets/styles/pen/unit_axeman.png',         mode: 'full', h: 104, oy: 4  },
@@ -868,6 +869,82 @@ window.EVO_CHIBI = (() => {
     const stepBounce = moving && fall === 0 ? Math.abs(walk) : 0;
     const isRangedWeapon = weapon === 'sling' || weapon === 'bow' || weapon === 'musket' || weapon === 'cannon' || weapon === 'bomb' || weapon === 'inkbolt' || weapon === 'inkwave';
 
+    // Priority A: True Multi-Frame Hand-Inked Sprite Sheet Animation (mode: 'anim': Row 0 = Walk 0..3, Row 1 = Attack 0..3!)
+    if (meta.mode === 'anim') {
+      const cols = meta.cols || 4;
+      const rows = meta.rows || 2;
+      const fw = srcImg.width / cols;
+      const fh = srcImg.height / rows;
+
+      let row = 0;
+      let col = 0;
+      if (fall > 0.01) {
+        row = 1;
+        col = 3;
+      } else if (strike > 0.01) {
+        // Strike goes 1 -> 0: 1.0..0.42 = Peak Impact Frame 2, 0.42..0.01 = Follow-Through Frame 3!
+        row = 1;
+        col = strike > 0.42 ? 2 : 3;
+      } else if (wind > 0.01) {
+        // Wind goes 0 -> 1: 0.01..0.46 = Windup Start Frame 0, 0.46..1.0 = Peak Overhead Backswing Frame 1!
+        row = 1;
+        col = wind < 0.46 ? 0 : 1;
+      } else if (moving) {
+        // Smooth 4-frame stride cycle locked directly to walkPhase (real striding legs, zero card bouncing!)
+        row = 0;
+        col = Math.floor(((walkPhase / (Math.PI * 2)) % 1 + 1) % 1 * cols) % cols;
+      } else {
+        // Calm Idle on Walk Frame 0 with ultra-subtle breathing only
+        row = 0;
+        col = 0;
+      }
+
+      // Footfall dust puff on stride plant frames (Walk col 0 & 2)
+      if (moving && fall === 0 && row === 0 && (col === 0 || col === 2) && stepBounce > 0.72) {
+        ctx.save();
+        ctx.globalAlpha = (stepBounce - 0.72) * 1.3;
+        ctx.fillStyle = '#c4ab84';
+        ctx.beginPath();
+        ctx.arc(-8, -2, 2.8, 0, Math.PI * 2);
+        ctx.arc(-14, -4, 1.9, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      const dh = meta.h;
+      const dw = (fw / fh) * dh;
+      const breath = (!moving && wind === 0 && strike === 0 && fall === 0) ? Math.sin(idlePhase) * 0.016 : 0;
+      const microLunge = (!isRangedWeapon && strike > 0.35) ? strike * 7 : 0;
+
+      ctx.save();
+      ctx.translate(microLunge, (meta.oy || 0));
+      ctx.scale(1 - breath, 1 + breath);
+      // Anchor at 0.44 of cell width to match build_anim_sheet.py foot-baseline alignment!
+      ctx.drawImage(srcImg, col * fw, row * fh, fw, fh, -dw * 0.44, -dh, dw, dh);
+
+      // Subtle sumi-e melee motion smear ONLY on exact Peak Impact frame (Row 1 Col 2)!
+      if (!isRangedWeapon && row === 1 && col === 2 && strike > 0.48) {
+        ctx.save();
+        ctx.globalAlpha = Math.min(0.68, (strike - 0.35) * 1.1);
+        const r = opts.unitId === 'brute' ? 46 : 36;
+        ctx.translate(dw * 0.14, -dh * 0.42);
+        ctx.beginPath();
+        ctx.arc(0, 0, r, -1.0, 0.55);
+        ctx.arc(-5, 2, r * 0.78, 0.55, -1.0, true);
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(248, 240, 218, 0.72)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(38, 28, 23, 0.52)';
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      if (isBoss) drawBossCrown(ctx, 0, -dh * 0.72);
+      ctx.restore();
+      return;
+    }
+
     let bob = 0;
     let tilt = 0;
     let lungeX = 0;
@@ -1299,9 +1376,24 @@ window.EVO_CHIBI = (() => {
     const h = canvas.height;
     ctx.clearRect(0, 0, w, h);
 
-    // Priority 1: Use the EXACT same distinct-face hand-inked PNG as the battlefield!
+    // Priority 1: Use the EXACT same distinct-face hand-inked PNG (or Frame 0 of anim sheet!) as the battlefield!
     const sp = unitImgs[unitId];
+    const spMeta = UNIT_SPRITE_MANIFEST[unitId];
     if (sp && sp.complete && sp.naturalWidth > 0) {
+      if (spMeta && spMeta.mode === 'anim') {
+        const fw = sp.naturalWidth / (spMeta.cols || 4);
+        const fh = sp.naturalHeight / (spMeta.rows || 2);
+        // Crop tightly around the character inside the 280x280 animation cell so portrait fills bottom tray cleanly!
+        const sx = fw * 0.08;
+        const sy = fh * 0.30;
+        const sw = fw * 0.80;
+        const sh = fh * 0.68;
+        const sc = Math.min((w - 4) / sw, (h - 2) / sh);
+        const dw = sw * sc;
+        const dh = sh * sc;
+        ctx.drawImage(sp, sx, sy, sw, sh, (w - dw) * 0.5, h - dh - 1, dw, dh);
+        return true;
+      }
       const pad = 3;
       const sc = Math.min((w - pad * 2) / sp.naturalWidth, (h - pad) / sp.naturalHeight);
       const dw = sp.naturalWidth * sc;
