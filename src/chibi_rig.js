@@ -877,6 +877,13 @@ window.EVO_CHIBI = (() => {
       const fw = srcImg.width / cols;
       const fh = srcImg.height / rows;
 
+      // Curated smooth stride sequences (skip duplicate/crouch frames for fluid natural march!)
+      const WALK_SEQ = {
+        clubman: [0, 1, 2, 1],
+        slinger: [0, 1, 3, 1],
+        brute:   [0, 1, 3, 1],
+      };
+
       let row = 1;
       let col = 0;
       if (fall > 0.01) {
@@ -891,38 +898,43 @@ window.EVO_CHIBI = (() => {
         row = 1;
         col = wind < 0.38 ? 0 : 1;
       } else if (moving) {
-        // Smooth 4-frame alternating stride cycle locked cleanly to walkPhase!
+        // Smooth alternating stride cycle locked cleanly to walkPhase!
         row = 0;
-        const cycle = (((walkPhase * 0.78) / (Math.PI * 2)) % 1 + 1) % 1;
-        col = Math.floor(cycle * cols) % cols;
+        const seq = WALK_SEQ[opts.unitId] || [0, 1, 2, 3];
+        const cycle = (((walkPhase * 0.85) / (Math.PI * 2)) % 1 + 1) % 1;
+        col = seq[Math.floor(cycle * seq.length) % seq.length];
       } else {
         // Grounded Combat Ready Stance (Row 1 Col 0: BOTH feet firmly planted! NEVER snaps back to running frame!)
         row = 1;
         col = 0;
       }
 
-      // Subtle footfall dust puff on stride plant frames (Walk col 0 & 2)
-      if (moving && fall === 0 && row === 0 && (col === 0 || col === 2) && stepBounce > 0.76) {
+      // Subtle footfall dust puff on stride plant frames
+      if (moving && fall === 0 && row === 0 && (col === 0 || col === 2) && stepBounce > 0.78) {
         ctx.save();
-        ctx.globalAlpha = (stepBounce - 0.76) * 1.1;
+        ctx.globalAlpha = (stepBounce - 0.78) * 1.1;
         ctx.fillStyle = '#c4ab84';
         ctx.beginPath();
-        ctx.arc(-8, -2, 2.6, 0, Math.PI * 2);
-        ctx.arc(-14, -4, 1.8, 0, Math.PI * 2);
+        ctx.arc(-8, -2, 2.5, 0, Math.PI * 2);
+        ctx.arc(-14, -4, 1.7, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
       }
 
       const dh = meta.h;
       const dw = (fw / fh) * dh;
+      const isHeavyAnim = opts.unitId === 'brute';
+      const walkBob = (moving && fall === 0 && row === 0) ? stepBounce * (isHeavyAnim ? 2.4 : 3.4) : 0;
+      const walkTilt = (moving && fall === 0 && row === 0) ? (0.025 + walk * (isHeavyAnim ? 0.022 : 0.032)) : 0;
       const breath = (!moving && wind === 0 && strike === 0 && fall === 0) ? Math.sin(idlePhase) * 0.014 : 0;
-      const microLunge = (!isRangedWeapon && strike > 0.35) ? strike * 6 : 0;
+      const microLunge = (!isRangedWeapon && strike > 0.35) ? strike * 4.5 : 0;
 
       ctx.save();
-      ctx.translate(microLunge, (meta.oy || 0));
+      ctx.translate(microLunge, -walkBob + (meta.oy || 0));
+      if (walkTilt !== 0) ctx.rotate(walkTilt);
       ctx.scale(1 - breath, 1 + breath);
-      // Anchor at 0.44 of cell width to match build_anim_sheet.py foot-baseline alignment!
-      ctx.drawImage(srcImg, col * fw, row * fh, fw, fh, -dw * 0.44, -dh, dw, dh);
+      // Anchor at exact normalized torso-center X (132 / 280 = 0.4714) for ZERO horizontal frame jitter!
+      ctx.drawImage(srcImg, col * fw, row * fh, fw, fh, -dw * 0.4714, -dh, dw, dh);
       if (isBoss) drawBossCrown(ctx, 0, -dh * 0.72);
       ctx.restore();
       return;
@@ -1296,9 +1308,10 @@ window.EVO_CHIBI = (() => {
 
     ctx.save();
     ctx.globalAlpha = alpha;
-    // Crisp organic hit recoil kickback (-4px + tiny stagger tilt) — ZERO ugly solid-white ghost flash!
-    const hitKick = (!u.dead && u.hitFlash > 0) ? Math.min(1, u.hitFlash / 0.12) : 0;
-    ctx.translate(u.x - dir * hitKick * 4.5, u.y - (u.z || 0));
+    // Soft eased physical hit recoil (ZERO harsh jitter or white flash!)
+    const hitRaw = (!u.dead && u.hitFlash > 0) ? Math.min(1, u.hitFlash / 0.12) : 0;
+    const hitKick = hitRaw * hitRaw;
+    ctx.translate(u.x - dir * hitKick * 2.4, u.y - (u.z || 0));
 
     // Japan Haste aura (维新疾风) golden wind swirl behind player units!
     if (u.side === 'player' && !u.dead && state.player && state.player.hasteTimer > 0) {

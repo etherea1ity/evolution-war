@@ -336,6 +336,7 @@
 
   function closeTurretPopover() {
     state.selectedTurretSlot = -1;
+    state.hoverTurretRange = false;
     lastPopoverKey = '';
     const pop = $('turret-popover');
     if (pop) pop.hidden = true;
@@ -533,9 +534,9 @@
       minimapCtx.fillRect(ux - sz * 0.5, uy - sz * 0.5, sz, sz);
     }
 
-    // Current Camera Viewport Frame!
-    const vx = (state.camX / FIELD.width) * w;
-    const vw = (FIELD.viewWidth / FIELD.width) * w;
+    // Current Camera Viewport Frame (clamped cleanly inside minimap bounds!)
+    const vw = Math.min(w, (FIELD.viewWidth / FIELD.width) * w);
+    const vx = Math.max(0, Math.min(w - vw, (state.camX / FIELD.width) * w));
     minimapCtx.strokeStyle = '#24170f';
     minimapCtx.lineWidth = 1.8;
     minimapCtx.strokeRect(vx + 0.5, 0.5, vw - 1, h - 1);
@@ -613,34 +614,46 @@
       });
     }
 
-    // Top-Left Dual-Cost Evolution Indicator (XP + Gold!)
+    // Bottom-Left Evolution Medallion right beside Income (XP + Gold!)
     const evoBtn = $('btn-evolve');
     const evoFill = $('evolve-fill');
-    const evoCta = $('evolve-label');
+    const evoLabel = $('evolve-label');
     const evoXp = $('evolve-xp');
+    const evoBadge = $('evolve-badge');
     const nextEra = (p.era < state.maxEra) ? ERAS[p.era + 1] : null;
     if (!nextEra) {
-      evoXp.textContent = p.era < ERAS.length - 1 ? '本关上限' : '已达终极时代';
-      evoCta.hidden = true;
+      if (evoLabel) evoLabel.textContent = '进化';
+      evoXp.textContent = '上限';
+      if (evoBadge) evoBadge.textContent = p.era < ERAS.length - 1 ? '满代' : '终极';
       evoFill.style.width = '100%';
+      evoBtn.title = p.era < ERAS.length - 1 ? '已达本关最高时代' : '已达终极时代';
       evoBtn.disabled = true;
-      evoBtn.classList.remove('ready');
+      evoBtn.classList.remove('ready', 'need-gold');
     } else {
       const needed = pEra.evoXpNeeded;
       const gCost = pEra.evoGoldCost || 0;
       const pct = Math.min(100, (p.xp / needed) * 100);
+      const xpFull = p.xp >= needed;
       const ready = ENGINE.canEvolve(state);
+      const shortEra = nextEra.cn.split('·').pop();
       evoFill.style.width = `${pct}%`;
-      if (p.xp >= needed && p.energy < gCost) {
-        evoXp.textContent = `经验满 · 需 ${gCost}金`;
+      if (ready && playing) {
+        if (evoLabel) evoLabel.textContent = `升${shortEra}`;
+        evoXp.textContent = `${gCost}金`;
+        if (evoBadge) evoBadge.textContent = '可进化';
+      } else if (xpFull) {
+        if (evoLabel) evoLabel.textContent = `升${shortEra}`;
+        evoXp.textContent = `${gCost}金`;
+        if (evoBadge) evoBadge.textContent = '经验满';
       } else {
-        evoXp.textContent = `${Math.floor(p.xp)}/${needed} · ${gCost}金`;
+        if (evoLabel) evoLabel.textContent = '进化';
+        evoXp.textContent = `${Math.floor(p.xp)}/${needed}`;
+        if (evoBadge) evoBadge.textContent = `升${shortEra}`;
       }
-      const showCta = playing && ready;
-      evoCta.hidden = !showCta;
-      evoCta.textContent = `进化 ${nextEra.cn} (-${gCost}金)`;
-      evoBtn.disabled = !showCta;
-      evoBtn.classList.toggle('ready', showCta);
+      evoBtn.title = `进化至 ${nextEra.cn}（经验 ${Math.floor(p.xp)}/${needed} · 需 ${gCost} 金） · 快捷键 E`;
+      evoBtn.disabled = !(playing && ready);
+      evoBtn.classList.toggle('ready', playing && ready);
+      evoBtn.classList.toggle('need-gold', xpFull && !ready);
     }
 
     // Meta Special Button — 100% HIDDEN when state.equippedSpecial is null!

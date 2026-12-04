@@ -38,12 +38,6 @@
               <div class="castle-hp-fill player-fill" id="player-hp-fill" style="width:100%"></div>
               <div class="hp-seg-overlay"></div>
             </div>
-            <button id="btn-evolve" class="evo-inline" type="button" title="进化 (E)">
-              <span class="evo-txt">进化 <em id="evolve-xp">0 / 110</em></span>
-              <strong class="evo-cta" id="evolve-label" hidden>进化青铜</strong>
-              <span class="evo-hairline"><i class="evolve-fill" id="evolve-fill"></i></span>
-              <kbd>E</kbd>
-            </button>
           </div>
         </div>
       </div>
@@ -154,6 +148,22 @@
           <span class="income-charge-bar"><i class="income-charge-fill" id="income-charge-fill"></i></span>
           <span class="action-label"><b>产能</b> · <em id="income-cost">30</em></span>
           <kbd>I</kbd>
+        </button>
+
+        <button id="btn-evolve" class="bare-action evo-art-btn" type="button" title="时代进化 (E)">
+          <span class="evo-art-wrap">
+            <svg class="evo-crest-svg" viewBox="0 0 56 52" aria-hidden="true">
+              <circle cx="28" cy="27" r="21" fill="#f4e6c4" stroke="#2c1d13" stroke-width="2.1"/>
+              <circle cx="28" cy="27" r="17.2" fill="none" stroke="#8f6b3a" stroke-width="1.1" stroke-dasharray="3 2"/>
+              <path d="M28 11 L30.6 18.5 L28 16.5 L25.4 18.5 Z" fill="#9a261d" stroke="#2c1d13" stroke-width="1"/>
+              <path d="M28 18 L36 28.5 L31.2 28.5 L31.2 38.5 L24.8 38.5 L24.8 28.5 L20 28.5 Z" fill="#2d7d73" stroke="#2c1d13" stroke-width="1.7" stroke-linejoin="round"/>
+              <path d="M16 33 Q28 40 40 33" fill="none" stroke="#2c1d13" stroke-width="1.4" stroke-linecap="round"/>
+            </svg>
+            <span class="evo-era-badge" id="evolve-badge">升青铜</span>
+          </span>
+          <span class="evo-charge-bar"><i class="evolve-fill" id="evolve-fill"></i></span>
+          <span class="action-label"><b id="evolve-label">进化</b> · <em id="evolve-xp">0/90</em></span>
+          <kbd>E</kbd>
         </button>
       </div>
 

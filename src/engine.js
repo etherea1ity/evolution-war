@@ -250,6 +250,8 @@ window.EVO_ENGINE = (() => {
       attackAnim: 0,
       attackAnimMax: 0.26,
       isMoving: false,
+      engaged: false,
+      combatHold: 0,
       idlePhase: Math.random() * Math.PI * 2,
       pendingTargetUid: null,
       pendingTargetCastle: false,
@@ -1068,9 +1070,12 @@ window.EVO_ENGINE = (() => {
       const haste = u.side === 'player' ? playerHaste : 1.0;
       u.idlePhase += dt * 3.2 * haste;
       u.attackTimer = Math.max(0, u.attackTimer - dt * haste);
+      u.combatHold = Math.max(0, (u.combatHold || 0) - dt);
 
       if (u.windup > 0) {
         u.isMoving = false;
+        u.engaged = true;
+        u.combatHold = 0.36;
         u.windup -= dt * haste;
         if (u.windup <= 0) releaseUnitAttack(state, u);
         continue;
@@ -1094,36 +1099,45 @@ window.EVO_ENGINE = (() => {
       const distToCastle = Math.abs(enemyCastleX - u.x);
 
       const isRangedRole = u.def.role === 'ranged' || u.def.range >= 140;
-      const inUnitRange = target && Math.abs(target.x - u.x) <= u.def.range && Math.abs(target.y - u.y) <= (isRangedRole ? 165 : 56);
-      const inCastleRange = !inUnitRange && distToCastle <= u.def.range;
+      // Combat engagement hysteresis (+18px X, +14px Y) prevents 30fps walk<->combat flicker from knockback or spacing!
+      const hystX = (u.engaged || u.combatHold > 0) ? 18 : 0;
+      const hystY = (u.engaged || u.combatHold > 0) ? 14 : 0;
+      const yTol = (isRangedRole ? 165 : 56) + hystY;
+      const inUnitRange = target && Math.abs(target.x - u.x) <= (u.def.range + hystX) && Math.abs(target.y - u.y) <= yTol;
+      const inCastleRange = !inUnitRange && distToCastle <= (u.def.range + hystX);
 
-      if (inUnitRange || inCastleRange) {
+      // Never snap back to walk sprite mid-strike follow-through!
+      if (inUnitRange || inCastleRange || u.attackAnim > 0) {
         u.isMoving = false;
-        // Gentle standing separation so fighting units fan out naturally across the lane instead of stacking on 1 pixel!
+        if (inUnitRange || inCastleRange) {
+          u.engaged = true;
+          u.combatHold = 0.36;
+        }
+        // Gentle lateral Y-lane separation so fighting units fan out cleanly WITHOUT pushing each other backward out of range!
         for (const friend of state.units) {
           if (friend === u || friend.side !== u.side || friend.dead) continue;
           const dx = u.x - friend.x;
           const dy = u.y - friend.y;
           const d2 = dx * dx + dy * dy;
-          if (d2 > 0.01 && d2 < 1440) {
+          if (d2 > 0.01 && d2 < 1200) {
             const d = Math.sqrt(d2);
-            u.x += (dx / d) * 16 * dt;
-            u.y += (dy / d) * 44 * dt;
+            u.y += (dy / d) * 34 * dt;
           } else if (d2 <= 0.01) {
-            u.y += (u.uid % 2 === 0 ? 1 : -1) * 30 * dt;
+            u.y += (u.uid % 2 === 0 ? 1 : -1) * 24 * dt;
           }
         }
-        // Keep melee foes cleanly face-to-face instead of overlapping torsos at dx=0!
-        if (target && !isRangedRole) {
+        // Keep melee foes face-to-face while strictly clamping minGap <= u.def.range - 10 (NEVER pushes unit out of its own range!)
+        if (target && !isRangedRole && inUnitRange) {
           const gap = (target.x - u.x) * u.dir;
-          const minGap = (u.def.role === 'heavy' || target.def.role === 'heavy') ? 54 : 42;
-          if (gap < minGap && gap > -20) {
-            u.x -= u.dir * (minGap - gap) * Math.min(1, dt * 6);
+          const rawMinGap = (u.def.role === 'heavy' || target.def.role === 'heavy') ? 46 : 36;
+          const minGap = Math.min(Math.max(24, u.def.range - 10), rawMinGap);
+          if (gap < minGap && gap > -18) {
+            u.x -= u.dir * (minGap - gap) * Math.min(1, dt * 5);
           }
         }
         u.y = Math.max(FIELD.roadTop + 18, Math.min(FIELD.roadBottom - 18, u.y));
 
-        if (u.attackTimer <= 0) {
+        if ((inUnitRange || inCastleRange) && u.attackTimer <= 0) {
           const wDur = u.def.weapon === 'sling' ? 0.32
             : u.def.weapon === 'bow' ? 0.30
             : u.def.weapon === 'bomb' ? 0.28
@@ -1135,12 +1149,18 @@ window.EVO_ENGINE = (() => {
           u.pendingTargetCastle = inCastleRange;
         }
       } else {
-        u.isMoving = true;
+        u.engaged = false;
+        // Stay in grounded combat stance during brief knockback, combatHold (<0.36s), or tiny step-in (<range+26) to guarantee ZERO walk<->combat flicker!
+        const knockedBack = (u.vx * u.dir) < -6;
+        const nearTarget = target && Math.abs(target.x - u.x) <= (u.def.range + 26) && Math.abs(target.y - u.y) <= (yTol + 18);
+        u.isMoving = !knockedBack && u.combatHold <= 0 && !nearTarget;
         u.x += u.dir * u.def.speed * haste * dt;
         const prevPhase = u.walkPhase;
-        u.walkPhase += dt * (u.def.speed * haste * 0.145);
-        if (Math.floor(prevPhase / Math.PI) !== Math.floor(u.walkPhase / Math.PI) && u.z <= 1 && Math.random() < 0.45) {
-          spawnDust(state, u.x - u.dir * 8, u.y + 2, 1, '#eed8b0');
+        if (u.isMoving) {
+          u.walkPhase += dt * (u.def.speed * haste * 0.145);
+          if (Math.floor(prevPhase / Math.PI) !== Math.floor(u.walkPhase / Math.PI) && u.z <= 1 && Math.random() < 0.45) {
+            spawnDust(state, u.x - u.dir * 8, u.y + 2, 1, '#eed8b0');
+          }
         }
 
         if (target && !isRangedRole && Math.abs(target.x - u.x) < 190) {

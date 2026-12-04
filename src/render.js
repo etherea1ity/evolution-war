@@ -963,7 +963,7 @@ window.EVO_RENDER = (() => {
     // Ground Shadows + Depth-Sorted Units
     drawUnitGroundShadows(ctx, state);
     if (state.units.length > 0 && CHIBI) {
-      const sorted = state.units.slice().sort((a, b) => a.y - b.y);
+      const sorted = state.units.slice().sort((a, b) => (Math.round(a.y) - Math.round(b.y)) || (a.uid - b.uid));
       for (const u of sorted) {
         CHIBI.drawUnit(ctx, u, state);
       }
