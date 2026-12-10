@@ -1366,29 +1366,40 @@ window.EVO_CHIBI = (() => {
     const h = canvas.height;
     ctx.clearRect(0, 0, w, h);
 
-    // Priority 1: Use the EXACT same distinct-face hand-inked PNG (or Frame 0 of anim sheet!) as the battlefield!
+    // Heroic close-up portrait framing (fills ornate collectible unit cards boldly & uniformly across all 21 units!)
     const sp = unitImgs[unitId];
     const spMeta = UNIT_SPRITE_MANIFEST[unitId];
     if (sp && sp.complete && sp.naturalWidth > 0) {
       if (spMeta && spMeta.mode === 'anim') {
         const fw = sp.naturalWidth / (spMeta.cols || 4);
         const fh = sp.naturalHeight / (spMeta.rows || 2);
-        // Crop tightly around the character inside the 280x280 animation cell so portrait fills bottom tray cleanly!
+        // Use Combat Ready Stance (Row 1 Col 0) cropped tightly to heroic 3/4 upper-body + weapon!
         const sx = fw * 0.08;
-        const sy = fh * 0.30;
-        const sw = fw * 0.80;
-        const sh = fh * 0.68;
-        const sc = Math.min((w - 4) / sw, (h - 2) / sh);
+        const sy = fh * 0.25;
+        const sw = fw * 0.78;
+        const sh = fh * 0.58;
+        const sc = Math.min((w - 2) / sw, (h + 4) / sh);
         const dw = sw * sc;
         const dh = sh * sc;
-        ctx.drawImage(sp, sx, sy, sw, sh, (w - dw) * 0.5, h - dh - 1, dw, dh);
+        ctx.drawImage(sp, sx, fh + sy, sw, sh, (w - dw) * 0.5, h - dh + 4, dw, dh);
         return true;
       }
-      const pad = 3;
-      const sc = Math.min((w - pad * 2) / sp.naturalWidth, (h - pad) / sp.naturalHeight);
-      const dw = sp.naturalWidth * sc;
-      const dh = sp.naturalHeight * sc;
-      ctx.drawImage(sp, (w - dw) * 0.5, h - dh - 1, dw, dh);
+      if (spMeta && spMeta.mode === 'tank') {
+        const pad = 4;
+        const sc = Math.min((w - pad * 2) / sp.naturalWidth, (h - pad * 2) / sp.naturalHeight);
+        const dw = sp.naturalWidth * sc;
+        const dh = sp.naturalHeight * sc;
+        ctx.drawImage(sp, (w - dw) * 0.5, (h - dh) * 0.56, dw, dh);
+        return true;
+      }
+      // Heroic 3/4 close-up crop for full-body & bust warriors so every face & weapon reads bold & uniform!
+      const isFull = spMeta && spMeta.mode === 'full';
+      const sh = isFull ? sp.naturalHeight * 0.72 : sp.naturalHeight;
+      const sw = sp.naturalWidth;
+      const sc = Math.min((w + 4) / sw, (h + 4) / sh);
+      const dw = sw * sc;
+      const dh = sh * sc;
+      ctx.drawImage(sp, 0, 0, sw, sh, (w - dw) * 0.5, h - dh + 4, dw, dh);
       return true;
     }
 

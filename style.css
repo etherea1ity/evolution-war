@@ -2947,3 +2947,546 @@ body[data-style="pen"] .unit-btn:disabled .u-cost {
 .sheet-conn {
   align-self: center !important;
 }
+
+/* =====================================================================
+   V3 WALNUT-WOOD & ROLLED-PARCHMENT BATTLE HUD (CLEAN-SLATE ARCHITECTURE)
+   Matches Approved 16:9 Master Art & UI Composition 1:1
+   ===================================================================== */
+
+/* 1. Top HUD: Rolled Parchment Ribbons + Carved Dark-Walnut Center Watch Dial */
+body[data-style="pen"] .top-bar {
+  top: 4px;
+  left: 8px;
+  right: 8px;
+  align-items: flex-start;
+  z-index: 16;
+}
+
+body[data-style="pen"] .left-hud,
+body[data-style="pen"] .right-hud {
+  width: clamp(258px, 23.8vw, 308px);
+  height: clamp(86px, 7.9vw, 102px);
+  background-color: transparent;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 100% 100%;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  clip-path: none;
+  filter: drop-shadow(0 5px 10px rgba(22, 13, 6, 0.36));
+  display: flex;
+  align-items: flex-start;
+}
+
+body[data-style="pen"] .left-hud {
+  background-image: url('assets/styles/pen/ui_hud_ribbon_left.png');
+  padding: 23px 32px 18px 76px;
+}
+
+body[data-style="pen"] .right-hud {
+  background-image: url('assets/styles/pen/ui_hud_ribbon_right.png');
+  padding: 23px 76px 18px 32px;
+}
+
+body[data-style="pen"] .flag-row {
+  width: 100%;
+  gap: 0;
+}
+
+body[data-style="pen"] .side-meta {
+  width: 100%;
+  min-width: 0;
+  gap: 5px;
+}
+
+body[data-style="pen"] .era-line {
+  gap: 6px;
+  text-shadow: 0 1px 0 rgba(255, 248, 232, 0.72);
+}
+
+body[data-style="pen"] .era-line strong {
+  font-family: "Georgia", "Songti SC", "SimSun", serif;
+  font-size: 15px;
+  font-weight: 900;
+  color: #24160d;
+  white-space: nowrap;
+}
+
+body[data-style="pen"] .hp-num {
+  font-family: "Georgia", serif;
+  font-size: 12px;
+  font-weight: 800;
+  color: #462f1e;
+  white-space: nowrap;
+  text-shadow: none;
+}
+
+body[data-style="pen"] .hp-bar-shell {
+  width: 100%;
+  height: 11px;
+  transform: none;
+  background: linear-gradient(180deg, rgba(48, 32, 18, 0.34), rgba(74, 52, 32, 0.22));
+  border: 1.5px solid #2e1d12;
+  border-radius: 2px;
+  box-shadow: inset 0 1px 2px rgba(20, 12, 6, 0.35), 0 1px 0 rgba(255, 249, 234, 0.68);
+}
+
+/* Top-Center Carved Walnut Arch Plaque with Integrated Minimap */
+body[data-style="pen"] .center-hud {
+  width: clamp(276px, 25vw, 318px);
+  height: clamp(102px, 9.2vw, 116px);
+  background: url('assets/styles/pen/ui_hud_center_dial.png') center / 100% 100% no-repeat;
+  padding: 14px 24px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0;
+  filter: drop-shadow(0 6px 12px rgba(18, 10, 4, 0.44));
+  pointer-events: auto;
+}
+
+body[data-style="pen"] .timer-row {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  clip-path: none;
+  padding: 0;
+  margin-top: 13px;
+  gap: 6px;
+}
+
+body[data-style="pen"] .hourglass-img {
+  width: 17px;
+  height: 23px;
+  filter: drop-shadow(0 1px 2px rgba(12, 6, 2, 0.85));
+}
+
+body[data-style="pen"] #battle-timer {
+  font-family: "Georgia", serif;
+  font-size: 17.5px;
+  font-weight: 900;
+  color: #fdf2da;
+  letter-spacing: 0.04em;
+  text-shadow: 0 1px 3px rgba(12, 6, 2, 0.92);
+  margin-right: 3px;
+}
+
+body[data-style="pen"] .speed-toggle-btn,
+body[data-style="pen"] .bare-icon-btn {
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  padding: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 32%, #4a3220 0%, #2a1b11 100%);
+  border: 1.2px solid rgba(212, 172, 98, 0.78);
+  color: #f6e0ae;
+  box-shadow: inset 0 1px 0 rgba(255, 240, 200, 0.25), 0 1px 3px rgba(10, 5, 2, 0.65);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.12s ease, border-color 0.14s ease, background 0.14s ease;
+}
+
+body[data-style="pen"] .speed-toggle-btn {
+  font-size: 11px;
+  font-weight: 900;
+  font-family: "Georgia", serif;
+}
+
+body[data-style="pen"] .speed-toggle-btn.fast {
+  background: radial-gradient(circle at 38% 32%, #d89b38 0%, #8f5714 100%);
+  border-color: #ffe29a;
+  color: #fffaf0;
+}
+
+body[data-style="pen"] .speed-toggle-btn:hover,
+body[data-style="pen"] .bare-icon-btn:hover {
+  transform: scale(1.08);
+  border-color: #ffe4a6;
+  color: #fffaf0;
+}
+
+body[data-style="pen"] .bare-icon-btn svg {
+  width: 13px;
+  height: 13px;
+}
+
+body[data-style="pen"] .battle-minimap {
+  width: 74%;
+  height: 16px;
+  margin: 0 0 5px;
+  padding: 0;
+  background: rgba(244, 232, 206, 0.94);
+  border: 1.4px solid #3c2616;
+  border-radius: 2px;
+  box-shadow: inset 0 1px 2px rgba(26, 15, 6, 0.35), 0 1px 0 rgba(218, 178, 102, 0.35);
+  overflow: hidden;
+}
+
+body[data-style="pen"] #minimap-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* 2. Full-Width Carved Walnut & Brass Bottom Command Dock (Zero Empty Beige Gaps!) */
+body[data-style="pen"] .hud-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 116px;
+  z-index: 16;
+  background: url('assets/styles/pen/ui_dock_wood.png') center top / 100% 100% no-repeat;
+  padding: 0 clamp(20px, 2.8vw, 42px) 9px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: clamp(10px, 1.6vw, 22px);
+  box-shadow: 0 -6px 20px rgba(16, 9, 4, 0.52);
+  pointer-events: auto;
+}
+
+/* Carved wood panel lines are already hand-inked inside ui_dock_wood.png */
+.dock-brass-sep {
+  display: none;
+}
+
+/* Zone 1 (Left): Gold Pouch + 产能 + 进化 */
+body[data-style="pen"] .eco-zone {
+  display: flex;
+  align-items: flex-end;
+  gap: clamp(10px, 1.4vw, 18px);
+  padding-bottom: 2px;
+  flex-shrink: 0;
+}
+
+body[data-style="pen"] .gold-readout {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 6px;
+}
+
+body[data-style="pen"] .pouch-art-img {
+  width: 52px;
+  height: 46px;
+  filter: drop-shadow(0 3px 6px rgba(12, 6, 2, 0.65));
+}
+
+body[data-style="pen"] .energy-nums {
+  gap: 1px;
+}
+
+body[data-style="pen"] #energy-val {
+  font-family: "Georgia", serif;
+  font-size: 31px;
+  font-weight: 900;
+  line-height: 1;
+  color: #fdf2d6;
+  text-shadow: 0 2px 5px rgba(12, 6, 2, 0.92);
+}
+
+body[data-style="pen"] #income-rate {
+  font-family: "Georgia", serif;
+  font-size: 13px;
+  font-weight: 800;
+  color: #7ee0cb;
+  text-shadow: 0 1px 3px rgba(12, 6, 2, 0.92);
+}
+
+body[data-style="pen"] .bare-action {
+  position: relative;
+  gap: 3px;
+  padding: 0 3px;
+}
+
+body[data-style="pen"] .income-art-img {
+  width: 58px;
+  height: 48px;
+  filter: drop-shadow(0 3px 6px rgba(12, 6, 2, 0.62));
+}
+
+body[data-style="pen"] .evo-art-img {
+  width: 50px;
+  height: 52px;
+  filter: drop-shadow(0 3px 6px rgba(12, 6, 2, 0.62));
+}
+
+body[data-style="pen"] .tower-art-img {
+  width: 48px;
+  height: 52px;
+  filter: drop-shadow(0 3px 6px rgba(12, 6, 2, 0.62));
+}
+
+body[data-style="pen"] .income-charge-bar,
+body[data-style="pen"] .evo-charge-bar {
+  width: 60px;
+  height: 4px;
+  background: rgba(18, 10, 5, 0.65);
+  border: 1px solid rgba(206, 166, 94, 0.45);
+  border-radius: 99px;
+}
+
+/* Gilded Antique Parchment Scroll Pill Labels Underneath Dock Icons */
+body[data-style="pen"] .bare-action .action-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  background: linear-gradient(180deg, #f5e6c4 0%, #dec592 100%);
+  border: 1.4px solid #2e1d12;
+  border-radius: 2px;
+  padding: 1px 7px;
+  font-size: 11.5px;
+  font-weight: 900;
+  line-height: 16px;
+  color: #24160d;
+  white-space: nowrap;
+  box-shadow: inset 0 1px 0 rgba(255, 250, 236, 0.78), 0 2px 5px rgba(12, 6, 2, 0.58);
+  text-shadow: none;
+}
+
+body[data-style="pen"] .bare-action .action-label b {
+  color: #24160d;
+  font-weight: 900;
+}
+
+body[data-style="pen"] .bare-action .action-label em {
+  font-style: normal;
+  font-weight: 900;
+  color: #8c2a1b;
+}
+
+body[data-style="pen"] .bare-action kbd,
+body[data-style="pen"] .unit-btn kbd {
+  background: #2c1d12;
+  border: 1px solid rgba(214, 174, 98, 0.75);
+  color: #f6e0ae;
+  border-radius: 2px;
+  font-size: 9.5px;
+  font-weight: 800;
+  padding: 0 4px;
+  line-height: 14px;
+  box-shadow: 0 1px 3px rgba(10, 5, 2, 0.65);
+}
+
+body[data-style="pen"] .unit-btn kbd {
+  position: absolute;
+  top: 7px;
+  right: 8px;
+  z-index: 4;
+}
+
+/* Zone 2 (Center): 3 Ornate Antique Parchment Unit Cards Dead-Centered Under Top Dial */
+body[data-style="pen"] .unit-strip {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 9px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: clamp(12px, 1.6vw, 20px);
+  z-index: 3;
+}
+
+body[data-style="pen"] .unit-btn {
+  position: relative;
+  width: 132px;
+  height: 154px;
+  margin-top: 0;
+  padding: 13px 10px 11px;
+  background: url('assets/styles/pen/ui_unit_card_frame.png') center / 100% 100% no-repeat;
+  border: none;
+  border-radius: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  filter: drop-shadow(0 6px 12px rgba(14, 7, 3, 0.56));
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), filter 0.16s ease;
+}
+
+body[data-style="pen"] .unit-btn::before {
+  display: none !important;
+  content: none !important;
+}
+
+body[data-style="pen"] .unit-btn:not(:disabled):hover {
+  transform: translateY(-7px) scale(1.03);
+  filter: drop-shadow(0 10px 16px rgba(14, 7, 3, 0.62)) drop-shadow(0 0 10px rgba(242, 194, 86, 0.58));
+}
+
+body[data-style="pen"] .unit-btn:not(:disabled):active {
+  transform: translateY(-2px) scale(0.985);
+}
+
+body[data-style="pen"] .unit-btn:disabled {
+  opacity: 1;
+  filter: saturate(0.46) brightness(0.76) drop-shadow(0 4px 8px rgba(14, 7, 3, 0.45));
+}
+
+body[data-style="pen"] .unit-btn canvas {
+  width: 96px;
+  height: 86px;
+  object-fit: contain;
+  margin: 2px 0 0;
+  position: relative;
+  z-index: 2;
+  filter: drop-shadow(0 3px 4px rgba(38, 22, 10, 0.28));
+}
+
+body[data-style="pen"] .unit-ribbon {
+  position: relative;
+  z-index: 3;
+  width: 112px;
+  height: 24px;
+  background: linear-gradient(180deg, rgba(245, 232, 200, 0.94), rgba(226, 206, 166, 0.94));
+  border: 1.2px solid rgba(58, 38, 22, 0.72);
+  border-radius: 2px;
+  padding: 0 4px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px;
+  box-shadow: inset 0 1px 0 rgba(255, 250, 236, 0.78);
+}
+
+body[data-style="pen"] .u-cn {
+  font-family: "Georgia", "Songti SC", "SimSun", serif;
+  font-size: 11px;
+  font-weight: 900;
+  color: #24160d;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: none;
+}
+
+body[data-style="pen"] .u-cost {
+  font-family: "Georgia", serif;
+  font-size: 11px;
+  font-weight: 900;
+  line-height: 16px;
+  padding: 0 3.5px;
+  flex-shrink: 0;
+  border-radius: 2px;
+  color: #165e56;
+  background: rgba(34, 108, 100, 0.14);
+  border: 1px solid rgba(28, 100, 92, 0.45);
+}
+
+body[data-style="pen"] .unit-btn:disabled .u-cost {
+  color: #5e4735;
+  background: rgba(68, 52, 38, 0.10);
+  border-color: rgba(68, 52, 38, 0.28);
+}
+
+/* Zone 3 (Right): Watchtower Fortification with 3 Diamond Gems + Unlocked Special Seal */
+body[data-style="pen"] .right-actions {
+  display: flex;
+  align-items: flex-end;
+  gap: clamp(10px, 1.4vw, 18px);
+  padding-bottom: 2px;
+  flex-shrink: 0;
+}
+
+body[data-style="pen"] .fort-slot-pips {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 1px 0 2px;
+}
+
+body[data-style="pen"] .fort-slot-pips .slot-pip {
+  width: 8px;
+  height: 8px;
+  border-radius: 1px;
+  transform: rotate(45deg);
+  background: rgba(244, 228, 192, 0.85);
+  border: 1.4px solid #c99c4e;
+  box-shadow: 0 1px 3px rgba(10, 5, 2, 0.72);
+}
+
+body[data-style="pen"] .fort-slot-pips .slot-pip.filled {
+  background: #3bc5b4;
+  border-color: #f4e6c4;
+  box-shadow: 0 0 6px rgba(59, 197, 180, 0.85), 0 1px 3px rgba(10, 5, 2, 0.72);
+}
+
+body[data-style="pen"] .fort-slot-pips .slot-pip.locked {
+  background: rgba(48, 34, 24, 0.75);
+  border-color: rgba(154, 120, 74, 0.45);
+}
+
+/* Unit Tooltip & Edge Pan Arrows Positioned Cleanly Above Raised Unit Cards */
+body[data-style="pen"] .unit-tooltip {
+  bottom: 162px;
+}
+
+body[data-style="pen"] .cam-edge-btn {
+  top: 46%;
+}
+
+/* Responsive Safeguard for Narrow Split-Screen Viewports (960px & 860px) */
+@media (max-width: 1060px) {
+  body[data-style="pen"] .hud-bar {
+    height: 108px;
+    padding: 0 14px 8px;
+    gap: 8px;
+  }
+  body[data-style="pen"] .left-hud,
+  body[data-style="pen"] .right-hud {
+    width: 242px;
+    height: 82px;
+  }
+  body[data-style="pen"] .left-hud {
+    padding: 19px 26px 16px 64px;
+  }
+  body[data-style="pen"] .right-hud {
+    padding: 19px 64px 16px 26px;
+  }
+  body[data-style="pen"] .center-hud {
+    width: 262px;
+    height: 98px;
+    padding: 12px 18px 10px;
+  }
+  body[data-style="pen"] .unit-strip {
+    position: static;
+    transform: none;
+    gap: 10px;
+  }
+  body[data-style="pen"] .unit-btn {
+    width: 108px;
+    height: 136px;
+    margin-top: -32px;
+    padding: 11px 9px 9px;
+  }
+  body[data-style="pen"] .unit-btn canvas {
+    width: 84px;
+    height: 76px;
+  }
+  body[data-style="pen"] .unit-ribbon {
+    width: 88px;
+    height: 22px;
+    padding: 0 4px;
+  }
+  body[data-style="pen"] .u-cn {
+    font-size: 10.5px;
+  }
+  body[data-style="pen"] .u-cost {
+    font-size: 11px;
+  }
+  body[data-style="pen"] #energy-val {
+    font-size: 26px;
+  }
+  body[data-style="pen"] .pouch-art-img { width: 44px; height: 39px; }
+  body[data-style="pen"] .income-art-img { width: 48px; height: 40px; }
+  body[data-style="pen"] .evo-art-img { width: 42px; height: 44px; }
+  body[data-style="pen"] .tower-art-img { width: 42px; height: 44px; }
+  .dock-brass-sep { height: 62px; }
+}

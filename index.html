@@ -19,10 +19,9 @@
   <main class="stage-shell">
     <!-- 07 Frameless Diegetic Top HUD -->
     <header class="top-bar">
-      <!-- Top-Left: Hand-Inked War Pennant + Era + Framed Watercolor HP -->
+      <!-- Top-Left: Rolled Antique Parchment Ribbon + Jade-Teal Banner -->
       <div class="side-hud left-hud">
         <div class="flag-row">
-          <img class="faction-flag-img player-flag-img" src="assets/styles/pen/ui_flag_player.png" alt="" aria-hidden="true">
           <div class="side-meta">
             <div class="era-line">
               <strong id="player-era-label">石器时代</strong>
@@ -58,7 +57,7 @@
         </div>
       </div>
 
-      <!-- Top-Right: Enemy HP + Era + Hand-Inked Crimson War Pennant -->
+      <!-- Top-Right: Mirrored Rolled Antique Parchment Ribbon + Crimson Banner -->
       <div class="side-hud right-hud">
         <div class="flag-row right-flag-row">
           <div class="side-meta right-meta">
@@ -71,7 +70,6 @@
               <div class="hp-seg-overlay"></div>
             </div>
           </div>
-          <img class="faction-flag-img enemy-flag-img" src="assets/styles/pen/ui_flag_enemy.png" alt="" aria-hidden="true">
         </div>
       </div>
     </header>
@@ -149,10 +147,12 @@
         </button>
       </div>
 
-      <!-- Zone 2 (Center): 3 Frameless Transparent Cutout Warriors on Angled Slanted Ribbons -->
+      <span class="dock-brass-sep" aria-hidden="true"></span>
+
+      <!-- Zone 2 (Center): 3 Ornate Antique Parchment Collectible Unit Cards -->
       <div class="unit-strip" id="unit-strip">
         <button class="unit-btn" data-slot="0" type="button">
-          <canvas width="108" height="84"></canvas>
+          <canvas width="104" height="92"></canvas>
           <span class="cd-overlay" hidden></span>
           <div class="unit-ribbon">
             <span class="ribbon-fill"></span>
@@ -162,7 +162,7 @@
           <kbd>1</kbd>
         </button>
         <button class="unit-btn" data-slot="1" type="button">
-          <canvas width="108" height="84"></canvas>
+          <canvas width="104" height="92"></canvas>
           <span class="cd-overlay" hidden></span>
           <div class="unit-ribbon">
             <span class="ribbon-fill"></span>
@@ -172,7 +172,7 @@
           <kbd>2</kbd>
         </button>
         <button class="unit-btn" data-slot="2" type="button">
-          <canvas width="108" height="84"></canvas>
+          <canvas width="104" height="92"></canvas>
           <span class="cd-overlay" hidden></span>
           <div class="unit-ribbon">
             <span class="ribbon-fill"></span>
@@ -182,6 +182,8 @@
           <kbd>3</kbd>
         </button>
       </div>
+
+      <span class="dock-brass-sep" aria-hidden="true"></span>
 
       <!-- Zone 3 (Right): Hand-Inked Watchtower Crest (3-Slot Pips) + Meta Special (Hidden until unlocked!) -->
       <div class="right-actions">

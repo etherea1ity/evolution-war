@@ -481,61 +481,62 @@ window.EVO_RENDER = (() => {
         drawTurretWeapon(ctx, t, pos.x, pos.y, dir, isPlayer, tNow);
       } else if (isPlayer && state.phase === 'playing') {
         if (isUnlocked) {
-          // Clean clickable antique parchment '+' turret pad!
-          const pulse = 1 + Math.sin(tNow * 4.5 + slot) * 0.06;
+          // Restrained antique brass-parchment build medallion tucked cleanly on the castle roof (ZERO wireframe gizmo!)
+          const pulse = isHovered || isSelected ? 1.08 : 1 + Math.sin(tNow * 3.6 + slot) * 0.04;
           ctx.save();
-          ctx.translate(pos.x, pos.y - 14);
+          ctx.translate(pos.x, pos.y - 10);
           ctx.scale(pulse, pulse);
-          ctx.fillStyle = isSelected ? '#f6d87a' : isHovered ? '#faecc6' : 'rgba(246, 236, 212, 0.92)';
-          ctx.strokeStyle = isSelected ? '#9c3424' : INK;
-          ctx.lineWidth = isSelected ? 3.0 : 2.2;
-          ctx.beginPath(); ctx.arc(0, 0, 14, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-          ctx.strokeStyle = INK; ctx.lineWidth = 2.6;
+          ctx.globalAlpha = isSelected || isHovered ? 0.98 : 0.82;
+          ctx.fillStyle = isSelected ? '#f2cc6a' : isHovered ? '#faecc6' : '#f1dfb8';
+          ctx.strokeStyle = isSelected ? '#96261d' : '#3a271a';
+          ctx.lineWidth = isSelected ? 2.6 : 2.0;
+          ctx.beginPath(); ctx.arc(0, 0, 12.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.strokeStyle = 'rgba(138, 102, 54, 0.55)'; ctx.lineWidth = 1.0;
+          ctx.beginPath(); ctx.arc(0, 0, 9.6, 0, Math.PI * 2); ctx.stroke();
+          ctx.strokeStyle = '#362418'; ctx.lineWidth = 2.2;
           ctx.beginPath();
-          ctx.moveTo(-5.5, 0); ctx.lineTo(5.5, 0);
-          ctx.moveTo(0, -5.5); ctx.lineTo(0, 5.5);
+          ctx.moveTo(-4.5, 0); ctx.lineTo(4.5, 0);
+          ctx.moveTo(0, -4.5); ctx.lineTo(0, 4.5);
           ctx.stroke();
           if (isHovered || isSelected) {
-            ctx.fillStyle = 'rgba(250, 240, 216, 0.94)';
+            ctx.fillStyle = 'rgba(250, 240, 216, 0.95)';
             ctx.strokeStyle = '#362418';
             ctx.lineWidth = 1.5;
-            rr(ctx, 20, -11, 56, 22, 2); ctx.fill(); ctx.stroke();
+            rr(ctx, 18, -11, 56, 22, 2); ctx.fill(); ctx.stroke();
             ctx.fillStyle = '#2b1c12';
             ctx.font = '900 11px "Songti SC", "Microsoft YaHei", serif';
             ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-            ctx.fillText('筑城防', 48, 0.5);
+            ctx.fillText('筑城防', 46, 0.5);
           }
           ctx.restore();
-        } else if (slot === camp.unlockedSlots) {
-          // Next upward expandable tower tier — subtle dotted upward scaffold ghost + '扩' pad!
+        } else if (slot === camp.unlockedSlots && (isHovered || isSelected || state.selectedTurretSlot >= 0)) {
+          // Next upward expandable tower tier ONLY reveals gently when inspecting/hovering turret rack (ZERO floating box in trees!)
           const lowerPos = getTurretSlotPos(side, slot - 1);
           const tierH = lowerPos.y - pos.y;
           ctx.save();
           ctx.translate(pos.x, pos.y);
-          ctx.strokeStyle = isSelected || isHovered ? 'rgba(46, 32, 22, 0.72)' : 'rgba(46, 32, 22, 0.34)';
-          ctx.lineWidth = 1.8;
+          ctx.strokeStyle = isSelected || isHovered ? 'rgba(64, 44, 28, 0.65)' : 'rgba(64, 44, 28, 0.34)';
+          ctx.lineWidth = 1.5;
           ctx.setLineDash([4, 4]);
-          ctx.strokeRect(-26, -2, 52, tierH);
+          ctx.strokeRect(-24, -2, 48, tierH);
           ctx.setLineDash([]);
-          ctx.translate(0, -14);
-          ctx.fillStyle = isSelected || isHovered ? 'rgba(246, 236, 212, 0.94)' : 'rgba(246, 236, 212, 0.62)';
-          ctx.strokeStyle = isSelected || isHovered ? INK : 'rgba(36, 27, 23, 0.62)';
-          ctx.lineWidth = 2.0;
-          ctx.setLineDash([4, 3]);
-          ctx.beginPath(); ctx.arc(0, 0, 13, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-          ctx.setLineDash([]);
-          ctx.fillStyle = INK;
-          ctx.font = '900 10px system-ui, sans-serif';
+          ctx.translate(0, -10);
+          ctx.fillStyle = isSelected || isHovered ? '#faecc6' : 'rgba(246, 234, 206, 0.88)';
+          ctx.strokeStyle = isSelected || isHovered ? '#96261d' : '#3a271a';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath(); ctx.arc(0, 0, 12, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#362418';
+          ctx.font = '900 10px "Songti SC", serif';
           ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
           ctx.fillText('扩', 0, 0.5);
           if (isHovered || isSelected) {
-            ctx.fillStyle = 'rgba(250, 240, 216, 0.94)';
+            ctx.fillStyle = 'rgba(250, 240, 216, 0.95)';
             ctx.strokeStyle = '#362418';
             ctx.lineWidth = 1.5;
-            rr(ctx, 19, -11, 66, 22, 2); ctx.fill(); ctx.stroke();
+            rr(ctx, 17, -11, 66, 22, 2); ctx.fill(); ctx.stroke();
             ctx.fillStyle = '#8f261b';
             ctx.font = '900 11px "Songti SC", "Microsoft YaHei", serif';
-            ctx.fillText('向上扩建', 52, 0.5);
+            ctx.fillText('向上扩建', 50, 0.5);
           }
           ctx.restore();
         }
