@@ -219,11 +219,14 @@ window.EVO_ENGINE = (() => {
       : scaledBase;
 
     const isPlayer = side === 'player';
-    const x = isPlayer ? FIELD.leftCastleX + 68 : FIELD.rightCastleX - 68;
-    const roadSpan = FIELD.roadBottom - FIELD.roadTop;
-    const y = isBoss
-      ? FIELD.roadTop + roadSpan * 0.5
-      : FIELD.roadTop + 26 + Math.random() * (roadSpan - 52);
+    // Spawn directly at the castle front doorway threshold, then fan smoothly onto assigned road lane!
+    const x = isPlayer ? FIELD.leftCastleX + 36 : FIELD.rightCastleX - 36;
+    const roadMinY = FIELD.roadTop + 40;
+    const roadMaxY = FIELD.roadBottom - 10;
+    const y = 478 + (Math.random() - 0.5) * 14;
+    const targetY = isBoss
+      ? Math.round((roadMinY + roadMaxY) * 0.52)
+      : roadMinY + Math.random() * (roadMaxY - roadMinY);
 
     const maxShield = def.shieldMax || 0;
     const unit = {
@@ -236,9 +239,10 @@ window.EVO_ENGINE = (() => {
       eraIndex: def.eraIndex,
       x,
       y,
-      z: 4,
-      vx: isPlayer ? 28 : -28,
-      vz: 48,
+      targetY,
+      z: 0,
+      vx: isPlayer ? 18 : -18,
+      vz: 0,
       hp: def.hp,
       maxHp: def.hp,
       shield: maxShield,
@@ -474,6 +478,7 @@ window.EVO_ENGINE = (() => {
     state.stats.evolutions++;
 
     AUDIO.setBgmEra(p.era);
+    state.eraWave = { era: p.era, progress: 0 };
     addVfx(state, 'evoBurst', FIELD.leftCastleX, FIELD.roadTop - 15, { life: 0.95, color: newEra.accent });
     addShake(state, 15);
     addHitstop(state, 0.08);
@@ -980,6 +985,10 @@ window.EVO_ENGINE = (() => {
       state.banner.timer -= dt;
       if (state.banner.timer <= 0) state.banner = null;
     }
+    if (state.eraWave) {
+      state.eraWave.progress += dt * 0.85;
+      if (state.eraWave.progress >= 1.15) state.eraWave = null;
+    }
 
     // Smooth camera ease if target set (supports negative/extended camTargetX on narrow cover viewports!)
     if (state.camTargetX !== null) {
@@ -1135,7 +1144,7 @@ window.EVO_ENGINE = (() => {
             u.x -= u.dir * (minGap - gap) * Math.min(1, dt * 5);
           }
         }
-        u.y = Math.max(FIELD.roadTop + 18, Math.min(FIELD.roadBottom - 18, u.y));
+        u.y = Math.max(FIELD.roadTop + 40, Math.min(FIELD.roadBottom - 10, u.y));
 
         if ((inUnitRange || inCastleRange) && u.attackTimer <= 0) {
           const wDur = u.def.weapon === 'sling' ? 0.32
@@ -1166,6 +1175,12 @@ window.EVO_ENGINE = (() => {
         if (target && !isRangedRole && Math.abs(target.x - u.x) < 190) {
           const dy = target.y - u.y;
           u.y += Math.sign(dy) * Math.min(Math.abs(dy), 72 * dt);
+        } else if (typeof u.targetY === 'number') {
+          // Smoothly fan out from the castle doorway onto the unit's assigned road lane!
+          const dy = u.targetY - u.y;
+          if (Math.abs(dy) > 1.5) {
+            u.y += Math.sign(dy) * Math.min(Math.abs(dy), 58 * dt);
+          }
         }
 
         for (const friend of state.units) {
@@ -1179,7 +1194,7 @@ window.EVO_ENGINE = (() => {
             u.y += (dy / d) * 42 * dt;
           }
         }
-        u.y = Math.max(FIELD.roadTop + 18, Math.min(FIELD.roadBottom - 18, u.y));
+        u.y = Math.max(FIELD.roadTop + 40, Math.min(FIELD.roadBottom - 10, u.y));
       }
     }
 

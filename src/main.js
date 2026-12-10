@@ -1049,6 +1049,28 @@
       ENGINE.deployUnit(state, 1);
       for (let i = 0; i < 120; i++) ENGINE.step(state, 0.05);
       openTurretPopover(0);
+    } else if (demo === 'bronze') {
+      launchFromWorld({ place: jp, stage: jp.stages[0], equippedSpecial: null });
+      state.player.era = 1; state.enemy.era = 1;
+      state.player.energy = 320;
+      ENGINE.deployUnit(state, 0);
+      ENGINE.deployUnit(state, 1);
+      ENGINE.deployUnit(state, 2);
+      ENGINE.spawnUnit(state, 'enemy', 'shieldman');
+      ENGINE.spawnUnit(state, 'enemy', 'axeman');
+      state.units[3].x = 760; state.units[4].x = 840;
+      for (let i = 0; i < 45; i++) ENGINE.step(state, 0.05);
+    } else if (demo === 'gunpowder') {
+      launchFromWorld({ place: jp, stage: jp.stages[0], equippedSpecial: null });
+      state.player.era = 3; state.enemy.era = 3;
+      state.player.energy = 520;
+      ENGINE.deployUnit(state, 0);
+      ENGINE.deployUnit(state, 1);
+      ENGINE.deployUnit(state, 2);
+      ENGINE.spawnUnit(state, 'enemy', 'pikeman');
+      ENGINE.spawnUnit(state, 'enemy', 'grenadier');
+      state.units[3].x = 780; state.units[4].x = 860;
+      for (let i = 0; i < 45; i++) ENGINE.step(state, 0.05);
     } else if (demo === 'feudal') {
       launchFromWorld({ place: jp, stage: jp.stages[0], equippedSpecial: null });
       state.player.era = 2;

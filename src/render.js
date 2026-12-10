@@ -715,10 +715,13 @@ window.EVO_RENDER = (() => {
       if (u.dead) continue;
       const fullHp = u.hp >= u.maxHp && (u.maxShield <= 0 || u.shield >= u.maxShield);
       const roadT = Math.max(0, Math.min(1, (u.y - FIELD.roadTop) / (FIELD.roadBottom - FIELD.roadTop)));
-      const persp = 0.86 + roadT * 0.22;
-      const w = (u.isBoss ? 68 : 34) * Math.min(1.22, u.def.scale);
-      const h = u.isBoss ? 6.0 : 3.4;
-      const barY = u.y - (u.z || 0) - 86 * u.def.scale * persp - (u.isBoss ? 18 : 6);
+      const persp = 0.88 + roadT * 0.20;
+      const w = (u.isBoss ? 66 : 34) * Math.min(1.20, u.def.scale);
+      const h = u.isBoss ? 5.8 : 3.4;
+      const headTop = (CHIBI && CHIBI.getUnitHeadTopY)
+        ? CHIBI.getUnitHeadTopY(u)
+        : (u.y - (u.z || 0) - 88 * u.def.scale * persp);
+      const barY = headTop - (u.isBoss ? 14 : 9);
 
       ctx.save();
       ctx.globalAlpha = (!u.isBoss && fullHp) ? 0.56 : 0.96;
@@ -934,17 +937,265 @@ window.EVO_RENDER = (() => {
     }
   }
 
+  // 7-Era Dynamic Battlefield Atmosphere & Scenery Progression
+  // Preserves exact 1760x720 road/mountain layout while visibly transforming lighting, wall props & sky per era!
+  const BRAZIER_XS = [322, 535, 748, 962, 1175, 1388, 1598];
+
+  function drawEraAtmosphereAndProps(ctx, era, tNow) {
+    // 1. Sky & Terrain Lighting Wash (Distinct palette mood for each of the 7 eras!)
+    ctx.save();
+    if (era === 1) {
+      // Era 1 (弥生·青铜): Warm golden sunrise over the ridge + sunlit amber road!
+      const sky = ctx.createLinearGradient(0, 0, 0, 390);
+      sky.addColorStop(0, 'rgba(248, 188, 86, 0.30)');
+      sky.addColorStop(0.55, 'rgba(255, 212, 126, 0.16)');
+      sky.addColorStop(1, 'rgba(246, 200, 110, 0.06)');
+      ctx.globalCompositeOperation = 'screen';
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, FIELD.width, 410);
+    } else if (era === 2) {
+      // Era 2 (战国·武士): Dramatic autumn vermilion-amber sunset sky!
+      const sky = ctx.createLinearGradient(0, 0, 0, 380);
+      sky.addColorStop(0, 'rgba(186, 62, 42, 0.30)');
+      sky.addColorStop(0.55, 'rgba(232, 126, 64, 0.22)');
+      sky.addColorStop(1, 'rgba(210, 110, 56, 0.04)');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, FIELD.width, 395);
+    } else if (era === 3) {
+      // Era 3 (幕末·铁炮): Moody indigo-ochre black-powder storm dusk!
+      const sky = ctx.createLinearGradient(0, 0, 0, 400);
+      sky.addColorStop(0, 'rgba(34, 48, 76, 0.36)');
+      sky.addColorStop(0.6, 'rgba(92, 74, 58, 0.18)');
+      sky.addColorStop(1, 'rgba(64, 54, 44, 0.06)');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, FIELD.width, 410);
+    } else if (era === 4) {
+      // Era 4 (大正·钢铁工业): Overcast industrial sepia-slate haze + distant factory chimneys!
+      const sky = ctx.createLinearGradient(0, 0, 0, 410);
+      sky.addColorStop(0, 'rgba(56, 58, 62, 0.38)');
+      sky.addColorStop(0.65, 'rgba(116, 102, 86, 0.22)');
+      sky.addColorStop(1, 'rgba(84, 76, 68, 0.08)');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, FIELD.width, 420);
+      // Distant industrial brick smokestacks & rising charcoal smoke behind the mountains!
+      const stacks = [420, 456, 860, 892, 1280, 1316];
+      for (let i = 0; i < stacks.length; i++) {
+        const sx = stacks[i];
+        const sh = 58 + (i % 2) * 18;
+        const sy = 258;
+        ctx.fillStyle = 'rgba(54, 46, 44, 0.72)';
+        ctx.strokeStyle = 'rgba(36, 27, 23, 0.65)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(sx - 6, sy); ctx.lineTo(sx - 4, sy - sh);
+        ctx.lineTo(sx + 4, sy - sh); ctx.lineTo(sx + 6, sy);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        // Drifting smoke plume
+        for (let k = 0; k < 3; k++) {
+          const ph = (tNow * 0.35 + i * 0.27 + k * 0.33) % 1;
+          ctx.fillStyle = `rgba(98, 92, 88, ${(1 - ph) * 0.24})`;
+          ctx.beginPath();
+          ctx.arc(sx + ph * 46, sy - sh - 6 - ph * 34, 7 + ph * 14, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    } else if (era === 5) {
+      // Era 5 (现代·重装防卫): Crisp cool steel-blue tactical daylight + sweeping sky searchlights!
+      const sky = ctx.createLinearGradient(0, 0, 0, 390);
+      sky.addColorStop(0, 'rgba(66, 124, 168, 0.26)');
+      sky.addColorStop(0.6, 'rgba(130, 178, 206, 0.14)');
+      sky.addColorStop(1, 'rgba(120, 152, 168, 0.04)');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, FIELD.width, 400);
+      // Subtle atmospheric radar / spotlight cones sweeping across upper sky
+      ctx.globalCompositeOperation = 'screen';
+      for (const [bx, spd, dir] of [[440, 0.42, 1], [1320, 0.36, -1]]) {
+        const ang = Math.sin(tNow * spd) * 0.32 * dir;
+        ctx.save();
+        ctx.translate(bx, 310);
+        ctx.rotate(ang);
+        const beam = ctx.createLinearGradient(0, 0, 0, -290);
+        beam.addColorStop(0, 'rgba(176, 228, 245, 0.14)');
+        beam.addColorStop(1, 'rgba(176, 228, 245, 0)');
+        ctx.fillStyle = beam;
+        ctx.beginPath();
+        ctx.moveTo(-8, 0); ctx.lineTo(-56, -290); ctx.lineTo(56, -290); ctx.lineTo(8, 0);
+        ctx.closePath(); ctx.fill();
+        ctx.restore();
+      }
+    } else if (era === 6) {
+      // Era 6 (浮世·神域幻想): Ethereal deep Ukiyo-e indigo-jade starlit twilight + swirling painted clouds!
+      const sky = ctx.createLinearGradient(0, 0, 0, 410);
+      sky.addColorStop(0, 'rgba(18, 46, 78, 0.44)');
+      sky.addColorStop(0.55, 'rgba(34, 108, 118, 0.22)');
+      sky.addColorStop(1, 'rgba(54, 146, 142, 0.05)');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, FIELD.width, 420);
+      // Glowing painted Ukiyo-e golden moon halo in upper sky
+      ctx.globalCompositeOperation = 'screen';
+      const mg = ctx.createRadialGradient(900, 95, 10, 900, 95, 160);
+      mg.addColorStop(0, 'rgba(164, 246, 236, 0.28)');
+      mg.addColorStop(0.5, 'rgba(246, 214, 126, 0.14)');
+      mg.addColorStop(1, 'rgba(246, 214, 126, 0)');
+      ctx.fillStyle = mg;
+      ctx.beginPath(); ctx.arc(900, 95, 160, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+
+    // 2. Era-Matched Wall Props along the 7 Stone Wall Pillars (Transforms the parapet architecture per era!)
+    ctx.save();
+    for (let i = 0; i < BRAZIER_XS.length; i++) {
+      const bx = BRAZIER_XS[i];
+      const by = 292;
+      const sway = Math.sin(tNow * 3.4 + i * 1.1) * 3.2;
+
+      if (era === 1) {
+        // Bronze Age: Ceremonial bronze-gold sun pennants flanking the wall pillars!
+        const px = bx + 36;
+        ctx.strokeStyle = INK; ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.moveTo(px, by + 30); ctx.lineTo(px, by - 46); ctx.stroke();
+        poly(ctx, [[px, by - 44], [px + 20, by - 40], [px + 18 + sway, by - 8], [px + 9 + sway * 0.6, by - 14], [px + sway * 0.4, by - 8]], '#d9a442', INK, 1.8);
+        ctx.fillStyle = '#2e8b82';
+        ctx.beginPath(); ctx.arc(px + 10 + sway * 0.35, by - 27, 4.2, 0, Math.PI * 2); ctx.fill();
+      } else if (era === 2) {
+        // Sengoku Samurai: Tall Japanese clan sashimono war flags along the stone parapet!
+        const px = bx + 38;
+        ctx.strokeStyle = INK; ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.moveTo(px, by + 30); ctx.lineTo(px, by - 58); ctx.lineTo(px + 22, by - 56); ctx.stroke();
+        const isLeftHalf = i < 4;
+        poly(ctx, [[px, by - 56], [px + 22, by - 54], [px + 21 + sway, by - 12], [px + sway * 0.4, by - 14]], isLeftHalf ? '#f3e7c8' : '#b8382e', INK, 1.8);
+        ctx.fillStyle = isLeftHalf ? '#2b827a' : '#f2ca5c';
+        ctx.beginPath(); ctx.arc(px + 11 + sway * 0.35, by - 36, 4.8, 0, Math.PI * 2); ctx.fill();
+      } else if (era === 3) {
+        // Bakumatsu Gunpowder: Hanging wrought-iron red paper lanterns glowing on the parapet!
+        const px = bx + 34;
+        ctx.strokeStyle = INK; ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.moveTo(px, by + 28); ctx.lineTo(px, by - 40); ctx.lineTo(px + 14, by - 40); ctx.stroke();
+        ctx.fillStyle = '#d65238'; ctx.strokeStyle = INK; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.ellipse(px + 14 + sway * 0.25, by - 26, 7.5, 10, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      } else if (era === 4) {
+        // Industrial Steel: Riveted iron posts + coiled barbed wire strung between wall pillars!
+        if (i < BRAZIER_XS.length - 1) {
+          const nx = BRAZIER_XS[i + 1];
+          ctx.strokeStyle = 'rgba(42, 36, 34, 0.78)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(bx + 18, by + 8); ctx.lineTo(nx - 18, by + 8);
+          ctx.moveTo(bx + 18, by + 18); ctx.lineTo(nx - 18, by + 18);
+          ctx.stroke();
+          // Coiled wire loops
+          for (let wx = bx + 32; wx < nx - 26; wx += 22) {
+            ctx.beginPath(); ctx.arc(wx, by + 13, 6.5, 0, Math.PI * 2); ctx.stroke();
+          }
+        }
+      } else if (era === 5) {
+        // Modern Armor: Hand-inked olive-steel sandbag/armor plates tucked along low stone wall (muted & crosshatched!)
+        if (i < BRAZIER_XS.length - 1) {
+          const mx = (bx + BRAZIER_XS[i + 1]) * 0.5;
+          ctx.globalAlpha = 0.78;
+          poly(ctx, [[mx - 40, by + 24], [mx - 36, by + 8], [mx + 36, by + 8], [mx + 40, by + 24]], '#6b756e', INK, 1.5);
+          ctx.strokeStyle = 'rgba(36, 27, 23, 0.32)'; ctx.lineWidth = 1.0;
+          for (let hx = mx - 30; hx <= mx + 30; hx += 10) {
+            ctx.beginPath(); ctx.moveTo(hx, by + 10); ctx.lineTo(hx - 4, by + 22); ctx.stroke();
+          }
+          ctx.globalAlpha = 1;
+        }
+      } else if (era === 6) {
+        // Surreal Future: Miniature vermilion spirit torii lanterns hovering above the stone pillars!
+        const bob = Math.sin(tNow * 2.8 + i) * 3;
+        const tx = bx;
+        const ty = by - 26 + bob;
+        poly(ctx, [[tx - 16, ty - 14], [tx + 16, ty - 14], [tx + 13, ty - 9], [tx - 13, ty - 9]], '#c94034', INK, 1.5);
+        poly(ctx, [[tx - 10, ty - 9], [tx - 7, ty + 10], [tx - 11, ty + 10]], '#c94034', INK, 1.3);
+        poly(ctx, [[tx + 10, ty - 9], [tx + 7, ty + 10], [tx + 11, ty + 10]], '#c94034', INK, 1.3);
+        ctx.fillStyle = '#7ce8df';
+        ctx.beginPath(); ctx.arc(tx, ty - 2, 4.2, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    ctx.restore();
+
+    // 3. Soft breathing torchlight / spirit-lantern glow pools along wall pillars!
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    const glowCore = era === 6 ? 'rgba(110, 238, 224, 0.28)' : era === 5 ? 'rgba(176, 224, 245, 0.16)' : 'rgba(255, 206, 118, 0.22)';
+    const glowMid = era === 6 ? 'rgba(46, 180, 174, 0.11)' : era === 5 ? 'rgba(110, 176, 210, 0.07)' : 'rgba(235, 162, 74, 0.09)';
+    for (let i = 0; i < BRAZIER_XS.length; i++) {
+      const bx = BRAZIER_XS[i];
+      const by = 278;
+      const flicker = 0.88 + Math.sin(tNow * 5.2 + i * 1.9) * 0.12;
+      const grad = ctx.createRadialGradient(bx, by, 4, bx, by, 92 * flicker);
+      grad.addColorStop(0, glowCore);
+      grad.addColorStop(0.45, glowMid);
+      grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(bx, by, 92 * flicker, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawEraAmbientParticles(ctx, era, tNow) {
+    ctx.save();
+    if (era === 2) {
+      // Era 2 (战国·武士): Gentle drifting Japanese Sakura Cherry Blossom petals (桜吹雪)!
+      for (let m = 0; m < 26; m++) {
+        const mx = ((m * 97 + tNow * (24 + (m % 5) * 6)) % (FIELD.width + 40)) - 20;
+        const my = ((m * 53 + tNow * (16 + (m % 4) * 5)) % 460) + 40;
+        const rot = tNow * 2.2 + m * 1.7;
+        ctx.save();
+        ctx.translate(mx, my);
+        ctx.rotate(rot);
+        ctx.globalAlpha = 0.72;
+        ctx.fillStyle = m % 3 === 0 ? '#f8c8d2' : '#f4dce0';
+        ctx.strokeStyle = 'rgba(130, 56, 68, 0.42)';
+        ctx.lineWidth = 0.9;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 4.6, 2.5, 0, 0, Math.PI * 2);
+        ctx.fill(); ctx.stroke();
+        ctx.restore();
+      }
+    } else if (era === 6) {
+      // Era 6 (浮世·神域幻想): Floating golden/cyan spirit wisps & drifting calligraphy paper talismans!
+      for (let m = 0; m < 22; m++) {
+        const mx = ((m * 107 + tNow * (14 + (m % 4) * 4)) % (FIELD.width - 80)) + 40;
+        const my = 95 + ((m * 43) % 280) + Math.sin(tNow * 2.1 + m * 1.4) * 18;
+        ctx.globalAlpha = 0.38 + (Math.sin(tNow * 3.2 + m) * 0.5 + 0.5) * 0.42;
+        ctx.fillStyle = m % 2 === 0 ? '#86f2e8' : '#f6d87a';
+        ctx.beginPath();
+        ctx.arc(mx, my, m % 3 === 0 ? 2.8 : 1.9, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else {
+      // Era 0/1/3/4/5: Golden embers, sunlit motes, or drifting industrial ash!
+      const colA = era === 1 ? '#ffe68a' : era === 4 ? '#78726c' : era === 5 ? '#d8eef8' : '#ffe09c';
+      const colB = era === 1 ? '#f8d274' : era === 4 ? '#a69e94' : era === 5 ? '#f0f5f8' : '#f7e5bc';
+      for (let m = 0; m < 18; m++) {
+        const mx = ((m * 113 + tNow * (11 + (m % 4) * 3)) % (FIELD.width - 80)) + 40;
+        const my = 110 + ((m * 47) % 245) + Math.sin(tNow * 1.6 + m * 1.3) * 14;
+        const ma = 0.22 + (Math.sin(tNow * 2.8 + m * 2.1) * 0.5 + 0.5) * 0.34;
+        ctx.globalAlpha = ma;
+        ctx.fillStyle = m % 3 === 0 ? colA : colB;
+        ctx.beginPath();
+        ctx.arc(mx, my, m % 3 === 0 ? 2.1 : 1.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+
   function render(ctx, state) {
     const tNow = performance.now() * 0.001;
     const maxCam = Math.max(0, FIELD.width - FIELD.viewWidth);
     const camX = Math.max(0, Math.min(maxCam, state.camX || 0));
+    const curEra = (state.player && typeof state.player.era === 'number') ? state.player.era : 0;
 
     ctx.save();
     if (state.shake > 0.2) {
       ctx.translate((Math.random() - 0.5) * state.shake, (Math.random() - 0.5) * state.shake);
     }
 
-    // ---- WORLD SPACE (2200×720 Scrollable Battlefield) ----
+    // ---- WORLD SPACE (1760×720 Scrollable Battlefield) ----
     ctx.save();
     ctx.translate(-Math.round(camX), 0);
 
@@ -956,24 +1207,23 @@ window.EVO_RENDER = (() => {
       ctx.fillRect(0, 0, FIELD.width, FIELD.height);
     }
 
-    // Painterly Depth Layer 1: Soft breathing warm amber torchlight glow pools around stone wall braziers!
-    ctx.save();
-    ctx.globalCompositeOperation = 'screen';
-    const brazierXs = [322, 535, 748, 962, 1175, 1388, 1598];
-    for (let i = 0; i < brazierXs.length; i++) {
-      const bx = brazierXs[i];
-      const by = 278;
-      const flicker = 0.88 + Math.sin(tNow * 5.2 + i * 1.9) * 0.12;
-      const grad = ctx.createRadialGradient(bx, by, 4, bx, by, 92 * flicker);
-      grad.addColorStop(0, 'rgba(255, 206, 118, 0.22)');
-      grad.addColorStop(0.45, 'rgba(235, 162, 74, 0.09)');
-      grad.addColorStop(1, 'rgba(235, 162, 74, 0)');
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.arc(bx, by, 92 * flicker, 0, Math.PI * 2);
-      ctx.fill();
+    // 7-Era Dynamic Battlefield Atmosphere, Sky Wash, Wall Architecture Props & Torch/Lantern Pools!
+    drawEraAtmosphereAndProps(ctx, curEra, tNow);
+
+    // Sweeping Golden-Ink Evolution Light Wave across the battlefield when evolving eras!
+    if (state.eraWave && state.eraWave.progress < 1.1) {
+      const wx = state.eraWave.progress * FIELD.width;
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      const wg = ctx.createLinearGradient(wx - 220, 0, wx + 90, 0);
+      wg.addColorStop(0, 'rgba(248, 214, 120, 0)');
+      wg.addColorStop(0.65, 'rgba(255, 224, 134, 0.34)');
+      wg.addColorStop(0.92, 'rgba(255, 246, 206, 0.52)');
+      wg.addColorStop(1, 'rgba(255, 246, 206, 0)');
+      ctx.fillStyle = wg;
+      ctx.fillRect(wx - 220, 0, 310, FIELD.height);
+      ctx.restore();
     }
-    ctx.restore();
 
     // Castles + 3-Slot Turrets
     drawStageCastleAndTurrets(ctx, state, 'player', tNow);
@@ -998,19 +1248,8 @@ window.EVO_RENDER = (() => {
     drawUnitHealthBars(ctx, state);
     drawEffects(ctx, state);
 
-    // Painterly Depth Layer 2: Gentle drifting twilight firefly embers / warm parchment dust motes!
-    ctx.save();
-    for (let m = 0; m < 18; m++) {
-      const mx = ((m * 113 + tNow * (11 + (m % 4) * 3)) % (FIELD.width - 80)) + 40;
-      const my = 110 + ((m * 47) % 245) + Math.sin(tNow * 1.6 + m * 1.3) * 14;
-      const ma = 0.22 + (Math.sin(tNow * 2.8 + m * 2.1) * 0.5 + 0.5) * 0.34;
-      ctx.globalAlpha = ma;
-      ctx.fillStyle = m % 3 === 0 ? '#ffe09c' : '#f7e5bc';
-      ctx.beginPath();
-      ctx.arc(mx, my, m % 3 === 0 ? 2.0 : 1.4, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.restore();
+    // Painterly Depth Layer 2: Era-matched ambient particles (Embers, Sakura Petals, Ash, Spirit Wisps)!
+    drawEraAmbientParticles(ctx, curEra, tNow);
 
     if (state.confetti && state.confetti.length > 0) {
       for (const cf of state.confetti) {
@@ -1068,7 +1307,7 @@ window.EVO_RENDER = (() => {
       const exit = Math.min(1, b.timer * 3);
       ctx.save();
       ctx.globalAlpha = Math.min(enter, exit);
-      ctx.translate(FIELD.viewWidth / 2, 118 - (1 - enter) * 14);
+      ctx.translate(FIELD.viewWidth / 2, 148 - (1 - enter) * 14);
       ctx.font = '900 20px Georgia, "Songti SC", serif';
       const w = Math.max(280, ctx.measureText(b.text).width + 64);
       // Warm hand-cut parchment strip with tapered ends & double sepia hairline rule!

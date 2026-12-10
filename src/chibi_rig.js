@@ -46,37 +46,93 @@ window.EVO_CHIBI = (() => {
   const readyCbs = [];
 
   // Hand-Inked Distinct-Face Transparent PNG Sprites ("一兵一脸" — ALL 21/21 units across all 7 eras!)
+  // Carefully calibrated heights so ALL 21 units share unified proportions relative to castle doorways:
+  //   Standard infantry ~86-96px | Heavy champions ~108-118px | Tanks ~86-98px | Origami Titan ~128px
   const UNIT_SPRITE_MANIFEST = {
     // True 8-Frame Hand-Inked Sprite Sheets (mode: 'anim': Row 0 = 4-frame Walk, Row 1 = 4-frame Combat Ready + Attack!)
-    // Sized cleanly so warriors look bold & heroic (~96-118px visible height on 720p road!)
-    clubman:       { src: 'assets/styles/pen/anim_clubman.png',        mode: 'anim', cols: 4, rows: 2, h: 172, oy: 12 },
-    slinger:       { src: 'assets/styles/pen/anim_slinger.png',        mode: 'anim', cols: 4, rows: 2, h: 174, oy: 12 },
-    brute:         { src: 'assets/styles/pen/anim_brute.png',          mode: 'anim', cols: 4, rows: 2, h: 196, oy: 12 },
+    clubman:       { src: 'assets/styles/pen/anim_clubman.png',        mode: 'anim', cols: 4, rows: 2, h: 152, oy: 8 },
+    slinger:       { src: 'assets/styles/pen/anim_slinger.png',        mode: 'anim', cols: 4, rows: 2, h: 154, oy: 8 },
+    brute:         { src: 'assets/styles/pen/anim_brute.png',          mode: 'anim', cols: 4, rows: 2, h: 146, oy: 8 },
     // Full-body hand-inked PNG sprites (mode: 'full')
-    shieldman:     { src: 'assets/styles/pen/unit_shieldman.png',      mode: 'full', h: 112, oy: 4  },
-    archer:        { src: 'assets/styles/pen/unit_archer_body.png',    mode: 'full', h: 114, oy: 4  },
-    axeman:        { src: 'assets/styles/pen/unit_axeman.png',         mode: 'full', h: 118, oy: 4  },
-    pikeman:       { src: 'assets/styles/pen/unit_pikeman.png',        mode: 'full', h: 136, oy: 4  },
-    musketeer:     { src: 'assets/styles/pen/unit_musketeer_body.png', mode: 'full', h: 114, oy: 4  },
-    grenadier:     { src: 'assets/styles/pen/unit_grenadier.png',      mode: 'full', h: 116, oy: 4  },
-    rifleman:      { src: 'assets/styles/pen/unit_rifleman.png',       mode: 'full', h: 112, oy: 4  },
-    mg_gunner:     { src: 'assets/styles/pen/unit_mg_gunner.png',      mode: 'full', h: 98,  oy: 4  },
-    light_tank:    { src: 'assets/styles/pen/unit_light_tank.png',     mode: 'tank', h: 92,  oy: 2  },
-    mbt_tank:      { src: 'assets/styles/pen/unit_mbt_tank.png',       mode: 'tank', h: 100, oy: 2  },
-    shikigami:     { src: 'assets/styles/pen/unit_shikigami.png',      mode: 'float', h: 112, oy: -4 },
-    onmyoji:       { src: 'assets/styles/pen/unit_onmyoji.png',        mode: 'float', h: 120, oy: -2 },
-    origami_titan: { src: 'assets/styles/pen/unit_origami_titan.png',  mode: 'float', h: 134, oy: -8 },
-    ashigaru:      { src: 'assets/styles/pen/unit_ashigaru.png',       mode: 'full', h: 114, oy: 4  },
-    samurai_bow:   { src: 'assets/styles/pen/unit_samurai_bow.png',    mode: 'full', h: 142, oy: 4  },
-    red_samurai:   { src: 'assets/styles/pen/unit_red_samurai.png',    mode: 'full', h: 136, oy: 4  },
+    shieldman:     { src: 'assets/styles/pen/unit_shieldman.png',      mode: 'full', h: 104, oy: 4  },
+    archer:        { src: 'assets/styles/pen/unit_archer_body.png',    mode: 'full', h: 116, oy: 4  },
+    axeman:        { src: 'assets/styles/pen/unit_axeman.png',         mode: 'full', h: 98,  oy: 4  },
+    pikeman:       { src: 'assets/styles/pen/unit_pikeman.png',        mode: 'full', h: 104, oy: 4  },
+    musketeer:     { src: 'assets/styles/pen/unit_musketeer_body.png', mode: 'full', h: 104, oy: 4  },
+    grenadier:     { src: 'assets/styles/pen/unit_grenadier.png',      mode: 'full', h: 100, oy: 4  },
+    rifleman:      { src: 'assets/styles/pen/unit_rifleman.png',       mode: 'full', h: 102, oy: 4  },
+    mg_gunner:     { src: 'assets/styles/pen/unit_mg_gunner.png',      mode: 'full', h: 94,  oy: 4  },
+    light_tank:    { src: 'assets/styles/pen/unit_light_tank.png',     mode: 'tank', h: 78,  oy: 2  },
+    mbt_tank:      { src: 'assets/styles/pen/unit_mbt_tank.png',       mode: 'tank', h: 84,  oy: 2  },
+    shikigami:     { src: 'assets/styles/pen/unit_shikigami.png',      mode: 'float', h: 100, oy: -4 },
+    onmyoji:       { src: 'assets/styles/pen/unit_onmyoji.png',        mode: 'float', h: 108, oy: -2 },
+    origami_titan: { src: 'assets/styles/pen/unit_origami_titan.png',  mode: 'float', h: 110, oy: -6 },
+    ashigaru:      { src: 'assets/styles/pen/unit_ashigaru.png',       mode: 'full', h: 102, oy: 4  },
+    samurai_bow:   { src: 'assets/styles/pen/unit_samurai_bow.png',    mode: 'full', h: 120, oy: 4  },
+    red_samurai:   { src: 'assets/styles/pen/unit_red_samurai.png',    mode: 'full', h: 104, oy: 4  },
     // Distinct-face upper-body hand-inked PNGs aligned accurately over crosshatched tactical boots
-    assault:       { src: 'assets/styles/pen/unit_assault.png',        mode: 'bust', h: 96, oy: -10, hipOx: -5  },
-    at_rocket:     { src: 'assets/styles/pen/unit_at_rocket.png',      mode: 'bust', h: 96, oy: -10, hipOx: 0   },
+    assault:       { src: 'assets/styles/pen/unit_assault.png',        mode: 'bust', h: 90, oy: -4, hipOx: -3  },
+    at_rocket:     { src: 'assets/styles/pen/unit_at_rocket.png',      mode: 'full', h: 94, oy: 4   },
   };
 
   const unitImgs = {};
   const unitEnemyCache = {};
+  const unitMetrics = {};
   let pendingUnitImgs = Object.keys(UNIT_SPRITE_MANIFEST).length;
+
+  // Measure TRUE non-transparent bounding box & head-top fraction once on load (for exact HP bar heights & crisp card portraits!)
+  function measureSpriteMetrics(img, meta) {
+    const w = img.naturalWidth;
+    const h = img.naturalHeight;
+    if (!w || !h) return null;
+    const isAnim = meta.mode === 'anim';
+    const fw = isAnim ? Math.floor(w / (meta.cols || 4)) : w;
+    const fh = isAnim ? Math.floor(h / (meta.rows || 2)) : h;
+
+    function scanRegion(rx, ry, rw, rh) {
+      const c = document.createElement('canvas');
+      c.width = rw; c.height = rh;
+      const g = c.getContext('2d');
+      g.drawImage(img, rx, ry, rw, rh, 0, 0, rw, rh);
+      try {
+        const d = g.getImageData(0, 0, rw, rh).data;
+        let minX = rw, minY = rh, maxX = -1, maxY = -1;
+        for (let y = 0; y < rh; y++) {
+          for (let x = 0; x < rw; x++) {
+            if (d[(y * rw + x) * 4 + 3] > 36) {
+              if (x < minX) minX = x;
+              if (x > maxX) maxX = x;
+              if (y < minY) minY = y;
+              if (y > maxY) maxY = y;
+            }
+          }
+        }
+        if (maxX >= minX && maxY >= minY) {
+          return { x: rx + minX, y: ry + minY, w: maxX - minX + 1, h: maxY - minY + 1, localMinY: minY, localMaxY: maxY };
+        }
+      } catch {
+        // Fallback for restricted canvas origins
+      }
+      return { x: rx, y: ry, w: rw, h: rh, localMinY: 0, localMaxY: rh - 1 };
+    }
+
+    // For anim sheets: walk height from Row 0 Col 0, heroic card portrait from Row 1 Col 0 (Combat Ready Stance!)
+    const standBox = scanRegion(0, 0, fw, fh);
+    const portRaw = isAnim ? scanRegion(0, fh, fw, fh) : standBox;
+    const visTopFrac = standBox.localMinY / fh;
+    const visHeightFrac = (fh - standBox.localMinY) / fh;
+
+    // Smart portrait framing: for tall full-body warriors (height > 1.05 * width), frame upper 76% (head + torso + weapon)
+    // For wider stances (shieldman, tanks, wide weapons), keep full tight silhouette so nothing is ever awkwardly cropped!
+    let pBox = { sx: portRaw.x, sy: portRaw.y, sw: portRaw.w, sh: portRaw.h };
+    if (meta.mode === 'full' || meta.mode === 'anim') {
+      const aspect = portRaw.h / Math.max(1, portRaw.w);
+      if (aspect > 1.08) {
+        pBox.sh = Math.round(portRaw.h * 0.78);
+      }
+    }
+    return { visTopFrac, visHeightFrac, pBox };
+  }
 
   // Clean subtle enemy distinction: ONLY shift teal/olive cloth headbands & armor accents to muted crimson!
   // For armored vehicles (light_tank / mbt_tank), keep natural warm steel-slate armor (NO bright red hull!)
@@ -121,6 +177,7 @@ window.EVO_CHIBI = (() => {
     im.onload = () => {
       unitImgs[uid] = im;
       unitEnemyCache[uid] = buildEnemyAccentCanvas(im, uid);
+      unitMetrics[uid] = measureSpriteMetrics(im, meta);
       pendingUnitImgs--;
       if (pendingUnitImgs <= 0) readyCbs.forEach(fn => fn());
     };
@@ -880,7 +937,7 @@ window.EVO_CHIBI = (() => {
       // Curated smooth stride sequences (skip duplicate/crouch frames for fluid natural march!)
       const WALK_SEQ = {
         clubman: [0, 1, 2, 1],
-        slinger: [0, 1, 3, 1],
+        slinger: [0, 1, 2, 3],
         brute:   [0, 1, 3, 1],
       };
 
@@ -959,19 +1016,21 @@ window.EVO_CHIBI = (() => {
       dynScX = 1 + strike * 0.08 - wind * 0.05;
       dynScY = 1 - strike * 0.06 + wind * 0.05;
     } else {
-      // Lively 2-beat springy march + expressive windup crouch & strike lunge/recoil!
-      bob = moving && fall === 0 ? stepBounce * 7.2 : Math.sin(idlePhase) * 1.6;
-      const walkLean = moving && fall === 0 ? 0.05 + walk * 0.075 : 0;
+      // Grounded 2-phase weight-transfer marching stride (natural foot-plant cadence, ZERO stiff pogo hopping!)
+      const strideBob = moving && fall === 0 ? stepBounce * 3.8 : Math.sin(idlePhase) * 1.3;
+      const strideSurge = moving && fall === 0 ? Math.sin(walkPhase * 2) * 1.6 : 0;
+      const walkLean = moving && fall === 0 ? 0.036 + walk * 0.038 : 0;
+      bob = strideBob;
       if (isRangedWeapon) {
-        tilt = walkLean - wind * 0.16 - strike * 0.14;
-        lungeX = -wind * 5 - strike * 9; // Ranged kickback recoil on shot!
-        dynScX = 1 - wind * 0.06 + strike * 0.07;
-        dynScY = 1 + wind * 0.06 - strike * 0.06;
+        tilt = walkLean - wind * 0.14 - strike * 0.12;
+        lungeX = strideSurge - wind * 4 - strike * 8; // Ranged kickback recoil on shot!
+        dynScX = 1 - wind * 0.05 + strike * 0.06 + (moving ? (0.5 - stepBounce) * 0.032 : 0);
+        dynScY = 1 + wind * 0.05 - strike * 0.05 + (moving ? (stepBounce - 0.5) * 0.038 : 0);
       } else {
-        tilt = walkLean - wind * 0.22 + strike * 0.28; // Deep melee backswing -> forward cleave!
-        lungeX = -wind * 9 + strike * 18;
-        dynScX = 1 - wind * 0.07 + strike * 0.12 + (moving ? (0.5 - stepBounce) * 0.05 : 0);
-        dynScY = 1 + wind * 0.07 - strike * 0.09 + (moving ? (stepBounce - 0.5) * 0.06 : 0);
+        tilt = walkLean - wind * 0.20 + strike * 0.24; // Grounded melee backswing -> forward cleave!
+        lungeX = strideSurge - wind * 8 + strike * 16;
+        dynScX = 1 - wind * 0.06 + strike * 0.10 + (moving ? (0.5 - stepBounce) * 0.035 : 0);
+        dynScY = 1 + wind * 0.06 - strike * 0.08 + (moving ? (stepBounce - 0.5) * 0.042 : 0);
       }
     }
 
@@ -1357,6 +1416,22 @@ window.EVO_CHIBI = (() => {
     ctx.restore();
   }
 
+  // Exact screen-space Y of the top of a unit's head/helmet so HP bars ALWAYS float cleanly above every unit!
+  function getUnitHeadTopY(u) {
+    const roadT = clamp((u.y - 392) / (514 - 392), 0, 1);
+    const persp = 0.88 + roadT * 0.20;
+    const baseScale = 0.90 * u.def.scale * persp * (u.isBoss ? 1.14 : 1.0);
+    const meta = UNIT_SPRITE_MANIFEST[u.def.id];
+    const metrics = unitMetrics[u.def.id];
+    if (meta) {
+      const visFrac = metrics ? metrics.visHeightFrac : (meta.mode === 'anim' ? 0.68 : 1.0);
+      const floatPad = meta.mode === 'float' ? 12 : 0;
+      const visH = meta.h * visFrac - (meta.oy || 0) + floatPad;
+      return u.y - (u.z || 0) - visH * baseScale;
+    }
+    return u.y - (u.z || 0) - 88 * baseScale;
+  }
+
   function drawPortrait(canvas, unitId, side = 'player') {
     if (!canvas) return false;
     const def = window.EVO_DATA.getUnitDef(unitId);
@@ -1366,40 +1441,32 @@ window.EVO_CHIBI = (() => {
     const h = canvas.height;
     ctx.clearRect(0, 0, w, h);
 
-    // Heroic close-up portrait framing (fills ornate collectible unit cards boldly & uniformly across all 21 units!)
+    // Tight auto-measured portrait framing (ALL 21/21 units fill the ornate card boldly, uniformly & centered!)
     const sp = unitImgs[unitId];
     const spMeta = UNIT_SPRITE_MANIFEST[unitId];
     if (sp && sp.complete && sp.naturalWidth > 0) {
-      if (spMeta && spMeta.mode === 'anim') {
+      const m = unitMetrics[unitId];
+      let sx = 0, sy = 0, sw = sp.naturalWidth, sh = sp.naturalHeight;
+      if (m && m.pBox) {
+        ({ sx, sy, sw, sh } = m.pBox);
+      } else if (spMeta && spMeta.mode === 'anim') {
         const fw = sp.naturalWidth / (spMeta.cols || 4);
         const fh = sp.naturalHeight / (spMeta.rows || 2);
-        // Use Combat Ready Stance (Row 1 Col 0) cropped tightly to heroic 3/4 upper-body + weapon!
-        const sx = fw * 0.08;
-        const sy = fh * 0.25;
-        const sw = fw * 0.78;
-        const sh = fh * 0.58;
-        const sc = Math.min((w - 2) / sw, (h + 4) / sh);
-        const dw = sw * sc;
-        const dh = sh * sc;
-        ctx.drawImage(sp, sx, fh + sy, sw, sh, (w - dw) * 0.5, h - dh + 4, dw, dh);
-        return true;
+        sx = fw * 0.14; sy = fh + fh * 0.24; sw = fw * 0.72; sh = fh * 0.64;
       }
-      if (spMeta && spMeta.mode === 'tank') {
-        const pad = 4;
-        const sc = Math.min((w - pad * 2) / sp.naturalWidth, (h - pad * 2) / sp.naturalHeight);
-        const dw = sp.naturalWidth * sc;
-        const dh = sp.naturalHeight * sc;
-        ctx.drawImage(sp, (w - dw) * 0.5, (h - dh) * 0.56, dw, dh);
-        return true;
-      }
-      // Heroic 3/4 close-up crop for full-body & bust warriors so every face & weapon reads bold & uniform!
-      const isFull = spMeta && spMeta.mode === 'full';
-      const sh = isFull ? sp.naturalHeight * 0.72 : sp.naturalHeight;
-      const sw = sp.naturalWidth;
-      const sc = Math.min((w + 4) / sw, (h + 4) / sh);
+
+      const padX = spMeta && spMeta.mode === 'tank' ? 5 : 4;
+      const padTop = spMeta && spMeta.mode === 'tank' ? 6 : 3;
+      const padBot = spMeta && spMeta.mode === 'tank' ? 6 : 2;
+      const sc = Math.min((w - padX * 2) / Math.max(1, sw), (h - padTop - padBot) / Math.max(1, sh));
       const dw = sw * sc;
       const dh = sh * sc;
-      ctx.drawImage(sp, 0, 0, sw, sh, (w - dw) * 0.5, h - dh + 4, dw, dh);
+      const dx = (w - dw) * 0.5;
+      // Tanks & wide floating icons center vertically; warriors anchor cleanly along the bottom nameplate edge!
+      const dy = (spMeta && (spMeta.mode === 'tank' || (sh / Math.max(1, sw) < 0.78)))
+        ? (h - dh) * 0.52
+        : (h - dh - padBot + 2);
+      ctx.drawImage(sp, sx, sy, sw, sh, dx, dy, dw, dh);
       return true;
     }
 
@@ -1443,5 +1510,5 @@ window.EVO_CHIBI = (() => {
     return true;
   }
 
-  return { onReady, drawUnit, drawPortrait };
+  return { onReady, drawUnit, drawPortrait, getUnitHeadTopY };
 })();
