@@ -2705,6 +2705,245 @@ body[data-style="pen"] .play-btn {
   }
   .pouch-art-img { width: 44px; height: 38px; }
   .income-art-img { width: 54px; height: 42px; }
-  .evo-crest-svg { width: 44px; height: 42px; }
+  .evo-art-img { width: 42px; height: 48px; }
   .tower-art-img { width: 40px; height: 48px; }
+}
+
+/* =====================================================================
+   GAME-UI-CRAFT & GAME-ART-DIRECTION FULL OVERHAUL (ALL 9 AUDIT POINTS!)
+   100% Unified Antique Japanese Dip-Pen & Warm Watercolor Parchment UI
+   ===================================================================== */
+
+/* 1. Hand-Inked Era Evolution Medallion PNG (100% identical craft to Gold Pouch & Income!) */
+.evo-art-img {
+  width: 50px;
+  height: 54px;
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(0 3px 5px rgba(38, 24, 12, 0.30));
+  transition: transform 0.14s ease, filter 0.16s ease;
+}
+.evo-art-btn:disabled .evo-art-img {
+  filter: saturate(0.58) brightness(0.94) drop-shadow(0 2px 3px rgba(38, 24, 12, 0.22));
+}
+.evo-art-btn.need-gold .evo-art-img {
+  filter: saturate(0.88) drop-shadow(0 3px 6px rgba(186, 122, 24, 0.38));
+}
+.evo-art-btn.ready .evo-art-img {
+  filter: drop-shadow(0 3px 6px rgba(38, 24, 12, 0.34)) drop-shadow(0 0 11px rgba(235, 178, 56, 0.85));
+  animation: pulseEvoCrest 0.9s infinite alternate;
+}
+
+/* 2. Symmetrical Hand-Inked Top Faction Banners & Pennants (Zero flat CSS polygons!) */
+.faction-flag-img {
+  width: 34px;
+  height: 44px;
+  object-fit: contain;
+  flex-shrink: 0;
+  display: block;
+  filter: drop-shadow(0 2px 4px rgba(34, 20, 10, 0.32));
+}
+body[data-style="pen"] .left-hud,
+body[data-style="pen"] .right-hud {
+  background: linear-gradient(180deg, rgba(251, 242, 218, 0.96), rgba(238, 221, 186, 0.92));
+  border: 1.6px solid #3c291b;
+  border-top: 3px solid #4c3422;
+  border-radius: 3px;
+  clip-path: none;
+  padding: 5px 13px 6px 9px;
+  box-shadow:
+    inset 0 0 0 1.5px rgba(255, 250, 236, 0.72),
+    inset 0 0 0 2.5px rgba(136, 102, 58, 0.36),
+    0 4px 12px rgba(24, 14, 6, 0.28);
+  filter: none;
+}
+body[data-style="pen"] .right-hud {
+  padding: 5px 9px 6px 13px;
+}
+body[data-style="pen"] .hp-bar-shell {
+  height: 10px;
+  background: linear-gradient(180deg, rgba(48, 34, 22, 0.32), rgba(68, 48, 32, 0.20));
+  border: 1.5px solid #352417;
+  border-radius: 2px;
+  box-shadow: inset 0 1px 2px rgba(20, 12, 6, 0.32), 0 1px 0 rgba(255, 248, 230, 0.65);
+}
+body[data-style="pen"] .player-fill {
+  background: linear-gradient(180deg, #4db0a3 0%, #2a8177 52%, #1d645c 100%);
+  border-right: 1.5px solid rgba(252, 244, 220, 0.75);
+}
+body[data-style="pen"] .enemy-fill {
+  background: linear-gradient(180deg, #d85a4d 0%, #b03228 52%, #862018 100%);
+  border-right: 1.5px solid rgba(252, 244, 220, 0.7);
+}
+
+/* 3. Top-Center Antique Watch & Scroll Bar */
+body[data-style="pen"] .timer-row {
+  background: linear-gradient(180deg, rgba(251, 242, 218, 0.96), rgba(238, 221, 186, 0.92));
+  border: 1.5px solid #3c291b;
+  border-top: 2.8px solid #4c3422;
+  border-radius: 3px;
+  clip-path: none;
+  padding: 3px 13px;
+  box-shadow:
+    inset 0 0 0 1.2px rgba(255, 248, 232, 0.68),
+    0 3px 10px rgba(24, 14, 6, 0.25);
+  filter: none;
+}
+
+/* 4. Crafted Collectible Antique Washi Unit Cards (Portrait breaks heroically above card!) */
+body[data-style="pen"] .unit-strip {
+  gap: 14px;
+}
+body[data-style="pen"] .unit-btn {
+  width: 144px;
+  padding-top: 4px;
+}
+body[data-style="pen"] .unit-btn::before {
+  content: "";
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  bottom: 24px;
+  top: 24px;
+  background: linear-gradient(180deg, rgba(252, 244, 224, 0.88), rgba(235, 218, 182, 0.84));
+  border: 1.5px solid rgba(58, 40, 26, 0.72);
+  border-bottom: none;
+  border-radius: 3px 3px 0 0;
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 250, 236, 0.62),
+    inset 0 0 0 3px rgba(142, 108, 64, 0.28),
+    0 4px 10px rgba(32, 20, 10, 0.22);
+  z-index: 1;
+  transition: border-color 0.14s ease, background 0.14s ease, box-shadow 0.14s ease;
+}
+body[data-style="pen"] .unit-btn:not(:disabled):hover::before {
+  background: linear-gradient(180deg, rgba(255, 250, 234, 0.96), rgba(246, 230, 192, 0.92));
+  border-color: #96261d;
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 252, 240, 0.82),
+    0 6px 14px rgba(84, 28, 16, 0.24);
+}
+body[data-style="pen"] .unit-btn:disabled::before {
+  background: linear-gradient(180deg, rgba(232, 219, 192, 0.68), rgba(214, 198, 168, 0.66));
+  border-color: rgba(68, 48, 34, 0.42);
+}
+body[data-style="pen"] .unit-btn canvas {
+  margin-bottom: -2px;
+  z-index: 2;
+}
+body[data-style="pen"] .unit-ribbon {
+  width: 144px;
+  height: 29px;
+  background: linear-gradient(180deg, #e7d5af, #d7be8e);
+  border: 1.6px solid #3a271a;
+  border-radius: 2px;
+  clip-path: none;
+  padding: 0 8px 0 10px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 249, 232, 0.72),
+    0 3px 6px rgba(28, 17, 8, 0.22);
+}
+body[data-style="pen"] .unit-btn:disabled .unit-ribbon {
+  background: linear-gradient(180deg, #d8cab0, #c8b694);
+  border-color: rgba(58, 40, 26, 0.52);
+}
+body[data-style="pen"] .u-cost {
+  background: rgba(34, 108, 100, 0.13);
+  border: 1.2px solid rgba(30, 104, 96, 0.52);
+  border-radius: 2px;
+  padding: 0 5px;
+  font-size: 13.5px;
+  line-height: 19px;
+  font-style: normal;
+  color: #165e56;
+}
+body[data-style="pen"] .unit-btn:disabled .u-cost {
+  background: rgba(68, 52, 38, 0.08);
+  border-color: rgba(68, 52, 38, 0.28);
+  color: #6b5440;
+}
+
+/* 5. Elevated Hand-Inked Parchment Cards Inside Turret Popover */
+.tp-btn {
+  background: linear-gradient(180deg, rgba(252, 245, 228, 0.94), rgba(242, 229, 198, 0.92)) !important;
+  border: 1.5px solid rgba(64, 44, 28, 0.58) !important;
+  border-radius: 2px !important;
+  box-shadow: inset 0 0 0 1.5px rgba(255, 250, 238, 0.65);
+}
+.tp-btn:hover:not(:disabled) {
+  border-color: #96261d !important;
+  background: linear-gradient(180deg, #fffaf0, #f6e4bc) !important;
+}
+
+/* 6. World Map Top-Left Hand-Inked Title Crest (进化战争 · EVOLUTION WAR) */
+.atlas-title-crest {
+  position: fixed;
+  top: 12px;
+  left: 16px;
+  z-index: 20;
+  width: 224px;
+  height: 124px;
+  background: url('assets/styles/pen/ui_title_crest.png') center / contain no-repeat;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding-top: 16px;
+  pointer-events: none;
+  filter: drop-shadow(0 5px 12px rgba(26, 15, 6, 0.34));
+}
+.atlas-title-crest strong {
+  font-family: "Georgia", "Songti SC", "SimSun", serif;
+  font-size: 23px;
+  font-weight: 900;
+  letter-spacing: 0.16em;
+  padding-left: 0.16em;
+  color: #24160d;
+  line-height: 1.05;
+  text-shadow: 0 1px 0 rgba(255, 248, 232, 0.85);
+}
+.atlas-title-crest span {
+  font-family: "Georgia", serif;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.22em;
+  padding-left: 0.22em;
+  color: #7c4c24;
+  margin-top: 2px;
+}
+
+/* 7. World Map Top-Right Antique Brass-Parchment Audio Medallion (Symmetrical with Compass!) */
+.atlas-tr-tools {
+  top: 18px !important;
+  right: 20px !important;
+}
+.bare-corner-ico {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 32%, #fdf3d8 0%, #e7d1a2 66%, #c8a86c 100%) !important;
+  border: 2px solid #3c2918 !important;
+  color: #2f1e12 !important;
+  opacity: 0.96 !important;
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 249, 232, 0.78),
+    inset 0 0 0 3.5px rgba(102, 70, 36, 0.38),
+    0 4px 12px rgba(26, 15, 6, 0.32) !important;
+  filter: none !important;
+}
+.bare-corner-ico:hover {
+  transform: scale(1.08);
+  filter: brightness(1.06) !important;
+}
+.bare-corner-ico.muted {
+  opacity: 0.68 !important;
+}
+
+/* 8. Stage Sheet Close Button & Dashed Connectors Clean Alignment Inside Scroll Frame */
+.sheet-close-btn {
+  top: 78px !important;
+  right: 108px !important;
+}
+.sheet-conn {
+  align-self: center !important;
 }

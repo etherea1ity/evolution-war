@@ -578,8 +578,11 @@ window.EVO_RENDER = (() => {
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // Place compact range label cleanly along bottom roadside rock edge (NEVER blocking fighting units!)
-      const lx = Math.min(FIELD.width - 70, rx + range * 0.88);
+      // Place compact range label cleanly along bottom roadside rock edge, strictly clamped inside visible viewport!
+      const rawLx = rx + range * 0.88;
+      const viewLeft = (state.camX || 0) + 64;
+      const viewRight = (state.camX || 0) + FIELD.viewWidth - 64;
+      const lx = Math.max(viewLeft, Math.min(viewRight, Math.min(FIELD.width - 70, rawLx)));
       const ly = FIELD.roadBottom + 10 + (yOff > 0 ? 0 : -24);
       ctx.fillStyle = 'rgba(248, 238, 214, 0.94)';
       ctx.strokeStyle = INK;
@@ -952,6 +955,25 @@ window.EVO_RENDER = (() => {
       ctx.fillRect(0, 0, FIELD.width, FIELD.height);
     }
 
+    // Painterly Depth Layer 1: Soft breathing warm amber torchlight glow pools around stone wall braziers!
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    const brazierXs = [322, 535, 748, 962, 1175, 1388, 1598];
+    for (let i = 0; i < brazierXs.length; i++) {
+      const bx = brazierXs[i];
+      const by = 278;
+      const flicker = 0.88 + Math.sin(tNow * 5.2 + i * 1.9) * 0.12;
+      const grad = ctx.createRadialGradient(bx, by, 4, bx, by, 92 * flicker);
+      grad.addColorStop(0, 'rgba(255, 206, 118, 0.22)');
+      grad.addColorStop(0.45, 'rgba(235, 162, 74, 0.09)');
+      grad.addColorStop(1, 'rgba(235, 162, 74, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(bx, by, 92 * flicker, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
     // Castles + 3-Slot Turrets
     drawStageCastleAndTurrets(ctx, state, 'player', tNow);
     drawStageCastleAndTurrets(ctx, state, 'enemy', tNow);
@@ -975,6 +997,20 @@ window.EVO_RENDER = (() => {
     drawUnitHealthBars(ctx, state);
     drawEffects(ctx, state);
 
+    // Painterly Depth Layer 2: Gentle drifting twilight firefly embers / warm parchment dust motes!
+    ctx.save();
+    for (let m = 0; m < 18; m++) {
+      const mx = ((m * 113 + tNow * (11 + (m % 4) * 3)) % (FIELD.width - 80)) + 40;
+      const my = 110 + ((m * 47) % 245) + Math.sin(tNow * 1.6 + m * 1.3) * 14;
+      const ma = 0.22 + (Math.sin(tNow * 2.8 + m * 2.1) * 0.5 + 0.5) * 0.34;
+      ctx.globalAlpha = ma;
+      ctx.fillStyle = m % 3 === 0 ? '#ffe09c' : '#f7e5bc';
+      ctx.beginPath();
+      ctx.arc(mx, my, m % 3 === 0 ? 2.0 : 1.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
     if (state.confetti && state.confetti.length > 0) {
       for (const cf of state.confetti) {
         ctx.save(); ctx.translate(cf.x, cf.y); ctx.rotate(cf.rot);
@@ -986,6 +1022,18 @@ window.EVO_RENDER = (() => {
     }
     ctx.restore();
     // ---- END WORLD SPACE ----
+
+    // Painterly Depth Layer 3: Subtle Museum Storybook Corner Vignette (never darkens center combat!)
+    ctx.save();
+    const vig = ctx.createRadialGradient(
+      FIELD.viewWidth * 0.5, FIELD.height * 0.44, FIELD.viewWidth * 0.36,
+      FIELD.viewWidth * 0.5, FIELD.height * 0.48, FIELD.viewWidth * 0.64
+    );
+    vig.addColorStop(0, 'rgba(36, 24, 14, 0)');
+    vig.addColorStop(1, 'rgba(36, 22, 12, 0.22)');
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, FIELD.viewWidth, FIELD.height);
+    ctx.restore();
 
     // Off-Screen Enemy Boss / Artillery Telegraph Indicator at Right Viewport Edge!
     if (state.phase === 'playing') {

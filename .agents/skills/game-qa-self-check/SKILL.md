@@ -85,6 +85,10 @@ Never trust a sprite-processing script without inspecting both its alpha statist
 ## Pillar 6: Mandatory Pre-Delivery Verification Gate
 Before saying a build is ready, complete and briefly summarize:
 1. **Bot Matrix Results** (AFK / Rush / Economy / Balanced across chapters — time, win/loss, era reached, kills).
-2. **Asset & Alpha Audit** (all PNG alpha checks + visual inspection of any newly edited/cut sprites or stages).
-3. **Live Rendered Frontend Screenshot Inspection** (capture real `1280×720` + mobile-landscape screenshots via headless Edge/Chrome against `http://127.0.0.1:8765/` and visually inspect them with `read_file` to catch clipped icons, text overlap, ghost artifacts, and contrast issues BEFORE delivery!).
-4. **Known Limitations / Polish Items** (be honest if something still needs tuning rather than hiding it!).
+2. **Asset & Alpha Audit** (all PNG alpha checks + visual inspection of any newly edited/cut sprites or stages on dark + parchment split checkerboards).
+3. **UI Craft & Art Direction Gate (`game-ui-craft` + `game-art-direction`)**:
+   - Zero mixed-precision icons (no crude geometric SVG next to hand-painted PNG).
+   - Strict Top-Left / Top-Right symmetry, unified bottom command deck, framed unit cards, zero scroll-roller alpha fringe or modal border overlap.
+   - Natural enemy colors (no full-body red wash), soft torchlight/vignette depth, and unobstructed central combat lane.
+4. **Live Rendered Frontend Screenshot Inspection** (capture real `1280×720` screenshots of World Map, Stage Sheet, Battle Screen, Turret Popover, and Victory/Pause Scroll against `http://127.0.0.1:8765/` and visually inspect EVERY screenshot via `read_file` BEFORE delivery!).
+5. **Known Limitations / Polish Items** (be honest if something still needs tuning rather than hiding it!).
