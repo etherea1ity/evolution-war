@@ -97,15 +97,15 @@ window.EVO_RENDER = (() => {
   }
 
   // Exact world-space coordinates for the 3 UPWARD-STACKED turret tower tiers!
-  // Slot 0: 1层底座 (Snug on Enlarged Castle Roof) | Slot 1: 2层中塔 | Slot 2: 3层高塔
+  // Compact 50px vertical tiers ensure ALL 3 stacked turrets + star badges stay 100% inside the 720p viewport on EVERY era!
   function getTurretSlotPos(side, slotIdx) {
     const isPlayer = side === 'player';
     const baseX = isPlayer ? FIELD.leftCastleX : FIELD.rightCastleX;
     const baseY = 486;
     const dir = isPlayer ? 1 : -1;
-    if (slotIdx === 0) return { x: baseX + dir * 2, y: baseY - 222 };
-    if (slotIdx === 1) return { x: baseX + dir * 2, y: baseY - 284 };
-    return { x: baseX + dir * 2, y: baseY - 344 };
+    if (slotIdx === 0) return { x: baseX + dir * 2, y: baseY - 204 };
+    if (slotIdx === 1) return { x: baseX + dir * 2, y: baseY - 254 };
+    return { x: baseX + dir * 2, y: baseY - 304 };
   }
 
   // =========================================================================
@@ -310,17 +310,17 @@ window.EVO_RENDER = (() => {
     }
     ctx.restore();
 
-    // Clean compact antique level badge right under the turret
+    // Clean compact antique level badge tucked right beneath turret base (never overlaps lower tier!)
     ctx.save();
-    ctx.translate(x, y + 14);
+    ctx.translate(x, y + 10);
     const stars = '★'.repeat(turret.level || 1);
-    const w = 16 + (turret.level || 1) * 11;
+    const w = 14 + (turret.level || 1) * 9;
     ctx.fillStyle = turret.level >= 3 ? '#f4cd5a' : '#f4e6c4';
     ctx.strokeStyle = INK;
-    ctx.lineWidth = 2.0;
-    rr(ctx, -w * 0.5, -8, w, 16, 7); ctx.fill(); ctx.stroke();
+    ctx.lineWidth = 1.6;
+    rr(ctx, -w * 0.5, -6.5, w, 13, 6); ctx.fill(); ctx.stroke();
     ctx.fillStyle = INK;
-    ctx.font = '900 10px system-ui, sans-serif';
+    ctx.font = '900 9px system-ui, sans-serif';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(stars, 0, 0.5);
     ctx.restore();
@@ -555,9 +555,24 @@ window.EVO_RENDER = (() => {
     if (slot < 0) return;
 
     const p = state.player;
-    const rx = FIELD.leftCastleX + 8;
+    const turretPos = getTurretSlotPos('player', slot);
+    const rx = turretPos.x + 6;
     const ry = (FIELD.roadTop + FIELD.roadBottom) * 0.5;
     const existing = p.turrets[slot];
+
+    // Subtle vertical sightline connecting the rooftop turret down to the road range origin!
+    ctx.save();
+    ctx.strokeStyle = 'rgba(202, 138, 32, 0.52)';
+    ctx.lineWidth = 1.6;
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(turretPos.x, turretPos.y + 8);
+    ctx.lineTo(rx, ry);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = 'rgba(202, 138, 32, 0.72)';
+    ctx.beginPath(); ctx.arc(rx, ry, 4.5, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
 
     function strokeRangeArc(range, strokeCol, fillCol, label, yOff) {
       ctx.save();
@@ -750,6 +765,67 @@ window.EVO_RENDER = (() => {
         ctx.fillRect(u.x - w / 2 - 1, sy - 1, w + 2, 4.0);
         ctx.fillStyle = '#5ed9cf';
         ctx.fillRect(u.x - w / 2, sy, w * Math.max(0, u.shield / u.maxShield), 2.4);
+      }
+      ctx.restore();
+    }
+  }
+
+  // Render Era Tactical Volley Sky-Strikes (Falling Boulders, Flaming Arrows, Black-Powder Shells, Missiles & Spirit Talismans!)
+  function drawSkyStrikes(ctx, state) {
+    if (!state.skyStrikes || state.skyStrikes.length === 0) return;
+    for (const sk of state.skyStrikes) {
+      if (sk.delay > 0) continue;
+      const sx = sk.x;
+      const sy = sk.y - sk.z;
+      const pct = Math.max(0, Math.min(1, 1 - sk.z / 520));
+      // Subtle ink target reticle on the sand road beneath falling volley!
+      ctx.save();
+      ctx.translate(sk.tx, sk.ty);
+      ctx.strokeStyle = 'rgba(182, 54, 38, 0.55)';
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, sk.splash * 0.45 * (0.6 + pct * 0.4), sk.splash * 0.16 * (0.6 + pct * 0.4), 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+
+      // Streak trail & projectile body
+      ctx.save();
+      ctx.translate(sx, sy);
+      const ang = Math.atan2(sk.ty - sy, sk.tx - sx);
+      ctx.rotate(ang);
+      // Warm painted motion streak
+      const grad = ctx.createLinearGradient(-44, 0, 4, 0);
+      grad.addColorStop(0, 'rgba(246, 224, 168, 0)');
+      grad.addColorStop(1, sk.color || '#f2b84b');
+      ctx.strokeStyle = grad;
+      ctx.lineWidth = sk.weapon === 'arrow' ? 3.0 : 5.5;
+      ctx.beginPath(); ctx.moveTo(-44, 0); ctx.lineTo(0, 0); ctx.stroke();
+
+      if (sk.weapon === 'arrow' || sk.weapon === 'firearrow') {
+        ctx.strokeStyle = INK; ctx.lineWidth = 3.2;
+        ctx.beginPath(); ctx.moveTo(-16, 0); ctx.lineTo(12, 0); ctx.stroke();
+        poly(ctx, [[8, -4], [18, 0], [8, 4]], sk.weapon === 'firearrow' ? '#e85a32' : '#d8a648', INK, 1.4);
+        if (sk.weapon === 'firearrow') {
+          ctx.fillStyle = '#ffcf56';
+          ctx.beginPath(); ctx.arc(10, 0, 5.2, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#e04828';
+          ctx.beginPath(); ctx.arc(7, 0, 3.2, 0, Math.PI * 2); ctx.fill();
+        }
+      } else if (sk.weapon === 'inkwave') {
+        poly(ctx, [[-12, -5], [14, -5], [14, 5], [-12, 5]], PAPER, INK, 1.8);
+        ctx.strokeStyle = '#3daea4'; ctx.lineWidth = 2.0;
+        ctx.beginPath(); ctx.moveTo(-6, 0); ctx.lineTo(8, 0); ctx.stroke();
+      } else {
+        const r = sk.weapon === 'catapult' ? 10 : 8.5;
+        ctx.fillStyle = sk.weapon === 'catapult' ? '#9a8e7c' : '#3d373b';
+        ctx.strokeStyle = INK; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        if (sk.weapon === 'bomb' || sk.weapon === 'cannon') {
+          ctx.fillStyle = '#f6b848';
+          ctx.beginPath(); ctx.arc(-r - 2, -2, 4.5, 0, Math.PI * 2); ctx.fill();
+        }
       }
       ctx.restore();
     }
@@ -1242,8 +1318,9 @@ window.EVO_RENDER = (() => {
       }
     }
 
-    // Sweeping Ukiyo-e Ink Waves, Projectiles, HP/Shield Bars, VFX & Confetti
+    // Sweeping Ukiyo-e Ink Waves, Sky Volley Strikes, Projectiles, HP/Shield Bars, VFX & Confetti
     drawInkWaves(ctx, state, tNow);
+    drawSkyStrikes(ctx, state);
     drawProjectiles(ctx, state);
     drawUnitHealthBars(ctx, state);
     drawEffects(ctx, state);
@@ -1275,11 +1352,27 @@ window.EVO_RENDER = (() => {
     ctx.fillRect(0, 0, FIELD.viewWidth, FIELD.height);
     ctx.restore();
 
-    // Off-Screen Enemy Boss / Artillery Telegraph Indicator at Right Viewport Edge!
+    // Off-Screen Enemy Boss / Artillery / Upcoming Era Evolution Telegraph Indicator at Right Viewport Edge!
     if (state.phase === 'playing') {
       const viewRight = camX + FIELD.viewWidth;
       const offBoss = state.units.some(u => u.side === 'enemy' && !u.dead && u.isBoss && u.x > viewRight - 20);
       const offWarn = state.enemyWarnings && state.enemyWarnings.some(w => w.x > viewRight - 20);
+      if (state.enemyTelegraph) {
+        const tg = state.enemyTelegraph;
+        const pulse = tg.urgent ? (0.82 + Math.sin(tNow * 10) * 0.18) : 0.94;
+        ctx.save();
+        ctx.globalAlpha = pulse;
+        ctx.translate(FIELD.viewWidth - 18, 126);
+        ctx.fillStyle = 'rgba(250, 238, 210, 0.95)';
+        ctx.strokeStyle = '#9c281e';
+        ctx.lineWidth = 1.8;
+        rr(ctx, -184, -14, 184, 28, 3); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#9c281e';
+        ctx.font = '900 12px Georgia, "Songti SC", serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(`⚠ ${tg.text}`, -92, 0.5);
+        ctx.restore();
+      }
       if (offBoss || offWarn) {
         const pulse = 0.85 + Math.sin(tNow * 7) * 0.15;
         ctx.save();

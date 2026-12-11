@@ -12,16 +12,27 @@ window.EVO_DATA = (() => {
     rightCastleX: 1632,
   };
 
-  // True slow deliberate opening (+2.1/s -> ~10s to Lv.2 or ~7s to 1st unit) -> Steep snowballing 8-level economy (+62/s) for massive late-era battles!
+  // Deliberate opening -> rich snowballing 8-level economy balanced alongside gold-funded Era Tactical Volleys!
   const INCOME_LEVELS = [
     { rate: 2.1,  upgradeCost: 30 },
     { rate: 4.0,  upgradeCost: 60 },
-    { rate: 7.5,  upgradeCost: 105 },
-    { rate: 13.5, upgradeCost: 165 },
-    { rate: 21.5, upgradeCost: 245 },
-    { rate: 32.0, upgradeCost: 350 },
-    { rate: 45.0, upgradeCost: 480 },
-    { rate: 62.0, upgradeCost: null },
+    { rate: 7.4,  upgradeCost: 105 },
+    { rate: 12.5, upgradeCost: 165 },
+    { rate: 18.5, upgradeCost: 245 },
+    { rate: 25.5, upgradeCost: 350 },
+    { rate: 34.5, upgradeCost: 480 },
+    { rate: 46.0, upgradeCost: null },
+  ];
+
+  // Built-in 7-Era Gold-Funded Tactical Volley / Battle Order (Available in EVERY stage from minute 1!)
+  const ERA_VOLLEYS = [
+    { era: 0, id: 'stone_boulders',  cn: '滚石齐掷', cost: 45,  cd: 20, count: 5, dmg: 46,  splash: 74,  kb: 75,  weapon: 'catapult', color: '#d9a452', banner: '滚石齐掷！山岩轰落！' },
+    { era: 1, id: 'bronze_arrows',   cn: '铜矢齐射', cost: 75,  cd: 20, count: 8, dmg: 64,  splash: 62,  kb: 52,  weapon: 'arrow',    color: '#2ec4b6', banner: '铜矢齐射！箭雨蔽日！' },
+    { era: 2, id: 'sengoku_fire',    cn: '火矢齐鸣', cost: 115, cd: 20, count: 9, dmg: 92,  splash: 78,  kb: 68,  weapon: 'firearrow', color: '#d95338', banner: '战国火矢！焦土焚阵！' },
+    { era: 3, id: 'gunpowder_shell', cn: '黑药炮击', cost: 165, cd: 20, count: 6, dmg: 155, splash: 98,  kb: 95,  weapon: 'cannon',   color: '#e08234', banner: '幕末炮击！黑火药洗地！' },
+    { era: 4, id: 'iron_barrage',    cn: '重炮覆盖', cost: 230, cd: 20, count: 7, dmg: 220, splash: 112, kb: 115, weapon: 'cannon',   color: '#9aa8b8', banner: '钢铁重炮！榴弹覆盖！', ap: true },
+    { era: 5, id: 'modern_airstrike',cn: '战术空袭', cost: 320, cd: 20, count: 8, dmg: 310, splash: 124, kb: 130, weapon: 'cannon',   color: '#6ec4e8', banner: '战术空袭！精准制导打击！', ap: true },
+    { era: 6, id: 'surreal_storm',   cn: '天降神符', cost: 440, cd: 20, count: 9, dmg: 430, splash: 138, kb: 155, weapon: 'inkwave',  color: '#6ef2e6', banner: '浮世神罚！万符雷降！', ap: true },
   ];
 
   // Castle Turret Rack Expansion (starts with 1 base tier; expands UPWARD into 2nd & 3rd watchtower tiers + permanent wall HP!)
@@ -339,7 +350,7 @@ window.EVO_DATA = (() => {
       cnDesc: '从绳文部落起步，慢节奏运营产能、架设城防炮台，跨过战国天守与幕末黑火药攻破敌堡！',
       playerHp: 1320,
       enemyHp: 1180,
-      startEnergy: 14,
+      startEnergy: 30,
       startIncomeLevel: 0,
       incomeMult: 1.44,
       xpMult: 1.58,
@@ -424,7 +435,7 @@ window.EVO_DATA = (() => {
       cnDesc: '完整跨越日本七大时代！从绳文石器连升六代直通浮世超现实神域，迎接全时代 Boss 轮番压境！',
       playerHp: 1320,
       enemyHp: 3420,
-      startEnergy: 15,
+      startEnergy: 30,
       startIncomeLevel: 0,
       incomeMult: 1.54,
       xpMult: 1.66,
@@ -484,15 +495,21 @@ window.EVO_DATA = (() => {
     return META_SPECIALS.find(s => s.id === id) || null;
   }
 
+  function getEraVolley(eraIndex) {
+    return ERA_VOLLEYS[Math.max(0, Math.min(ERA_VOLLEYS.length - 1, eraIndex || 0))] || ERA_VOLLEYS[0];
+  }
+
   return {
     FIELD,
     ERAS,
     INCOME_LEVELS,
+    ERA_VOLLEYS,
     TURRET_RACK_EXPANSIONS,
     META_SPECIALS,
     CHAPTERS,
     getUnitDef,
     getTurretDef,
     getMetaSpecial,
+    getEraVolley,
   };
 })();

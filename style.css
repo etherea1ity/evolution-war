@@ -2575,9 +2575,10 @@ body[data-style="pen"] .play-btn {
 
 /* Tuck Tactical Unit Tooltip neatly above bottom tray (never blocking middle combat lane!) */
 .unit-tooltip {
-  bottom: 120px !important;
-  width: 262px;
-  padding: 7px 11px 7px;
+  bottom: 170px;
+  z-index: 32;
+  width: 264px;
+  padding: 8px 12px;
 }
 .ut-cost {
   font-size: 12px;
@@ -3183,11 +3184,12 @@ body[data-style="pen"] .energy-nums {
 
 body[data-style="pen"] #energy-val {
   font-family: "Georgia", serif;
-  font-size: 31px;
+  font-size: clamp(23px, 2.25vw, 30px);
   font-weight: 900;
   line-height: 1;
   color: #fdf2d6;
   text-shadow: 0 2px 5px rgba(12, 6, 2, 0.92);
+  font-variant-numeric: tabular-nums;
 }
 
 body[data-style="pen"] #income-rate {
@@ -3423,9 +3425,81 @@ body[data-style="pen"] .fort-slot-pips .slot-pip.locked {
   border-color: rgba(154, 120, 74, 0.45);
 }
 
-/* Unit Tooltip & Edge Pan Arrows Positioned Cleanly Above Raised Unit Cards */
+/* Unit Tooltip & Edge Pan Arrows Positioned Cleanly ABOVE Raised Unit Cards (ZERO z-index overlap!) */
 body[data-style="pen"] .unit-tooltip {
-  bottom: 162px;
+  bottom: 174px !important;
+  z-index: 34 !important;
+  pointer-events: none;
+  box-shadow:
+    inset 0 0 0 1.5px rgba(255, 250, 236, 0.72),
+    0 10px 24px rgba(16, 9, 4, 0.44);
+}
+
+/* Built-In 7-Era Tactical Volley Crimson-Brass Wax Seal Button */
+body[data-style="pen"] .volley-action {
+  gap: 4px;
+}
+body[data-style="pen"] .volley-seal {
+  position: relative;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 35% 30%, #c94632 0%, #8f2318 68%, #5e140d 100%);
+  border: 2px solid #d4a654;
+  color: #fdf1d4;
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 232, 180, 0.25),
+    0 4px 10px rgba(12, 6, 2, 0.62);
+  transition: transform 0.14s ease, filter 0.16s ease, box-shadow 0.16s ease;
+}
+body[data-style="pen"] .volley-seal svg {
+  width: 22px;
+  height: 22px;
+  filter: drop-shadow(0 1px 2px rgba(20, 6, 4, 0.7));
+}
+body[data-style="pen"] .volley-action:disabled .volley-seal {
+  filter: saturate(0.42) brightness(0.72);
+  border-color: rgba(182, 146, 86, 0.5);
+}
+body[data-style="pen"] .volley-action.ready .volley-seal {
+  border-color: #ffe28a;
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 240, 196, 0.45),
+    0 0 14px rgba(242, 178, 66, 0.68),
+    0 4px 10px rgba(12, 6, 2, 0.62);
+}
+body[data-style="pen"] .volley-action.ready:hover .volley-seal {
+  transform: translateY(-3px) scale(1.07);
+}
+
+/* Antique Round Brass-Parchment Close Seals for Modals & Turret Popover (ZERO plain boxy X!) */
+.tp-close,
+.sheet-close-btn {
+  width: 28px !important;
+  height: 28px !important;
+  padding: 0 !important;
+  border-radius: 50% !important;
+  background: radial-gradient(circle at 36% 32%, #fdf3d8 0%, #e4ca96 72%, #c49e5c 100%) !important;
+  border: 1.6px solid #3c2616 !important;
+  color: #2b1a0e !important;
+  font-family: "Georgia", serif !important;
+  font-size: 16px !important;
+  font-weight: 900 !important;
+  line-height: 1 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-shadow: inset 0 1px 0 rgba(255, 250, 236, 0.75), 0 2px 6px rgba(24, 14, 6, 0.28) !important;
+  transition: transform 0.12s ease, filter 0.14s ease !important;
+}
+.tp-close:hover,
+.sheet-close-btn:hover {
+  transform: scale(1.08);
+  filter: brightness(1.06);
+  color: #8f2218 !important;
 }
 
 body[data-style="pen"] .cam-edge-btn {

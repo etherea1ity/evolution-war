@@ -11,6 +11,7 @@ window.EVO_ENGINE = (() => {
     getUnitDef,
     getTurretDef,
     getMetaSpecial,
+    getEraVolley,
   } = window.EVO_DATA;
   const AUDIO = window.EVO_AUDIO;
 
@@ -66,6 +67,7 @@ window.EVO_ENGINE = (() => {
       enemyQueueTimer: 0,
       enemyContinuousTimer: 0,
       enemySpecialTimer: (ch.enemySpecialInterval || 48) * 0.85,
+      enemyTelegraph: null,
       enemyWarnings: [],
       inkWaves: [],
       selectedTurretSlot: -1, // -1 = none open, 0..2 = slot popover open + range preview
@@ -89,6 +91,7 @@ window.EVO_ENGINE = (() => {
         unitCooldowns: [0, 0, 0],
         unitCooldownMax: [1, 1, 1],
         specialCooldown: specDef ? Math.round(specDef.cooldown * 0.45) : 0,
+        volleyCooldown: 0,
         hasteTimer: 0,
         castlePop: 0,
         castleHitFlash: 0,
@@ -219,14 +222,23 @@ window.EVO_ENGINE = (() => {
       : scaledBase;
 
     const isPlayer = side === 'player';
-    // Spawn directly at the castle front doorway threshold, then fan smoothly onto assigned road lane!
+    // Spawn directly at the castle front doorway threshold, then fan cleanly into role-staggered battle lanes!
     const x = isPlayer ? FIELD.leftCastleX + 36 : FIELD.rightCastleX - 36;
     const roadMinY = FIELD.roadTop + 40;
     const roadMaxY = FIELD.roadBottom - 10;
     const y = 478 + (Math.random() - 0.5) * 14;
-    const targetY = isBoss
-      ? Math.round((roadMinY + roadMaxY) * 0.52)
-      : roadMinY + Math.random() * (roadMaxY - roadMinY);
+    let targetY;
+    if (isBoss) {
+      targetY = Math.round((roadMinY + roadMaxY) * 0.52);
+    } else if (def.role === 'ranged') {
+      // Ranged units stagger neatly along the upper-middle road band so they stay visible behind melee!
+      targetY = roadMinY + Math.random() * ((roadMaxY - roadMinY) * 0.54);
+    } else if (def.role === 'heavy') {
+      // Heavy champions anchor center-to-foreground so silhouettes read clearly!
+      targetY = roadMinY + (roadMaxY - roadMinY) * (0.34 + Math.random() * 0.52);
+    } else {
+      targetY = roadMinY + Math.random() * (roadMaxY - roadMinY);
+    }
 
     const maxShield = def.shieldMax || 0;
     const unit = {
@@ -451,6 +463,49 @@ window.EVO_ENGINE = (() => {
     return false;
   }
 
+  // ---- Built-In 7-Era Gold-Funded Tactical Volley / Battle Order (Key V — Gives EVERY Stage Active Skill & Gold Sink!) ----
+  function triggerEraVolley(state) {
+    if (state.phase !== 'playing') return false;
+    const p = state.player;
+    const v = getEraVolley(p.era);
+    if (!v || p.volleyCooldown > 0 || p.energy < v.cost) return false;
+    p.energy -= v.cost;
+    p.volleyCooldown = v.cd;
+
+    // Pick smart drop zone centered over enemy frontline (or mid-road if enemies just spawned)
+    const enemies = state.units.filter(u => u.side === 'enemy' && !u.dead).sort((a, b) => a.x - b.x);
+    let centerX = enemies.length > 0
+      ? enemies[Math.min(1, enemies.length - 1)].x + 40
+      : Math.min(FIELD.rightCastleX - 180, (state.camX || 0) + FIELD.viewWidth * 0.62);
+    centerX = Math.max(FIELD.leftCastleX + 160, Math.min(FIELD.rightCastleX - 100, centerX));
+
+    for (let i = 0; i < v.count; i++) {
+      const spreadX = (i - (v.count - 1) * 0.5) * 58 + (Math.random() - 0.5) * 28;
+      const tx = Math.max(FIELD.leftCastleX + 120, Math.min(FIELD.rightCastleX - 42, centerX + spreadX));
+      const ty = FIELD.roadTop + 44 + Math.random() * (FIELD.roadBottom - FIELD.roadTop - 56);
+      state.skyStrikes.push({
+        weapon: v.weapon,
+        color: v.color,
+        delay: i * 0.11,
+        x: tx - 140,
+        y: ty,
+        z: 460 + Math.random() * 90,
+        tx,
+        ty,
+        speed: 980,
+        dmg: v.dmg,
+        splash: v.splash,
+        kb: v.kb,
+        ap: Boolean(v.ap),
+      });
+    }
+
+    addShake(state, 9);
+    showBanner(state, v.banner, v.color, 2.3);
+    AUDIO.play('special');
+    return true;
+  }
+
   // ---- Dual-Cost Evolution (XP + Gold!) + Japan Passive「维新疾风」----
   function canEvolve(state) {
     const p = state.player;
@@ -537,13 +592,64 @@ window.EVO_ENGINE = (() => {
     return false;
   }
 
-  // ---- Damage with Armor, Armor-Pierce, and Regenerating Barrier Shields! ----
-  function applyDamageToUnit(state, target, rawDmg, pushDir, knockback = 25, isHeavy = false, armorPierce = false) {
+  // ---- Built-In 7-Era Gold-Funded Tactical Volley / Battle Order (Key V — Gives EVERY Stage Active Skill & Gold Sink!) ----
+  function triggerEraVolley(state) {
+    if (state.phase !== 'playing') return false;
+    const p = state.player;
+    const v = getEraVolley(p.era);
+    if (!v || p.volleyCooldown > 0 || p.energy < v.cost) return false;
+    p.energy -= v.cost;
+    p.volleyCooldown = v.cd;
+
+    // Pick smart drop zone centered over enemy frontline (or mid-road if enemies just spawned)
+    const enemies = state.units.filter(u => u.side === 'enemy' && !u.dead).sort((a, b) => a.x - b.x);
+    let centerX = enemies.length > 0
+      ? enemies[Math.min(1, enemies.length - 1)].x + 40
+      : Math.min(FIELD.rightCastleX - 180, (state.camX || 0) + FIELD.viewWidth * 0.62);
+    centerX = Math.max(FIELD.leftCastleX + 160, Math.min(FIELD.rightCastleX - 100, centerX));
+
+    for (let i = 0; i < v.count; i++) {
+      const spreadX = (i - (v.count - 1) * 0.5) * 58 + (Math.random() - 0.5) * 28;
+      const tx = Math.max(FIELD.leftCastleX + 120, Math.min(FIELD.rightCastleX - 42, centerX + spreadX));
+      const ty = FIELD.roadTop + 44 + Math.random() * (FIELD.roadBottom - FIELD.roadTop - 56);
+      state.skyStrikes.push({
+        weapon: v.weapon,
+        color: v.color,
+        delay: i * 0.11,
+        x: tx - 140,
+        y: ty,
+        z: 460 + Math.random() * 90,
+        tx,
+        ty,
+        speed: 980,
+        dmg: v.dmg,
+        splash: v.splash,
+        kb: v.kb,
+        ap: Boolean(v.ap),
+      });
+    }
+
+    addShake(state, 9);
+    showBanner(state, v.banner, v.color, 2.3);
+    AUDIO.play('special');
+    return true;
+  }
+
+  // ---- Damage with Role Counters (Melee > Ranged > Heavy), Armor, Armor-Pierce & Barrier Shields! ----
+  function applyDamageToUnit(state, target, rawDmg, pushDir, knockback = 25, isHeavy = false, armorPierce = false, attackerRole = null) {
     if (target.dead) return;
     let dmg = rawDmg;
+    let isCounter = false;
+    if (attackerRole === 'melee' && target.def.role === 'ranged') {
+      dmg = Math.round(dmg * 1.28);
+      isCounter = true;
+    } else if (attackerRole === 'ranged' && target.def.role === 'heavy') {
+      dmg = Math.round(dmg * 1.26);
+      isCounter = true;
+    }
     const armor = target.def.armor || 0;
     if (armor > 0 && !armorPierce) {
-      dmg = Math.max(2, Math.round(rawDmg * (1 - armor)));
+      dmg = Math.max(2, Math.round(dmg * (1 - armor)));
     }
 
     target.hitFlash = 0.14;
@@ -574,15 +680,18 @@ window.EVO_ENGINE = (() => {
 
     if (dmg > 0) {
       addVfx(state, 'spark', target.x, target.y - 28 - target.z, {
-        life: 0.22,
-        size: isHeavy ? 30 : 16,
-        color: (armor > 0 && !armorPierce) ? '#cbd5e1' : isHeavy ? '#ffbe0b' : '#fff3b0',
+        life: 0.24,
+        size: isHeavy ? 32 : isCounter ? 24 : 18,
+        color: (armor > 0 && !armorPierce) ? '#cbd5e1' : isCounter ? '#ffdd57' : isHeavy ? '#ffbe0b' : '#fff3b0',
       });
+      if (isCounter && Math.random() < 0.32) {
+        addPopup(state, target.x, target.y - 68, '克制!', '#ffd966', 13);
+      }
     }
 
-    if (isHeavy && dmg > 0) {
-      addHitstop(state, 0.028);
-      addShake(state, 5.0);
+    if ((isHeavy || isCounter) && dmg > 0) {
+      addHitstop(state, isHeavy ? 0.032 : 0.016);
+      if (isHeavy) addShake(state, 5.2);
     }
 
     if (target.hp <= 0) {
@@ -686,7 +795,7 @@ window.EVO_ENGINE = (() => {
         const strikeX = u.x + u.dir * (def.range * 0.65);
         for (const t of state.units) {
           if (t.side === enemySide && !t.dead && Math.hypot(t.x - strikeX, (t.y - u.y) * 1.4) <= def.splash) {
-            applyDamageToUnit(state, t, def.dmg, u.dir, def.knockback, true, Boolean(def.armorPierce));
+            applyDamageToUnit(state, t, def.dmg, u.dir, def.knockback, true, Boolean(def.armorPierce), def.role);
             hitAny = true;
           }
         }
@@ -710,7 +819,7 @@ window.EVO_ENGINE = (() => {
           target = alt;
         }
         if (target && Math.abs(target.x - u.x) <= def.range + 28) {
-          applyDamageToUnit(state, target, def.dmg, u.dir, def.knockback, isHeavy, Boolean(def.armorPierce));
+          applyDamageToUnit(state, target, def.dmg, u.dir, def.knockback, isHeavy, Boolean(def.armorPierce), def.role);
           const meleeSfx = (def.weapon === 'sword' || def.weapon === 'pike' || def.weapon === 'greataxe') ? 'sword' : (isHeavy ? 'heavyHit' : 'hit');
           AUDIO.play(meleeSfx);
         } else if (Math.abs(enemyCastleX - u.x) <= def.range + 28) {
@@ -763,6 +872,7 @@ window.EVO_ENGINE = (() => {
       splash: def.splash || 0,
       pierce: def.pierce || 0,
       armorPierce: Boolean(def.armorPierce),
+      attackerRole: def.role,
       knockback: def.knockback || 24,
       hitIds: [],
     });
@@ -848,6 +958,17 @@ window.EVO_ENGINE = (() => {
   function updateEnemyDirector(state, dt) {
     const ch = state.chapter;
     const e = state.enemy;
+
+    // 6-Second Advance Enemy Evolution Telegraph so player can prepare counters/turrets/volleys!
+    state.enemyTelegraph = null;
+    if (state.eventCursor < ch.enemyEvents.length) {
+      const nextEv = ch.enemyEvents[state.eventCursor];
+      const rem = nextEv.at - state.time;
+      if (nextEv.kind === 'evolve' && rem > 0 && rem <= 6.5 && nextEv.era <= state.maxEra) {
+        const eraCn = ERAS[nextEv.era] ? ERAS[nextEv.era].cn : '新时代';
+        state.enemyTelegraph = { text: `敌军 ${Math.ceil(rem)}s 后进化 · ${eraCn}`, urgent: rem <= 2.5 };
+      }
+    }
 
     while (state.eventCursor < ch.enemyEvents.length && ch.enemyEvents[state.eventCursor].at <= state.time) {
       const ev = ch.enemyEvents[state.eventCursor++];
@@ -974,6 +1095,7 @@ window.EVO_ENGINE = (() => {
       if (p.unitCooldowns[i] > 0) p.unitCooldowns[i] = Math.max(0, p.unitCooldowns[i] - dt);
     }
     p.specialCooldown = Math.max(0, p.specialCooldown - dt);
+    p.volleyCooldown = Math.max(0, (p.volleyCooldown || 0) - dt);
     p.hasteTimer = Math.max(0, p.hasteTimer - dt);
     p.castlePop = Math.max(0, p.castlePop - dt * 2.2);
     p.castleHitFlash = Math.max(0, p.castleHitFlash - dt);
@@ -1003,6 +1125,37 @@ window.EVO_ENGINE = (() => {
     updateEnemyDirector(state, dt);
     updateTurrets(state, 'player', dt);
     updateTurrets(state, 'enemy', dt);
+
+    // Update Era Tactical Volley Sky-Strikes!
+    for (let i = state.skyStrikes.length - 1; i >= 0; i--) {
+      const sk = state.skyStrikes[i];
+      if (sk.delay > 0) {
+        sk.delay -= dt;
+        continue;
+      }
+      const dx = sk.tx - sk.x;
+      const dist = Math.hypot(dx, sk.z);
+      const stepDist = sk.speed * dt;
+      if (dist <= stepDist + 8) {
+        // Impact!
+        spawnExplosion(state, sk.tx, sk.ty, sk.splash * 0.78, false);
+        AUDIO.play(sk.weapon === 'cannon' || sk.weapon === 'bomb' ? 'explosion' : 'heavyHit');
+        for (const u of state.units) {
+          if (u.side !== 'enemy' || u.dead) continue;
+          if (Math.hypot(u.x - sk.tx, (u.y - sk.ty) * 1.35) <= sk.splash) {
+            applyDamageToUnit(state, u, sk.dmg, 1, sk.kb, true, sk.ap, 'ranged');
+          }
+        }
+        if (Math.abs(FIELD.rightCastleX - 45 - sk.tx) <= sk.splash) {
+          applyDamageToCastle(state, 'enemy', Math.round(sk.dmg * 0.25), FIELD.rightCastleX - 45, sk.ty - 20);
+        }
+        state.skyStrikes.splice(i, 1);
+      } else {
+        const f = stepDist / dist;
+        sk.x += dx * f;
+        sk.z -= sk.z * f;
+      }
+    }
 
     // Update Ukiyo-e Ink Wave meta special!
     for (let i = state.inkWaves.length - 1; i >= 0; i--) {
@@ -1122,17 +1275,18 @@ window.EVO_ENGINE = (() => {
           u.engaged = true;
           u.combatHold = 0.36;
         }
-        // Gentle lateral Y-lane separation so fighting units fan out cleanly WITHOUT pushing each other backward out of range!
+        // Strong readable lateral Y-lane separation so fighting armies form clean multi-row fronts (ZERO merged silhouettes!)
         for (const friend of state.units) {
           if (friend === u || friend.side !== u.side || friend.dead) continue;
           const dx = u.x - friend.x;
           const dy = u.y - friend.y;
           const d2 = dx * dx + dy * dy;
-          if (d2 > 0.01 && d2 < 1200) {
+          if (d2 > 0.01 && d2 < 2400) {
             const d = Math.sqrt(d2);
-            u.y += (dy / d) * 34 * dt;
+            const push = ((49 - d) / 49) * 68 * dt;
+            u.y += (Math.abs(dy) < 4 ? (u.uid > friend.uid ? 1 : -1) : (dy / d)) * push;
           } else if (d2 <= 0.01) {
-            u.y += (u.uid % 2 === 0 ? 1 : -1) * 24 * dt;
+            u.y += (u.uid % 2 === 0 ? 1 : -1) * 38 * dt;
           }
         }
         // Keep melee foes face-to-face while strictly clamping minGap <= u.def.range - 10 (NEVER pushes unit out of its own range!)
@@ -1188,10 +1342,10 @@ window.EVO_ENGINE = (() => {
           const dx = u.x - friend.x;
           const dy = u.y - friend.y;
           const d2 = dx * dx + dy * dy;
-          if (d2 > 0.1 && d2 < 1280) {
+          if (d2 > 0.1 && d2 < 2300) {
             const d = Math.sqrt(d2);
-            u.x += (dx / d) * 28 * dt;
-            u.y += (dy / d) * 42 * dt;
+            u.x += (dx / d) * 26 * dt;
+            u.y += (Math.abs(dy) < 4 ? (u.uid > friend.uid ? 1 : -1) : (dy / d)) * 62 * dt;
           }
         }
         u.y = Math.max(FIELD.roadTop + 40, Math.min(FIELD.roadBottom - 10, u.y));
@@ -1238,7 +1392,7 @@ window.EVO_ENGINE = (() => {
           if (u.side !== enemySide || u.dead || pr.hitIds.includes(u.uid)) continue;
           if (Math.abs(u.x - px) < 30 && Math.abs(u.y - py) < 46 && pz < 85) {
             pr.hitIds.push(u.uid);
-            applyDamageToUnit(state, u, pr.dmg, pr.dir, pr.knockback, true, pr.armorPierce);
+            applyDamageToUnit(state, u, pr.dmg, pr.dir, pr.knockback, true, pr.armorPierce, pr.attackerRole);
             AUDIO.play('hit');
             pr.pierce--;
             if (pr.pierce <= 0) break;
@@ -1265,7 +1419,7 @@ window.EVO_ENGINE = (() => {
           for (const u of state.units) {
             if (u.side !== enemySide || u.dead) continue;
             if (Math.hypot(u.x - pr.tx, (u.y - pr.ty) * 1.25) <= pr.splash) {
-              applyDamageToUnit(state, u, pr.dmg, pr.dir, pr.knockback, true, pr.armorPierce);
+              applyDamageToUnit(state, u, pr.dmg, pr.dir, pr.knockback, true, pr.armorPierce, pr.attackerRole);
             }
           }
           if (Math.abs(enemyCastleX - pr.tx) <= pr.splash + 20) {
@@ -1283,7 +1437,7 @@ window.EVO_ENGINE = (() => {
             }
           }
           if (hit) {
-            applyDamageToUnit(state, hit, pr.dmg, pr.dir, pr.knockback, pr.weapon === 'musket' || pr.weapon === 'ballista' || pr.weapon === 'inkbolt', pr.armorPierce);
+            applyDamageToUnit(state, hit, pr.dmg, pr.dir, pr.knockback, pr.weapon === 'musket' || pr.weapon === 'ballista' || pr.weapon === 'inkbolt', pr.armorPierce, pr.attackerRole);
             if (pr.weapon !== 'musket') AUDIO.play('hit');
           } else if (Math.abs(enemyCastleX - pr.tx) <= 55) {
             applyDamageToCastle(state, enemySide, pr.dmg * 0.78, enemyCastleX, pr.ty - 20);
@@ -1356,6 +1510,7 @@ window.EVO_ENGINE = (() => {
     canEvolve,
     evolvePlayer,
     triggerSpecial,
+    triggerEraVolley,
     spawnUnit,
     computeStars,
   };

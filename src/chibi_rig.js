@@ -50,13 +50,19 @@ window.EVO_CHIBI = (() => {
   //   Standard infantry ~86-96px | Heavy champions ~108-118px | Tanks ~86-98px | Origami Titan ~128px
   const UNIT_SPRITE_MANIFEST = {
     // True 8-Frame Hand-Inked Sprite Sheets (mode: 'anim': Row 0 = 4-frame Walk, Row 1 = 4-frame Combat Ready + Attack!)
+    // Era 0 (绳文·远古)
     clubman:       { src: 'assets/styles/pen/anim_clubman.png',        mode: 'anim', cols: 4, rows: 2, h: 152, oy: 8 },
     slinger:       { src: 'assets/styles/pen/anim_slinger.png',        mode: 'anim', cols: 4, rows: 2, h: 154, oy: 8 },
     brute:         { src: 'assets/styles/pen/anim_brute.png',          mode: 'anim', cols: 4, rows: 2, h: 146, oy: 8 },
-    // Full-body hand-inked PNG sprites (mode: 'full')
-    shieldman:     { src: 'assets/styles/pen/unit_shieldman.png',      mode: 'full', h: 104, oy: 4  },
-    archer:        { src: 'assets/styles/pen/unit_archer_body.png',    mode: 'full', h: 116, oy: 4  },
-    axeman:        { src: 'assets/styles/pen/unit_axeman.png',         mode: 'full', h: 98,  oy: 4  },
+    // Era 1 (弥生·青铜) — Upgraded to True 8-Frame Walk + Attack Animation Sheets!
+    shieldman:     { src: 'assets/styles/pen/anim_shieldman.png',      mode: 'anim', cols: 4, rows: 2, h: 152, oy: 8 },
+    archer:        { src: 'assets/styles/pen/anim_archer.png',         mode: 'anim', cols: 4, rows: 2, h: 156, oy: 8 },
+    axeman:        { src: 'assets/styles/pen/anim_axeman.png',         mode: 'anim', cols: 4, rows: 2, h: 142, oy: 8 },
+    // Era 2 (战国·武士) — Upgraded to True 8-Frame Walk + Attack Animation Sheets!
+    ashigaru:      { src: 'assets/styles/pen/anim_ashigaru.png',       mode: 'anim', cols: 4, rows: 2, h: 148, oy: 8 },
+    samurai_bow:   { src: 'assets/styles/pen/anim_samurai_bow.png',    mode: 'anim', cols: 4, rows: 2, h: 154, oy: 8 },
+    red_samurai:   { src: 'assets/styles/pen/anim_red_samurai.png',    mode: 'anim', cols: 4, rows: 2, h: 144, oy: 8 },
+    // Era 3–6 Full-body & vehicle hand-inked PNG sprites
     pikeman:       { src: 'assets/styles/pen/unit_pikeman.png',        mode: 'full', h: 104, oy: 4  },
     musketeer:     { src: 'assets/styles/pen/unit_musketeer_body.png', mode: 'full', h: 104, oy: 4  },
     grenadier:     { src: 'assets/styles/pen/unit_grenadier.png',      mode: 'full', h: 100, oy: 4  },
@@ -67,9 +73,6 @@ window.EVO_CHIBI = (() => {
     shikigami:     { src: 'assets/styles/pen/unit_shikigami.png',      mode: 'float', h: 100, oy: -4 },
     onmyoji:       { src: 'assets/styles/pen/unit_onmyoji.png',        mode: 'float', h: 108, oy: -2 },
     origami_titan: { src: 'assets/styles/pen/unit_origami_titan.png',  mode: 'float', h: 110, oy: -6 },
-    ashigaru:      { src: 'assets/styles/pen/unit_ashigaru.png',       mode: 'full', h: 102, oy: 4  },
-    samurai_bow:   { src: 'assets/styles/pen/unit_samurai_bow.png',    mode: 'full', h: 120, oy: 4  },
-    red_samurai:   { src: 'assets/styles/pen/unit_red_samurai.png',    mode: 'full', h: 104, oy: 4  },
     // Distinct-face upper-body hand-inked PNGs aligned accurately over crosshatched tactical boots
     assault:       { src: 'assets/styles/pen/unit_assault.png',        mode: 'bust', h: 90, oy: -4, hipOx: -3  },
     at_rocket:     { src: 'assets/styles/pen/unit_at_rocket.png',      mode: 'full', h: 94, oy: 4   },
@@ -934,11 +937,17 @@ window.EVO_CHIBI = (() => {
       const fw = srcImg.width / cols;
       const fh = srcImg.height / rows;
 
-      // Curated smooth stride sequences (skip duplicate/crouch frames for fluid natural march!)
+      // Curated smooth stride sequences for all 9 8-frame animated warriors!
       const WALK_SEQ = {
-        clubman: [0, 1, 2, 1],
-        slinger: [0, 1, 2, 3],
-        brute:   [0, 1, 3, 1],
+        clubman:     [0, 1, 2, 1],
+        slinger:     [0, 1, 2, 3],
+        brute:       [0, 1, 3, 1],
+        shieldman:   [0, 1, 2, 3],
+        archer:      [0, 1, 2, 3],
+        axeman:      [0, 1, 2, 3],
+        ashigaru:    [0, 1, 2, 3],
+        samurai_bow: [0, 1, 2, 3],
+        red_samurai: [0, 1, 2, 3],
       };
 
       let row = 1;

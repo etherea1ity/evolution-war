@@ -657,6 +657,21 @@
     }
 
     // Meta Special Button — 100% HIDDEN when state.equippedSpecial is null!
+    // Built-In 7-Era Gold-Funded Tactical Volley (Always available from Stage 1!)
+    const volleyBtn = $('btn-volley');
+    if (volleyBtn && window.EVO_DATA.getEraVolley) {
+      const vDef = window.EVO_DATA.getEraVolley(p.era);
+      const vCd = p.volleyCooldown || 0;
+      const vReady = vCd <= 0 && p.energy >= vDef.cost;
+      const vPct = vCd > 0 ? Math.round((1 - Math.min(1, vCd / vDef.cd)) * 100) : Math.min(100, Math.round((p.energy / vDef.cost) * 100));
+      $('volley-name').textContent = vDef.cn;
+      $('volley-cost').textContent = vCd > 0 ? `${Math.ceil(vCd)}s` : `${vDef.cost}`;
+      $('volley-ring')?.style.setProperty('--pct', String(vPct));
+      volleyBtn.disabled = !playing || !vReady;
+      volleyBtn.classList.toggle('ready', playing && vReady);
+      volleyBtn.classList.toggle('cooling', vCd > 0);
+    }
+
     const specBtn = $('btn-special');
     const specDef = state.equippedSpecial ? getMetaSpecial(state.equippedSpecial) : null;
     if (!specDef) {
@@ -708,9 +723,9 @@
     const def = era && era.units[slotIdx];
     if (!def) { tip.hidden = true; return; }
     const roleMap = {
-      melee:  { label: '前排抗线', cls: 'role-melee' },
-      ranged: { label: '远程输出', cls: 'role-ranged' },
-      heavy:  { label: '重装攻坚', cls: 'role-heavy' },
+      melee:  { label: '先锋·克远程', cls: 'role-melee' },
+      ranged: { label: '远程·克重甲', cls: 'role-ranged' },
+      heavy:  { label: '重装·高血溅射', cls: 'role-heavy' },
     };
     const r = roleMap[def.role] || roleMap.melee;
     const traits = [];
@@ -882,6 +897,7 @@
   unitButtons.forEach((btn, idx) => {
     btn.addEventListener('click', () => {
       AUDIO.unlock();
+      hideUnitTooltip();
       if (ENGINE.deployUnit(state, idx)) updateHud();
     });
     btn.addEventListener('mouseenter', () => showUnitTooltip(idx, btn));
@@ -906,11 +922,19 @@
 
   $('btn-evolve').addEventListener('click', () => {
     AUDIO.unlock();
+    closeTurretPopover();
     if (ENGINE.evolvePlayer(state)) { lastPopoverKey = ''; updateHud(); }
+  });
+
+  $('btn-volley')?.addEventListener('click', () => {
+    AUDIO.unlock();
+    closeTurretPopover();
+    if (ENGINE.triggerEraVolley(state)) updateHud();
   });
 
   $('btn-special').addEventListener('click', () => {
     AUDIO.unlock();
+    closeTurretPopover();
     if (ENGINE.triggerSpecial(state)) updateHud();
   });
 
@@ -943,8 +967,9 @@
       if (state.selectedTurretSlot >= 0) closeTurretPopover();
       else openTurretPopover(0);
     }
-    else if (k === 'e') ENGINE.evolvePlayer(state);
-    else if (k === 'q') ENGINE.triggerSpecial(state);
+    else if (k === 'e') { closeTurretPopover(); ENGINE.evolvePlayer(state); }
+    else if (k === 'v') { closeTurretPopover(); ENGINE.triggerEraVolley(state); }
+    else if (k === 'q') { closeTurretPopover(); ENGINE.triggerSpecial(state); }
     else if (k === 'f') toggleBattleSpeed();
     updateHud();
   });
