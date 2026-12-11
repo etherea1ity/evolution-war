@@ -66,7 +66,9 @@ window.EVO_ENGINE = (() => {
       enemyQueue: [],
       enemyQueueTimer: 0,
       enemyContinuousTimer: 0,
-      enemySpecialTimer: (ch.enemySpecialInterval || 48) * 0.85,
+      enemyTrickleTimer: 9.0,
+      enemyDefenseCd: 0,
+      enemySpecialTimer: (ch.enemySpecialInterval || 38) * 0.72,
       enemyTelegraph: null,
       enemyWarnings: [],
       inkWaves: [],
@@ -998,10 +1000,10 @@ window.EVO_ENGINE = (() => {
       }
     }
 
-    // Fair Dynamic Counter-AI: adapts 1 slot of multi-unit waves if player spams one role!
+    // Fair Dynamic Counter-AI: adapts multi-unit waves from Era 0 onward if player spams one role!
     function adaptEnemyWave(rawUnits) {
       const list = rawUnits.slice();
-      if (e.era < 1 || list.length < 2) return list;
+      if (list.length < 2) return list;
       const eEraDef = ERAS[e.era];
       if (!eEraDef || !eEraDef.units || eEraDef.units.length < 3) return list;
       const pUnits = state.units.filter(u => u.side === 'player' && !u.dead);
@@ -1009,10 +1011,10 @@ window.EVO_ENGINE = (() => {
       const pRanged = pUnits.filter(u => u.def.role === 'ranged').length;
       const pMelee = pUnits.filter(u => u.def.role === 'melee').length;
       if (pHeavy >= 2) {
-        // Player stacking armored heavies/tanks -> swap 1 slot to era ranged/anti-armor unit!
+        // Player stacking armored heavies/tanks -> swap last slot to era ranged/anti-armor unit!
         list[list.length - 1] = eEraDef.units[1].id;
-      } else if (pRanged >= 3 && pMelee === 0) {
-        // Player stacking pure backline -> swap 1 slot to fast frontline vanguard!
+      } else if (pRanged >= 2 && pMelee === 0) {
+        // Player stacking pure backline -> swap front slot to fast frontline vanguard!
         list[0] = eEraDef.units[0].id;
       }
       return list;
@@ -1023,21 +1025,76 @@ window.EVO_ENGINE = (() => {
       for (const id of adaptEnemyWave(wave.units)) state.enemyQueue.push({ id, boss: false });
     }
 
+    // Adaptive Enemy Tech Catch-Up: if player surges ahead in Era & presses enemy castle, enemy accelerates its next evolution so battles stay Era-vs-Era!
+    if (state.player.era > e.era && e.era < state.maxEra) {
+      const ahead = state.player.era - e.era;
+      const underPressure = e.hp < e.maxHp * 0.88;
+      if (ahead >= 2 || (ahead >= 1 && underPressure)) {
+        state.enemyCatchupTimer = (state.enemyCatchupTimer || 12.0) - dt * (ahead >= 2 ? 1.8 : 1.0);
+        if (state.enemyCatchupTimer <= 0) {
+          state.enemyCatchupTimer = 14.0;
+          e.era = Math.min(state.maxEra, e.era + 1);
+          e.castlePop = 1.0;
+          const newEraCn = ERAS[e.era] ? ERAS[e.era].cn : '新时代';
+          addVfx(state, 'evoBurst', FIELD.rightCastleX, FIELD.roadTop - 15, { life: 0.9, color: '#ff595e' });
+          addShake(state, 9);
+          showBanner(state, `敌军紧急进化 · ${newEraCn}！`, '#ff6b6b', 2.6);
+          AUDIO.play('evolve');
+          // Dispatch immediate era vanguard + ranged counter-pair!
+          const curDef = ERAS[e.era];
+          if (curDef && curDef.units) {
+            state.enemyQueue.push({ id: curDef.units[0].id, boss: false });
+            state.enemyQueue.push({ id: curDef.units[1].id, boss: false });
+          }
+        }
+      }
+    } else {
+      state.enemyCatchupTimer = 12.0;
+    }
+
+    // Continuous Skirmisher Trickle Pressure (keeps battlefield lively with brisk 7-9s enemy spawns!)
+    const activeEnemies = state.units.filter(u => u.side === 'enemy' && !u.dead).length;
+    const eEraDef = ERAS[e.era];
+    if (eEraDef && eEraDef.units && state.time > 9) {
+      state.enemyTrickleTimer = (state.enemyTrickleTimer ?? 9.0) - dt;
+      if (state.enemyTrickleTimer <= 0) {
+        const baseInterval = Math.max(6.2, 9.6 - e.era * 0.45) * (state.hardMode ? 0.88 : 1.0);
+        state.enemyTrickleTimer = baseInterval;
+        const trickleCap = e.era === 0 ? 2 : 5;
+        if (activeEnemies <= trickleCap && state.enemyQueue.length < 4) {
+          const r = Math.random();
+          const heavyCutoff = e.era === 0 ? 1.0 : 0.88;
+          const pick = r < 0.52 ? eEraDef.units[0].id : r < heavyCutoff ? eEraDef.units[1].id : eEraDef.units[2].id;
+          state.enemyQueue.push({ id: pick, boss: false });
+        }
+      }
+
+      // Reactive Castle Defense: if player pushes deep into enemy half and outnumbers defenders, dispatch immediate counter-squad!
+      state.enemyDefenseCd = Math.max(0, (state.enemyDefenseCd || 0) - dt);
+      if (state.enemyDefenseCd <= 0 && activeEnemies < 10 && state.enemyQueue.length < 4) {
+        const deepAttackers = state.units.filter(u => u.side === 'player' && !u.dead && u.x > FIELD.width * 0.64).length;
+        if (deepAttackers >= 3 && deepAttackers > activeEnemies + 1) {
+          state.enemyDefenseCd = state.hardMode ? 9.5 : 11.5;
+          const counter = adaptEnemyWave([eEraDef.units[0].id, eEraDef.units[1].id]);
+          for (const id of counter) state.enemyQueue.push({ id, boss: false });
+        }
+      }
+    }
+
     if (state.waveCursor >= ch.waves.length) {
       state.enemyContinuousTimer -= dt;
       if (state.enemyContinuousTimer <= 0) {
-        state.enemyContinuousTimer = state.hardMode ? 17.5 : 19.5;
+        state.enemyContinuousTimer = state.hardMode ? 8.2 : 9.8;
         for (const id of adaptEnemyWave(ch.endlessWave)) state.enemyQueue.push({ id, boss: false });
       }
     }
 
     state.enemyQueueTimer = Math.max(0, state.enemyQueueTimer - dt);
     if (state.enemyQueue.length > 0 && state.enemyQueueTimer <= 0) {
-      const activeEnemies = state.units.filter(u => u.side === 'enemy' && !u.dead).length;
       if (activeEnemies < 24) {
         const next = state.enemyQueue.shift();
         spawnUnit(state, 'enemy', next.id, next.boss);
-        state.enemyQueueTimer = (next.boss ? 1.6 : 1.15) * (state.hardMode ? 0.88 : 1.0);
+        state.enemyQueueTimer = (next.boss ? 1.1 : 0.62) * (state.hardMode ? 0.86 : 1.0);
       }
     }
 
