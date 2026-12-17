@@ -12,7 +12,7 @@ window.EVO_DATA = (() => {
     rightCastleX: 1632,
   };
 
-  // Deliberate opening -> rich snowballing 8-level economy balanced alongside gold-funded Era Tactical Volleys!
+  // Deliberate opening -> rich snowballing 8-level economy for pure classic tug-of-war pacing!
   const INCOME_LEVELS = [
     { rate: 2.1,  upgradeCost: 30 },
     { rate: 4.0,  upgradeCost: 60 },
@@ -22,17 +22,6 @@ window.EVO_DATA = (() => {
     { rate: 25.5, upgradeCost: 350 },
     { rate: 34.5, upgradeCost: 480 },
     { rate: 46.0, upgradeCost: null },
-  ];
-
-  // Built-in 7-Era Gold-Funded Tactical Volley / Battle Order (Available in EVERY stage from minute 1!)
-  const ERA_VOLLEYS = [
-    { era: 0, id: 'stone_boulders',  cn: '滚石齐掷', cost: 45,  cd: 20, count: 5, dmg: 46,  splash: 74,  kb: 75,  weapon: 'catapult', color: '#d9a452', banner: '滚石齐掷！山岩轰落！' },
-    { era: 1, id: 'bronze_arrows',   cn: '铜矢齐射', cost: 75,  cd: 20, count: 8, dmg: 64,  splash: 62,  kb: 52,  weapon: 'arrow',    color: '#2ec4b6', banner: '铜矢齐射！箭雨蔽日！' },
-    { era: 2, id: 'sengoku_fire',    cn: '火矢齐鸣', cost: 115, cd: 20, count: 9, dmg: 92,  splash: 78,  kb: 68,  weapon: 'firearrow', color: '#d95338', banner: '战国火矢！焦土焚阵！' },
-    { era: 3, id: 'gunpowder_shell', cn: '黑药炮击', cost: 165, cd: 20, count: 6, dmg: 155, splash: 98,  kb: 95,  weapon: 'cannon',   color: '#e08234', banner: '幕末炮击！黑火药洗地！' },
-    { era: 4, id: 'iron_barrage',    cn: '重炮覆盖', cost: 230, cd: 20, count: 7, dmg: 220, splash: 112, kb: 115, weapon: 'cannon',   color: '#9aa8b8', banner: '钢铁重炮！榴弹覆盖！', ap: true },
-    { era: 5, id: 'modern_airstrike',cn: '战术空袭', cost: 320, cd: 20, count: 8, dmg: 310, splash: 124, kb: 130, weapon: 'cannon',   color: '#6ec4e8', banner: '战术空袭！精准制导打击！', ap: true },
-    { era: 6, id: 'surreal_storm',   cn: '天降神符', cost: 440, cd: 20, count: 9, dmg: 430, splash: 138, kb: 155, weapon: 'inkwave',  color: '#6ef2e6', banner: '浮世神罚！万符雷降！', ap: true },
   ];
 
   // Castle Turret Rack Expansion (starts with 1 base tier; expands UPWARD into 2nd & 3rd watchtower tiers + permanent wall HP!)
@@ -84,18 +73,18 @@ window.EVO_DATA = (() => {
       units: [
         {
           id: 'clubman', name: 'Clubman', cn: '浪木棍兵', role: 'melee',
-          cost: 24, trainCd: 0, hp: 115, dmg: 12, rate: 1.0, range: 48, speed: 74,
+          cost: 24, trainCd: 0, hp: 115, dmg: 12, rate: 0.94, range: 48, speed: 80,
           knockback: 16, xp: 16, bounty: 13, scale: 0.96, weapon: 'club', rigEra: 0,
         },
         {
           id: 'slinger', name: 'Slinger', cn: '投石猎手', role: 'ranged',
-          cost: 34, trainCd: 0, hp: 68, dmg: 24, rate: 1.1, range: 235, speed: 70,
-          knockback: 18, xp: 20, bounty: 17, scale: 0.96, weapon: 'sling', projSpeed: 560, projArc: 85, rigEra: 0,
+          cost: 34, trainCd: 0, hp: 68, dmg: 24, rate: 1.1, range: 235, speed: 72,
+          knockback: 18, xp: 20, bounty: 17, scale: 0.96, weapon: 'sling', projSpeed: 580, projArc: 85, rigEra: 0,
         },
         {
           id: 'brute', name: 'Boulder Brute', cn: '巨岩力士', role: 'heavy',
           cost: 64, trainCd: 0, hp: 330, dmg: 38, rate: 1.42, range: 60, speed: 58,
-          knockback: 72, splash: 68, xp: 34, bounty: 30, scale: 1.24, weapon: 'hammer', rigEra: 0,
+          knockback: 72, splash: 68, stagger: 0.28, xp: 34, bounty: 30, scale: 1.24, weapon: 'hammer', rigEra: 0,
         },
       ],
       turrets: {
@@ -123,17 +112,17 @@ window.EVO_DATA = (() => {
         {
           id: 'shieldman', name: 'Bronze Shield', cn: '青铜盾兵', role: 'melee',
           cost: 38, trainCd: 0, hp: 215, dmg: 20, rate: 0.96, range: 52, speed: 76,
-          knockback: 26, xp: 24, bounty: 21, scale: 1.0, weapon: 'sword', rigEra: 1,
+          rangedResist: 0.38, knockback: 26, xp: 24, bounty: 21, scale: 1.0, weapon: 'sword', rigEra: 1,
         },
         {
           id: 'archer', name: 'Yumi Archer', cn: '和弓射手', role: 'ranged',
           cost: 52, trainCd: 0, hp: 105, dmg: 38, rate: 1.08, range: 295, speed: 75,
-          knockback: 22, xp: 28, bounty: 25, scale: 0.96, weapon: 'bow', projSpeed: 680, projArc: 58, rigEra: 1,
+          knockback: 22, xp: 28, bounty: 25, scale: 0.96, weapon: 'bow', projSpeed: 720, projArc: 54, rigEra: 1,
         },
         {
           id: 'axeman', name: 'Bronze Halberd', cn: '青铜重斧', role: 'heavy',
           cost: 90, trainCd: 0, hp: 470, dmg: 58, rate: 1.38, range: 66, speed: 64,
-          knockback: 90, splash: 74, xp: 44, bounty: 40, scale: 1.24, weapon: 'greataxe', rigEra: 1,
+          armor: 0.12, stagger: 0.22, knockback: 90, splash: 74, xp: 44, bounty: 40, scale: 1.24, weapon: 'greataxe', rigEra: 1,
         },
       ],
       turrets: {
@@ -160,13 +149,13 @@ window.EVO_DATA = (() => {
       units: [
         {
           id: 'ashigaru', name: 'Ashigaru', cn: '足轻长枪', role: 'melee',
-          cost: 56, trainCd: 0, hp: 320, dmg: 31, rate: 0.92, range: 64, speed: 84,
+          cost: 56, trainCd: 0, hp: 320, dmg: 31, rate: 0.92, range: 76, speed: 84,
           knockback: 36, xp: 34, bounty: 29, scale: 1.04, weapon: 'pike', rigEra: 1, customVisual: 'samurai',
         },
         {
           id: 'samurai_bow', name: 'Samurai Bow', cn: '大弓武士', role: 'ranged',
-          cost: 74, trainCd: 0, hp: 155, dmg: 58, rate: 1.06, range: 335, speed: 78,
-          knockback: 28, xp: 40, bounty: 35, scale: 1.0, weapon: 'bow', projSpeed: 760, projArc: 48, rigEra: 1, customVisual: 'samurai',
+          cost: 74, trainCd: 0, hp: 155, dmg: 56, rate: 1.08, range: 335, speed: 78,
+          pierce: 1, knockback: 28, xp: 40, bounty: 35, scale: 1.0, weapon: 'bow', projSpeed: 780, projArc: 44, rigEra: 1, customVisual: 'samurai',
         },
         {
           id: 'red_samurai', name: 'Red Armored Samurai', cn: '赤备大铠', role: 'heavy',
@@ -198,7 +187,7 @@ window.EVO_DATA = (() => {
       units: [
         {
           id: 'pikeman', name: 'Bayonet Guard', cn: '刺刀新军', role: 'melee',
-          cost: 76, trainCd: 0, hp: 440, dmg: 45, rate: 0.90, range: 64, speed: 88,
+          cost: 76, trainCd: 0, hp: 440, dmg: 45, rate: 0.90, range: 70, speed: 92,
           knockback: 44, xp: 46, bounty: 39, scale: 1.05, weapon: 'pike', rigEra: 2,
         },
         {
@@ -500,21 +489,15 @@ window.EVO_DATA = (() => {
     return META_SPECIALS.find(s => s.id === id) || null;
   }
 
-  function getEraVolley(eraIndex) {
-    return ERA_VOLLEYS[Math.max(0, Math.min(ERA_VOLLEYS.length - 1, eraIndex || 0))] || ERA_VOLLEYS[0];
-  }
-
   return {
     FIELD,
     ERAS,
     INCOME_LEVELS,
-    ERA_VOLLEYS,
     TURRET_RACK_EXPANSIONS,
     META_SPECIALS,
     CHAPTERS,
     getUnitDef,
     getTurretDef,
     getMetaSpecial,
-    getEraVolley,
   };
 })();

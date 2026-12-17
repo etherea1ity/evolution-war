@@ -261,6 +261,18 @@ window.EVO_RENDER = (() => {
         const th = isHeavy ? 68 : 54;
         const tw = (tImg.width / tImg.height) * th;
         ctx.drawImage(tImg, -tw * 0.5, -th + 10, tw, th);
+        // Subtle hand-inked silhouette differentiation for Heavy turrets (ammo stack / burning brazier!)
+        if (isHeavy) {
+          ctx.fillStyle = turret.era === 3 ? '#3b373a' : '#8d8171';
+          ctx.strokeStyle = INK; ctx.lineWidth = 1.4;
+          ctx.beginPath(); ctx.arc(-tw * 0.34, 4, 4.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.arc(-tw * 0.24, 5, 4.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          if (turret.era === 2) {
+            // Burning flame glow on Sengoku Fire-Arrow Rack (焙烙火矢台)!
+            ctx.fillStyle = '#f5a638';
+            ctx.beginPath(); ctx.arc(tw * 0.14, -th * 0.58, 4.2 + Math.sin(tNow * 14) * 1.1, 0, Math.PI * 2); ctx.fill();
+          }
+        }
       }
     } else if (turret.era === 4 || turret.era === 5) {
       // Hand-inked Industrial / Modern Turret (Autocannon or Howitzer/Missile Pod!)
@@ -362,6 +374,26 @@ window.EVO_RENDER = (() => {
       const dh = era === 2 ? 294 : era === 6 ? 286 : era === 5 ? 256 : 278;
       const dw = (cImg.width / cImg.height) * dh;
       ctx.drawImage(cImg, -dw * 0.5, -dh + 12, dw, dh);
+      // Warm hand-inked parchment impact flash when castle takes damage!
+      if (camp.castleHitFlash > 0 && flashCache[cKey]) {
+        ctx.save();
+        ctx.globalAlpha = Math.min(0.45, (camp.castleHitFlash / 0.16) * 0.42);
+        ctx.drawImage(flashCache[cKey], -dw * 0.5, -dh + 12, dw, dh);
+        ctx.restore();
+      }
+      // Subtle inked battle damage cracks when castle drops below 50% HP!
+      if (camp.hp < camp.maxHp * 0.5) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(36, 22, 16, 0.72)';
+        ctx.lineWidth = 2.0;
+        ctx.beginPath();
+        ctx.moveTo(-18, -96); ctx.lineTo(-6, -78); ctx.lineTo(-14, -56);
+        if (camp.hp < camp.maxHp * 0.3) {
+          ctx.moveTo(22, -118); ctx.lineTo(12, -94); ctx.lineTo(20, -72);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
       ctx.restore();
     } else {
       ctx.save();
@@ -397,6 +429,19 @@ window.EVO_RENDER = (() => {
         life: 0.78,
         maxLife: 0.78,
       });
+      if (camp.hp < camp.maxHp * 0.32 && Math.random() < 0.6) {
+        state.particles.push({
+          kind: 'spark',
+          x: baseX + (Math.random() - 0.5) * 60,
+          y: baseY - 125 - Math.random() * 45,
+          vx: (Math.random() - 0.5) * 32,
+          vy: -55 - Math.random() * 25,
+          size: 3.4,
+          color: '#ffae42',
+          life: 0.45,
+          maxLife: 0.45,
+        });
+      }
     }
 
     // 2A. Draw ALL upward era-matched watchtower tiers FIRST
@@ -770,67 +815,6 @@ window.EVO_RENDER = (() => {
     }
   }
 
-  // Render Era Tactical Volley Sky-Strikes (Falling Boulders, Flaming Arrows, Black-Powder Shells, Missiles & Spirit Talismans!)
-  function drawSkyStrikes(ctx, state) {
-    if (!state.skyStrikes || state.skyStrikes.length === 0) return;
-    for (const sk of state.skyStrikes) {
-      if (sk.delay > 0) continue;
-      const sx = sk.x;
-      const sy = sk.y - sk.z;
-      const pct = Math.max(0, Math.min(1, 1 - sk.z / 520));
-      // Subtle ink target reticle on the sand road beneath falling volley!
-      ctx.save();
-      ctx.translate(sk.tx, sk.ty);
-      ctx.strokeStyle = 'rgba(182, 54, 38, 0.55)';
-      ctx.lineWidth = 1.6;
-      ctx.setLineDash([5, 4]);
-      ctx.beginPath();
-      ctx.ellipse(0, 0, sk.splash * 0.45 * (0.6 + pct * 0.4), sk.splash * 0.16 * (0.6 + pct * 0.4), 0, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.restore();
-
-      // Streak trail & projectile body
-      ctx.save();
-      ctx.translate(sx, sy);
-      const ang = Math.atan2(sk.ty - sy, sk.tx - sx);
-      ctx.rotate(ang);
-      // Warm painted motion streak
-      const grad = ctx.createLinearGradient(-44, 0, 4, 0);
-      grad.addColorStop(0, 'rgba(246, 224, 168, 0)');
-      grad.addColorStop(1, sk.color || '#f2b84b');
-      ctx.strokeStyle = grad;
-      ctx.lineWidth = sk.weapon === 'arrow' ? 3.0 : 5.5;
-      ctx.beginPath(); ctx.moveTo(-44, 0); ctx.lineTo(0, 0); ctx.stroke();
-
-      if (sk.weapon === 'arrow' || sk.weapon === 'firearrow') {
-        ctx.strokeStyle = INK; ctx.lineWidth = 3.2;
-        ctx.beginPath(); ctx.moveTo(-16, 0); ctx.lineTo(12, 0); ctx.stroke();
-        poly(ctx, [[8, -4], [18, 0], [8, 4]], sk.weapon === 'firearrow' ? '#e85a32' : '#d8a648', INK, 1.4);
-        if (sk.weapon === 'firearrow') {
-          ctx.fillStyle = '#ffcf56';
-          ctx.beginPath(); ctx.arc(10, 0, 5.2, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = '#e04828';
-          ctx.beginPath(); ctx.arc(7, 0, 3.2, 0, Math.PI * 2); ctx.fill();
-        }
-      } else if (sk.weapon === 'inkwave') {
-        poly(ctx, [[-12, -5], [14, -5], [14, 5], [-12, 5]], PAPER, INK, 1.8);
-        ctx.strokeStyle = '#3daea4'; ctx.lineWidth = 2.0;
-        ctx.beginPath(); ctx.moveTo(-6, 0); ctx.lineTo(8, 0); ctx.stroke();
-      } else {
-        const r = sk.weapon === 'catapult' ? 10 : 8.5;
-        ctx.fillStyle = sk.weapon === 'catapult' ? '#9a8e7c' : '#3d373b';
-        ctx.strokeStyle = INK; ctx.lineWidth = 2.2;
-        ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        if (sk.weapon === 'bomb' || sk.weapon === 'cannon') {
-          ctx.fillStyle = '#f6b848';
-          ctx.beginPath(); ctx.arc(-r - 2, -2, 4.5, 0, Math.PI * 2); ctx.fill();
-        }
-      }
-      ctx.restore();
-    }
-  }
-
   function drawProjectiles(ctx, state) {
     for (const pr of state.projectiles) {
       const x = pr.x ?? pr.startX;
@@ -866,10 +850,10 @@ window.EVO_RENDER = (() => {
         poly(ctx, [[10, -4.5], [22, 0], [10, 4.5]], '#cfd6de', INK, 1.6);
       } else if (pr.weapon === 'musket') {
         ctx.rotate(ang);
-        ctx.strokeStyle = 'rgba(46, 34, 24, 0.45)'; ctx.lineWidth = 3.2;
-        ctx.beginPath(); ctx.moveTo(-24, 0); ctx.lineTo(6, 0); ctx.stroke();
-        ctx.strokeStyle = '#f6e2a4'; ctx.lineWidth = 1.8;
-        ctx.beginPath(); ctx.moveTo(-14, 0); ctx.lineTo(8, 0); ctx.stroke();
+        ctx.strokeStyle = 'rgba(46, 34, 24, 0.52)'; ctx.lineWidth = 3.6;
+        ctx.beginPath(); ctx.moveTo(-30, 0); ctx.lineTo(8, 0); ctx.stroke();
+        ctx.strokeStyle = '#ffebb0'; ctx.lineWidth = 2.0;
+        ctx.beginPath(); ctx.moveTo(-18, 0); ctx.lineTo(10, 0); ctx.stroke();
       } else if (pr.weapon === 'inkbolt') {
         ctx.rotate(ang);
         ctx.strokeStyle = INK; ctx.lineWidth = 5.0;
@@ -883,8 +867,10 @@ window.EVO_RENDER = (() => {
         ctx.strokeStyle = pr.side === 'player' ? '#58c7bc' : '#c94c42'; ctx.lineWidth = 2.6;
         ctx.beginPath(); ctx.arc(-6, 0, 18, -0.95, 0.95); ctx.stroke();
       } else {
-        // Real parabolic rotating feathered wooden arrow!
+        // Real parabolic rotating feathered wooden arrow + crisp fading flight ink streak!
         ctx.rotate(ang);
+        ctx.strokeStyle = 'rgba(246, 236, 212, 0.48)'; ctx.lineWidth = 2.0;
+        ctx.beginPath(); ctx.moveTo(-34, 0); ctx.lineTo(-14, 0); ctx.stroke();
         ctx.strokeStyle = INK; ctx.lineWidth = 2.8;
         ctx.beginPath(); ctx.moveTo(-14, 0); ctx.lineTo(11, 0); ctx.stroke();
         ctx.strokeStyle = '#c9a675'; ctx.lineWidth = 1.4; ctx.stroke();
@@ -928,12 +914,31 @@ window.EVO_RENDER = (() => {
         ctx.arc(-13, 2, r * 0.86, 0.82, -0.92, true);
         ctx.closePath();
         ctx.fill();
-        ctx.fillStyle = '#f6ebd0';
+        ctx.fillStyle = v.color || '#f6ebd0';
         ctx.beginPath();
         ctx.arc(-5, 0, r * 0.95, -0.78, 0.65);
         ctx.arc(-9, 1, r * 0.88, 0.62, -0.75, true);
         ctx.closePath();
         ctx.fill();
+      } else if (v.kind === 'thrust') {
+        // Sharp tapered spear/bayonet lance flash!
+        ctx.scale(v.dir || 1, 1);
+        ctx.globalAlpha = inv * 0.9;
+        const len = (v.len || 44) * (0.7 + t * 0.45);
+        ctx.fillStyle = 'rgba(36, 27, 23, 0.72)';
+        ctx.beginPath();
+        ctx.moveTo(-8, -4.5); ctx.lineTo(len, 0); ctx.lineTo(-8, 4.5); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = v.color || '#f6ebd0';
+        ctx.beginPath();
+        ctx.moveTo(-4, -2.5); ctx.lineTo(len * 0.94, 0); ctx.lineTo(-4, 2.5); ctx.closePath(); ctx.fill();
+      } else if (v.kind === 'groundSlam') {
+        // Hand-inked heavy boulder/brute ground shockwave ring!
+        ctx.globalAlpha = inv * 0.88;
+        const r = (v.radius || 50) * (0.4 + t * 0.75);
+        ctx.strokeStyle = INK; ctx.lineWidth = 3.2 * inv;
+        ctx.beginPath(); ctx.ellipse(0, 0, r, r * 0.34, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = v.color || '#dfc292'; ctx.lineWidth = 2.0 * inv;
+        ctx.beginPath(); ctx.ellipse(0, 0, r * 0.82, r * 0.27, 0, 0, Math.PI * 2); ctx.stroke();
       } else if (v.kind === 'spark') {
         // Refined dip-pen impact hatching burst + ink flecks (ZERO cartoon 8-point star!)
         ctx.globalAlpha = inv * 0.9;
@@ -1318,9 +1323,8 @@ window.EVO_RENDER = (() => {
       }
     }
 
-    // Sweeping Ukiyo-e Ink Waves, Sky Volley Strikes, Projectiles, HP/Shield Bars, VFX & Confetti
+    // Sweeping Ukiyo-e Ink Waves, Projectiles, HP/Shield Bars, VFX & Confetti
     drawInkWaves(ctx, state, tNow);
-    drawSkyStrikes(ctx, state);
     drawProjectiles(ctx, state);
     drawUnitHealthBars(ctx, state);
     drawEffects(ctx, state);
@@ -1352,11 +1356,34 @@ window.EVO_RENDER = (() => {
     ctx.fillRect(0, 0, FIELD.viewWidth, FIELD.height);
     ctx.restore();
 
-    // Off-Screen Enemy Boss / Artillery / Upcoming Era Evolution Telegraph Indicator at Right Viewport Edge!
+    // Off-Screen Left-Edge Base Attack Alert & Right-Edge Boss / Telegraph Alerts!
     if (state.phase === 'playing') {
       const viewRight = camX + FIELD.viewWidth;
       const offBoss = state.units.some(u => u.side === 'enemy' && !u.dead && u.isBoss && u.x > viewRight - 20);
       const offWarn = state.enemyWarnings && state.enemyWarnings.some(w => w.x > viewRight - 20);
+      const leftUnderAttack = camX > 36 && (
+        state.player.castleHitFlash > 0 ||
+        (state.player.castleAlertTimer || 0) > 0 ||
+        state.units.some(u => u.side === 'enemy' && !u.dead && u.x < FIELD.leftCastleX + 240)
+      );
+      if (leftUnderAttack) {
+        const pulse = 0.82 + Math.sin(tNow * 8) * 0.18;
+        ctx.save();
+        ctx.globalAlpha = pulse;
+        ctx.translate(18, 224);
+        ctx.fillStyle = 'rgba(250, 238, 210, 0.95)';
+        ctx.strokeStyle = '#9c241b';
+        ctx.lineWidth = 2.0;
+        ctx.beginPath();
+        ctx.moveTo(114, -16); ctx.lineTo(12, -16); ctx.lineTo(0, 0); ctx.lineTo(12, 16); ctx.lineTo(114, 16);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#9c241b';
+        ctx.font = '900 12.5px Georgia, "Songti SC", serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('◀ 我方城堡遇袭', 60, 0.5);
+        ctx.restore();
+      }
       if (state.enemyTelegraph) {
         const tg = state.enemyTelegraph;
         const pulse = tg.urgent ? (0.82 + Math.sin(tNow * 10) * 0.18) : 0.94;

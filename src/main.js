@@ -245,6 +245,7 @@
       restartBtn.hidden = false;
     } else if (state.phase === 'victory') {
       closeTurretPopover();
+      const wasAlreadyCleared = (savedStars[selectedChapter] || 0) > 0;
       const stars = ENGINE.computeStars(state);
       if (stars > (savedStars[selectedChapter] || 0)) {
         savedStars[selectedChapter] = stars;
@@ -259,9 +260,9 @@
       subtitle.textContent = `通关时代 · ${era.cn}`;
       desc.textContent = '战绩已刻录在世界地图上，可直接征战下一关或返回地图整军。';
 
-      // Celebrate newly unlocked Meta Special (e.g. 维新疾风 / 浮世大浪) cleanly in 1 compact line!
+      // Celebrate newly unlocked Meta Special ONLY on first clear (never repeat when already owned!)
       const stageId = activeMission && activeMission.stage ? activeMission.stage.id : (selectedChapter === 0 ? 'jp_1' : selectedChapter === 1 ? 'jp_2' : null);
-      const specUnlock = stageId && (window.EVO_DATA.META_SPECIALS || []).find(sp => sp.unlockBy === stageId);
+      const specUnlock = !wasAlreadyCleared && stageId && (window.EVO_DATA.META_SPECIALS || []).find(sp => sp.unlockBy === stageId);
       if (unlockBox && specUnlock) {
         unlockBox.hidden = false;
         unlockBox.textContent = `✦ 解锁新大招 · ${specUnlock.name}（已自动就绪）`;
@@ -298,12 +299,6 @@
     }
   }
 
-  const TURRET_SVGS = [
-    `<svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="33" x2="37" y2="33"/><path d="M13 33L22 17L30 33"/><line x1="22" y1="26" x2="36" y2="11"/><circle cx="37" cy="10" r="3.8" fill="currentColor" stroke="none"/><circle cx="13" cy="36" r="4" fill="none"/><circle cx="31" cy="36" r="4" fill="none"/></svg>`,
-    `<svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M16 37L22 25L28 37M12 37h20"/><path d="M26 10Q36 22 26 32"/><line x1="8" y1="21" x2="38" y2="21"/><polygon points="39,21 32,17 32,25" fill="currentColor" stroke="none"/></svg>`,
-    `<svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 25L34 15L37 22L13 31Z" fill="currentColor" opacity="0.22"/><path d="M10 25L34 15L37 22L13 31Z"/><circle cx="21" cy="33" r="6"/><circle cx="21" cy="33" r="1.8" fill="currentColor"/><path d="M8 23L5 19" stroke-width="2"/></svg>`,
-  ];
-
   const META_SPECIAL_SVGS = {
     wind_rush: `<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 15h18a4 4 0 1 0-3-6.5"/><path d="M4 22h25a4.5 4.5 0 1 1-3.2 7.5"/><path d="M9 29h12"/></svg>`,
     ink_wave: `<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 29c6-2 9-12 15-16 6-4 13-1 13 4 0 4-4 5-6 3-2-2 1-5 3-4"/><path d="M5 33h30"/><path d="M10 29c3-5 7-9 11-10"/></svg>`,
@@ -316,13 +311,9 @@
       const def = era.units[idx];
       btn.querySelector('.u-cn').textContent = def.cn;
       btn.querySelector('.u-cost').textContent = `${def.cost}`;
+      btn.setAttribute('aria-label', `${def.cn} ${def.cost}金`);
       RENDER.drawPortrait(btn.querySelector('canvas'), def.id, 'player');
     });
-    const tIco = $('turret-ico');
-    if (tIco) {
-      const iconIdx = state.player.era <= 0 ? 0 : state.player.era <= 2 ? 1 : 2;
-      tIco.innerHTML = TURRET_SVGS[iconIdx];
-    }
   }
 
   // ---- 3-Slot Independent Castle Turret Popover ----
@@ -592,6 +583,7 @@
       const def = pEra.units[idx];
       const canBuy = playing && p.energy >= def.cost;
       btn.disabled = !canBuy;
+      btn.setAttribute('aria-label', `${def.cn} ${def.cost}金`);
       const pct = Math.min(100, Math.round((p.energy / def.cost) * 100));
       const fillEl = btn.querySelector('.ribbon-fill');
       if (fillEl) fillEl.style.setProperty('--fill', `${pct}%`);
@@ -657,21 +649,6 @@
     }
 
     // Meta Special Button — 100% HIDDEN when state.equippedSpecial is null!
-    // Built-In 7-Era Gold-Funded Tactical Volley (Always available from Stage 1!)
-    const volleyBtn = $('btn-volley');
-    if (volleyBtn && window.EVO_DATA.getEraVolley) {
-      const vDef = window.EVO_DATA.getEraVolley(p.era);
-      const vCd = p.volleyCooldown || 0;
-      const vReady = vCd <= 0 && p.energy >= vDef.cost;
-      const vPct = vCd > 0 ? Math.round((1 - Math.min(1, vCd / vDef.cd)) * 100) : Math.min(100, Math.round((p.energy / vDef.cost) * 100));
-      $('volley-name').textContent = vDef.cn;
-      $('volley-cost').textContent = vCd > 0 ? `${Math.ceil(vCd)}s` : `${vDef.cost}`;
-      $('volley-ring')?.style.setProperty('--pct', String(vPct));
-      volleyBtn.disabled = !playing || !vReady;
-      volleyBtn.classList.toggle('ready', playing && vReady);
-      volleyBtn.classList.toggle('cooling', vCd > 0);
-    }
-
     const specBtn = $('btn-special');
     const specDef = state.equippedSpecial ? getMetaSpecial(state.equippedSpecial) : null;
     if (!specDef) {
@@ -729,9 +706,12 @@
     };
     const r = roleMap[def.role] || roleMap.melee;
     const traits = [];
+    if (def.rangedResist > 0) traits.push(`防远程 ${Math.round(def.rangedResist * 100)}%`);
     if (def.armor > 0) traits.push(`护甲 ${Math.round(def.armor * 100)}%`);
-    if (def.shield > 0) traits.push(`护盾 ${def.shield}`);
+    if (def.shieldMax > 0) traits.push(`护盾 ${def.shieldMax}`);
     if (def.armorPierce) traits.push('无视护甲');
+    if (def.stagger > 0) traits.push('重击震慑');
+    if (def.weapon === 'pike') traits.push('长柄先手');
     if (def.splash > 0) traits.push(`范围溅射`);
     if (def.pierce > 0) traits.push(`穿透 ${def.pierce + 1} 目标`);
     if (def.knockback >= 65) traits.push('强力击退');
@@ -926,12 +906,6 @@
     if (ENGINE.evolvePlayer(state)) { lastPopoverKey = ''; updateHud(); }
   });
 
-  $('btn-volley')?.addEventListener('click', () => {
-    AUDIO.unlock();
-    closeTurretPopover();
-    if (ENGINE.triggerEraVolley(state)) updateHud();
-  });
-
   $('btn-special').addEventListener('click', () => {
     AUDIO.unlock();
     closeTurretPopover();
@@ -959,6 +933,7 @@
       return;
     }
     if (state.phase !== 'playing') return;
+    AUDIO.unlock();
     if (k === '1') ENGINE.deployUnit(state, 0);
     else if (k === '2') ENGINE.deployUnit(state, 1);
     else if (k === '3') ENGINE.deployUnit(state, 2);
@@ -968,7 +943,6 @@
       else openTurretPopover(0);
     }
     else if (k === 'e') { closeTurretPopover(); ENGINE.evolvePlayer(state); }
-    else if (k === 'v') { closeTurretPopover(); ENGINE.triggerEraVolley(state); }
     else if (k === 'q') { closeTurretPopover(); ENGINE.triggerSpecial(state); }
     else if (k === 'f') toggleBattleSpeed();
     updateHud();

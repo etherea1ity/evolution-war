@@ -11,7 +11,6 @@ window.EVO_ENGINE = (() => {
     getUnitDef,
     getTurretDef,
     getMetaSpecial,
-    getEraVolley,
   } = window.EVO_DATA;
   const AUDIO = window.EVO_AUDIO;
 
@@ -93,7 +92,6 @@ window.EVO_ENGINE = (() => {
         unitCooldowns: [0, 0, 0],
         unitCooldownMax: [1, 1, 1],
         specialCooldown: specDef ? Math.round(specDef.cooldown * 0.45) : 0,
-        volleyCooldown: 0,
         hasteTimer: 0,
         castlePop: 0,
         castleHitFlash: 0,
@@ -109,7 +107,6 @@ window.EVO_ENGINE = (() => {
       },
       units: [],
       projectiles: [],
-      skyStrikes: [],
       particles: [],
       confetti: [],
       vfx: [],
@@ -423,7 +420,7 @@ window.EVO_ENGINE = (() => {
     p.energy = Math.min(9999, p.energy + refund);
     p.turrets[slotIdx] = null;
     addPopup(state, FIELD.leftCastleX + 20, FIELD.roadTop - 100, `拆除 +${refund}`, '#80ed99', 17);
-    AUDIO.play('spawn');
+    AUDIO.play('coin');
     return true;
   }
 
@@ -463,49 +460,6 @@ window.EVO_ENGINE = (() => {
     if (a.kind === 'upgrade') return upgradeTurret(state, a.slot);
     if (a.kind === 'expand') return expandTurretRack(state);
     return false;
-  }
-
-  // ---- Built-In 7-Era Gold-Funded Tactical Volley / Battle Order (Key V — Gives EVERY Stage Active Skill & Gold Sink!) ----
-  function triggerEraVolley(state) {
-    if (state.phase !== 'playing') return false;
-    const p = state.player;
-    const v = getEraVolley(p.era);
-    if (!v || p.volleyCooldown > 0 || p.energy < v.cost) return false;
-    p.energy -= v.cost;
-    p.volleyCooldown = v.cd;
-
-    // Pick smart drop zone centered over enemy frontline (or mid-road if enemies just spawned)
-    const enemies = state.units.filter(u => u.side === 'enemy' && !u.dead).sort((a, b) => a.x - b.x);
-    let centerX = enemies.length > 0
-      ? enemies[Math.min(1, enemies.length - 1)].x + 40
-      : Math.min(FIELD.rightCastleX - 180, (state.camX || 0) + FIELD.viewWidth * 0.62);
-    centerX = Math.max(FIELD.leftCastleX + 160, Math.min(FIELD.rightCastleX - 100, centerX));
-
-    for (let i = 0; i < v.count; i++) {
-      const spreadX = (i - (v.count - 1) * 0.5) * 58 + (Math.random() - 0.5) * 28;
-      const tx = Math.max(FIELD.leftCastleX + 120, Math.min(FIELD.rightCastleX - 42, centerX + spreadX));
-      const ty = FIELD.roadTop + 44 + Math.random() * (FIELD.roadBottom - FIELD.roadTop - 56);
-      state.skyStrikes.push({
-        weapon: v.weapon,
-        color: v.color,
-        delay: i * 0.11,
-        x: tx - 140,
-        y: ty,
-        z: 460 + Math.random() * 90,
-        tx,
-        ty,
-        speed: 980,
-        dmg: v.dmg,
-        splash: v.splash,
-        kb: v.kb,
-        ap: Boolean(v.ap),
-      });
-    }
-
-    addShake(state, 9);
-    showBanner(state, v.banner, v.color, 2.3);
-    AUDIO.play('special');
-    return true;
   }
 
   // ---- Dual-Cost Evolution (XP + Gold!) + Japan Passive「维新疾风」----
@@ -594,54 +548,16 @@ window.EVO_ENGINE = (() => {
     return false;
   }
 
-  // ---- Built-In 7-Era Gold-Funded Tactical Volley / Battle Order (Key V — Gives EVERY Stage Active Skill & Gold Sink!) ----
-  function triggerEraVolley(state) {
-    if (state.phase !== 'playing') return false;
-    const p = state.player;
-    const v = getEraVolley(p.era);
-    if (!v || p.volleyCooldown > 0 || p.energy < v.cost) return false;
-    p.energy -= v.cost;
-    p.volleyCooldown = v.cd;
-
-    // Pick smart drop zone centered over enemy frontline (or mid-road if enemies just spawned)
-    const enemies = state.units.filter(u => u.side === 'enemy' && !u.dead).sort((a, b) => a.x - b.x);
-    let centerX = enemies.length > 0
-      ? enemies[Math.min(1, enemies.length - 1)].x + 40
-      : Math.min(FIELD.rightCastleX - 180, (state.camX || 0) + FIELD.viewWidth * 0.62);
-    centerX = Math.max(FIELD.leftCastleX + 160, Math.min(FIELD.rightCastleX - 100, centerX));
-
-    for (let i = 0; i < v.count; i++) {
-      const spreadX = (i - (v.count - 1) * 0.5) * 58 + (Math.random() - 0.5) * 28;
-      const tx = Math.max(FIELD.leftCastleX + 120, Math.min(FIELD.rightCastleX - 42, centerX + spreadX));
-      const ty = FIELD.roadTop + 44 + Math.random() * (FIELD.roadBottom - FIELD.roadTop - 56);
-      state.skyStrikes.push({
-        weapon: v.weapon,
-        color: v.color,
-        delay: i * 0.11,
-        x: tx - 140,
-        y: ty,
-        z: 460 + Math.random() * 90,
-        tx,
-        ty,
-        speed: 980,
-        dmg: v.dmg,
-        splash: v.splash,
-        kb: v.kb,
-        ap: Boolean(v.ap),
-      });
-    }
-
-    addShake(state, 9);
-    showBanner(state, v.banner, v.color, 2.3);
-    AUDIO.play('special');
-    return true;
-  }
-
-  // ---- Damage with Role Counters (Melee > Ranged > Heavy), Armor, Armor-Pierce & Barrier Shields! ----
-  function applyDamageToUnit(state, target, rawDmg, pushDir, knockback = 25, isHeavy = false, armorPierce = false, attackerRole = null) {
+  // ---- Damage with Role Counters (Melee > Ranged > Heavy), Shield Block, Armor, AP, Stagger & Barrier Shields! ----
+  function applyDamageToUnit(state, target, rawDmg, pushDir, knockback = 25, isHeavy = false, armorPierce = false, attackerRole = null, hitMeta = null) {
     if (target.dead) return;
     let dmg = rawDmg;
     let isCounter = false;
+    let shieldBlocked = false;
+    let armorPierced = false;
+    const isRangedHit = Boolean(hitMeta && hitMeta.ranged);
+    const staggerSec = (hitMeta && hitMeta.stagger) || 0;
+
     if (attackerRole === 'melee' && target.def.role === 'ranged') {
       dmg = Math.round(dmg * 1.28);
       isCounter = true;
@@ -649,13 +565,25 @@ window.EVO_ENGINE = (() => {
       dmg = Math.round(dmg * 1.26);
       isCounter = true;
     }
+
+    const rResist = target.def.rangedResist || 0;
     const armor = target.def.armor || 0;
+    if (armorPierce && (armor > 0 || rResist > 0)) {
+      armorPierced = true;
+    }
+    if (isRangedHit && rResist > 0 && !armorPierce) {
+      dmg = Math.max(2, Math.round(dmg * (1 - rResist)));
+      shieldBlocked = true;
+    }
     if (armor > 0 && !armorPierce) {
       dmg = Math.max(2, Math.round(dmg * (1 - armor)));
     }
 
     target.hitFlash = 0.14;
     target.shieldRegenDelay = 4.5;
+    if (staggerSec > 0 && !target.isBoss) {
+      target.attackTimer = Math.min(2.2, target.attackTimer + staggerSec);
+    }
 
     // Absorb into Barrier Shield first!
     if (target.shield > 0) {
@@ -683,10 +611,17 @@ window.EVO_ENGINE = (() => {
     if (dmg > 0) {
       addVfx(state, 'spark', target.x, target.y - 28 - target.z, {
         life: 0.24,
-        size: isHeavy ? 32 : isCounter ? 24 : 18,
-        color: (armor > 0 && !armorPierce) ? '#cbd5e1' : isCounter ? '#ffdd57' : isHeavy ? '#ffbe0b' : '#fff3b0',
+        size: isHeavy ? 32 : shieldBlocked ? 22 : isCounter ? 24 : 18,
+        color: shieldBlocked ? '#f6e4b4' : (armor > 0 && !armorPierce) ? '#cbd5e1' : armorPierced ? '#ff9f43' : isCounter ? '#ffdd57' : isHeavy ? '#ffbe0b' : '#fff3b0',
       });
-      if (isCounter && Math.random() < 0.32) {
+      if (shieldBlocked) {
+        AUDIO.play('shieldClink');
+        if (Math.random() < 0.34) addPopup(state, target.x, target.y - 68, '格挡', '#e8d8a8', 12);
+      } else if (armor > 0 && !armorPierce) {
+        AUDIO.play('armorClink');
+      } else if (armorPierced && Math.random() < 0.36) {
+        addPopup(state, target.x, target.y - 68, '破甲!', '#ffad5c', 13);
+      } else if (isCounter && Math.random() < 0.30) {
         addPopup(state, target.x, target.y - 68, '克制!', '#ffd966', 13);
       }
     }
@@ -734,9 +669,11 @@ window.EVO_ENGINE = (() => {
     const camp = state[targetSide];
     camp.hp = Math.max(0, camp.hp - dmg);
     camp.castleHitFlash = 0.16;
+    camp.castleAlertTimer = 1.35;
     addShake(state, dmg > 50 ? 7.5 : 3.2);
     addVfx(state, 'spark', impactX, impactY, { life: 0.24, size: 22, color: '#ff9f1c' });
     spawnDust(state, impactX, impactY + 25, 4, '#ead4b0');
+    AUDIO.play('castleHit');
 
     if (camp.hp <= 0 && state.phase === 'playing') {
       state.phase = targetSide === 'enemy' ? 'victory' : 'defeat';
@@ -782,22 +719,30 @@ window.EVO_ENGINE = (() => {
 
     if (!isRanged) {
       const isHeavy = def.role === 'heavy' || u.isBoss;
-      // Subtle crisp hand-inked impact spark (never a giant cartoon white boomerang over hand-drawn melee frames!)
-      if (def.id !== 'clubman' && def.id !== 'brute') {
+      // Distinct per-weapon tactile melee impact VFX (groundSlam for Brute, sharp lance thrust for Pikes, tinted cleave for Axes/Katanas!)
+      if (def.id === 'brute') {
+        addVfx(state, 'groundSlam', u.x + u.dir * 38, u.y + 2, { radius: 52, life: 0.28, color: '#d8b47c' });
+        spawnDust(state, u.x + u.dir * 36, u.y + 2, 6, '#dfcaa2');
+        addShake(state, 5.5);
+      } else if (def.weapon === 'pike') {
+        addVfx(state, 'thrust', u.x + u.dir * 38, u.y - 36, { dir: u.dir, len: 46, life: 0.16, color: '#f5ebd4' });
+      } else if (def.id !== 'clubman') {
+        const slashCol = def.id === 'red_samurai' ? '#e88a78' : def.id === 'axeman' ? '#f5d996' : (u.side === 'player' ? '#f5e8c8' : '#edd5c2');
         addVfx(state, 'slash', u.x + u.dir * 32, u.y - 38, {
           dir: u.dir,
           radius: isHeavy ? 42 : 28,
-          color: u.side === 'player' ? '#f5e8c8' : '#edd5c2',
+          color: slashCol,
           life: 0.18,
         });
       }
 
+      const meleeHitMeta = { ranged: false, stagger: def.stagger || 0 };
       if (def.splash) {
         let hitAny = false;
         const strikeX = u.x + u.dir * (def.range * 0.65);
         for (const t of state.units) {
           if (t.side === enemySide && !t.dead && Math.hypot(t.x - strikeX, (t.y - u.y) * 1.4) <= def.splash) {
-            applyDamageToUnit(state, t, def.dmg, u.dir, def.knockback, true, Boolean(def.armorPierce), def.role);
+            applyDamageToUnit(state, t, def.dmg, u.dir, def.knockback, true, Boolean(def.armorPierce), def.role, meleeHitMeta);
             hitAny = true;
           }
         }
@@ -821,12 +766,11 @@ window.EVO_ENGINE = (() => {
           target = alt;
         }
         if (target && Math.abs(target.x - u.x) <= def.range + 28) {
-          applyDamageToUnit(state, target, def.dmg, u.dir, def.knockback, isHeavy, Boolean(def.armorPierce), def.role);
-          const meleeSfx = (def.weapon === 'sword' || def.weapon === 'pike' || def.weapon === 'greataxe') ? 'sword' : (isHeavy ? 'heavyHit' : 'hit');
+          applyDamageToUnit(state, target, def.dmg, u.dir, def.knockback, isHeavy, Boolean(def.armorPierce), def.role, meleeHitMeta);
+          const meleeSfx = def.weapon === 'club' ? 'woodHit' : (def.weapon === 'sword' || def.weapon === 'pike' || def.weapon === 'greataxe') ? 'sword' : (isHeavy ? 'heavyHit' : 'hit');
           AUDIO.play(meleeSfx);
         } else if (Math.abs(enemyCastleX - u.x) <= def.range + 28) {
           applyDamageToCastle(state, enemySide, def.dmg, enemyCastleX, u.y - 25);
-          AUDIO.play('hit');
         }
       }
       return;
@@ -839,8 +783,24 @@ window.EVO_ENGINE = (() => {
     const travel = Math.max(0.1, dist / speed);
 
     if (def.weapon === 'musket' || def.weapon === 'cannon') {
-      addVfx(state, 'muzzle', u.x + u.dir * 34, u.y - 38, { dir: u.dir, life: 0.14 });
+      addVfx(state, 'muzzle', u.x + u.dir * 34, u.y - 42, { dir: u.dir, life: 0.16 });
+      // Crisp rising Bakumatsu black-powder smoke puffs!
+      for (let k = 0; k < 3; k++) {
+        state.particles.push({
+          kind: 'smoke',
+          x: u.x + u.dir * (34 + k * 6),
+          y: u.y - 42 - k * 3,
+          vx: u.dir * (24 + k * 14),
+          vy: -20 - k * 10,
+          size: 6 + k * 3,
+          color: k === 0 ? '#f4ecd8' : '#b8b0a4',
+          life: 0.36 + k * 0.1,
+          maxLife: 0.46 + k * 0.1,
+        });
+      }
       AUDIO.play(def.weapon === 'cannon' ? 'cannon' : 'musket');
+    } else if (def.weapon === 'bomb') {
+      AUDIO.play('bombThrow');
     } else if (def.weapon === 'inkbolt' || def.weapon === 'inkwave') {
       AUDIO.play('ink_chime');
     } else if (def.weapon === 'bow') {
@@ -848,7 +808,7 @@ window.EVO_ENGINE = (() => {
     } else if (def.weapon === 'sling') {
       AUDIO.play('sling');
     } else {
-      AUDIO.play('spawn');
+      AUDIO.play('hit');
     }
 
     const projOriginZ = def.weapon === 'sling' ? 56
@@ -912,7 +872,8 @@ window.EVO_ENGINE = (() => {
       t.cooldown = stats.rate;
       t.recoil = 1.0;
 
-      const startZ = slot === 0 ? 158 : slot === 1 ? 218 : 278;
+      // Match exact 50px visual turret tier spacing (getTurretSlotPos: 282 / 232 / 182)!
+      const startZ = slot === 0 ? 158 : slot === 1 ? 208 : 258;
       const sxOffset = isPlayer ? 18 : -18;
 
       if (stats.def.weapon === 'cannon' || stats.def.weapon === 'musket') {
@@ -924,14 +885,35 @@ window.EVO_ENGINE = (() => {
         AUDIO.play(stats.def.weapon === 'cannon' ? 'cannon' : 'musket');
       } else if (stats.def.weapon === 'ballista' || stats.def.weapon === 'bow' || stats.def.weapon === 'inkbolt') {
         AUDIO.play('arrow');
+      } else if (stats.def.weapon === 'sling') {
+        AUDIO.play('sling');
+      } else if (stats.def.weapon === 'catapult') {
+        AUDIO.play('catapult');
+      } else if (stats.def.weapon === 'bomb') {
+        AUDIO.play('bombThrow');
       } else {
         AUDIO.play('hit');
       }
 
+      // Find optional 2nd enemy in range so Lv.3 twin-shots lock smartly onto 2 targets instead of whiffing solo foes!
+      let secondTarget = null;
+      if (stats.shots > 1) {
+        let secDist = Infinity;
+        for (const u of state.units) {
+          if (u.side !== enemySide || u.dead || u === best) continue;
+          const dist = isPlayer ? u.x - originX : originX - u.x;
+          if (dist > 15 && dist <= stats.range && dist < secDist) {
+            secondTarget = u;
+            secDist = dist;
+          }
+        }
+      }
+
       for (let s = 0; s < stats.shots; s++) {
-        const spreadX = s === 0 ? 0 : (isPlayer ? 42 : -42);
-        const spreadY = s === 0 ? 0 : (Math.random() - 0.5) * 30;
-        const leadX = best.x + (isPlayer ? -14 : 14) + spreadX;
+        const tgt = (s === 1 && secondTarget) ? secondTarget : best;
+        const spreadX = s === 0 ? 0 : (secondTarget ? 0 : (stats.splash > 0 ? (isPlayer ? 34 : -34) : (isPlayer ? 12 : -12)));
+        const spreadY = s === 0 ? 0 : (secondTarget ? 0 : (Math.random() - 0.5) * 18);
+        const leadX = tgt.x + (isPlayer ? -10 : 10) + spreadX;
         const travel = Math.max(0.14, Math.abs(leadX - originX) / (stats.def.projSpeed || 720)) + s * 0.08;
 
         state.projectiles.push({
@@ -942,7 +924,7 @@ window.EVO_ENGINE = (() => {
           startY: FIELD.roadTop + 20,
           startZ,
           tx: leadX,
-          ty: Math.max(FIELD.roadTop + 16, Math.min(FIELD.roadBottom - 16, best.y + spreadY)),
+          ty: Math.max(FIELD.roadTop + 16, Math.min(FIELD.roadBottom - 16, tgt.y + spreadY)),
           arc: (stats.def.projArc || 45) + s * 14,
           elapsed: 0,
           travel,
@@ -961,7 +943,7 @@ window.EVO_ENGINE = (() => {
     const ch = state.chapter;
     const e = state.enemy;
 
-    // 6-Second Advance Enemy Evolution Telegraph so player can prepare counters/turrets/volleys!
+    // 6-Second Advance Enemy Evolution Telegraph so player can prepare counters & turrets!
     state.enemyTelegraph = null;
     if (state.eventCursor < ch.enemyEvents.length) {
       const nextEv = ch.enemyEvents[state.eventCursor];
@@ -1098,21 +1080,28 @@ window.EVO_ENGINE = (() => {
       }
     }
 
-    // Enemy Telegraphed Special Barrage (gives player 2.6s visual warning!)
+    // Enemy Telegraphed Era-Matched Special Barrage (Stone boulders / Bronze-Sengoku arrows / Gunpowder cannon!)
     state.enemySpecialTimer -= dt;
     if (state.enemySpecialTimer <= 0) {
-      state.enemySpecialTimer = (ch.enemySpecialInterval || 46) * (state.hardMode ? 0.88 : 1.0);
+      state.enemySpecialTimer = (ch.enemySpecialInterval || 42) * (state.hardMode ? 0.88 : 1.0);
       const allies = state.units.filter(u => u.side === 'player' && !u.dead);
       if (allies.length >= 2) {
-        // Target center of player's advancing frontline
         allies.sort((a, b) => b.x - a.x);
         const focus = allies[Math.min(1, allies.length - 1)];
         const count = 3;
-        showBanner(state, '⚠ 敌军炮火覆盖预警！', '#ff6b6b', 2.2);
+        const bKind = e.era === 0 ? 'boulder' : (e.era <= 2 ? 'arrows' : 'cannon');
+        const bText = bKind === 'boulder'
+          ? '⚠ 敌军滚石齐掷预警！'
+          : bKind === 'arrows'
+            ? '⚠ 敌军箭雨覆盖预警！'
+            : '⚠ 敌军黑火药炮击预警！';
+        showBanner(state, bText, '#ff6b6b', 2.2);
+        AUDIO.play('warn');
         for (let i = 0; i < count; i++) {
           state.enemyWarnings.push({
+            kind: bKind,
             x: Math.max(FIELD.leftCastleX + 180, Math.min(FIELD.rightCastleX - 180, focus.x + (i - 1) * 95)),
-            y: FIELD.roadTop + 30 + Math.random() * (FIELD.roadBottom - FIELD.roadTop - 60),
+            y: FIELD.roadTop + 44 + Math.random() * (FIELD.roadBottom - FIELD.roadTop - 56),
             radius: 68,
             timer: 2.5 + i * 0.25,
             maxTimer: 2.5 + i * 0.25,
@@ -1152,10 +1141,10 @@ window.EVO_ENGINE = (() => {
       if (p.unitCooldowns[i] > 0) p.unitCooldowns[i] = Math.max(0, p.unitCooldowns[i] - dt);
     }
     p.specialCooldown = Math.max(0, p.specialCooldown - dt);
-    p.volleyCooldown = Math.max(0, (p.volleyCooldown || 0) - dt);
     p.hasteTimer = Math.max(0, p.hasteTimer - dt);
     p.castlePop = Math.max(0, p.castlePop - dt * 2.2);
     p.castleHitFlash = Math.max(0, p.castleHitFlash - dt);
+    p.castleAlertTimer = Math.max(0, (p.castleAlertTimer || 0) - dt);
 
     state.enemy.castlePop = Math.max(0, state.enemy.castlePop - dt * 2.2);
     state.enemy.castleHitFlash = Math.max(0, state.enemy.castleHitFlash - dt);
@@ -1183,37 +1172,6 @@ window.EVO_ENGINE = (() => {
     updateTurrets(state, 'player', dt);
     updateTurrets(state, 'enemy', dt);
 
-    // Update Era Tactical Volley Sky-Strikes!
-    for (let i = state.skyStrikes.length - 1; i >= 0; i--) {
-      const sk = state.skyStrikes[i];
-      if (sk.delay > 0) {
-        sk.delay -= dt;
-        continue;
-      }
-      const dx = sk.tx - sk.x;
-      const dist = Math.hypot(dx, sk.z);
-      const stepDist = sk.speed * dt;
-      if (dist <= stepDist + 8) {
-        // Impact!
-        spawnExplosion(state, sk.tx, sk.ty, sk.splash * 0.78, false);
-        AUDIO.play(sk.weapon === 'cannon' || sk.weapon === 'bomb' ? 'explosion' : 'heavyHit');
-        for (const u of state.units) {
-          if (u.side !== 'enemy' || u.dead) continue;
-          if (Math.hypot(u.x - sk.tx, (u.y - sk.ty) * 1.35) <= sk.splash) {
-            applyDamageToUnit(state, u, sk.dmg, 1, sk.kb, true, sk.ap, 'ranged');
-          }
-        }
-        if (Math.abs(FIELD.rightCastleX - 45 - sk.tx) <= sk.splash) {
-          applyDamageToCastle(state, 'enemy', Math.round(sk.dmg * 0.25), FIELD.rightCastleX - 45, sk.ty - 20);
-        }
-        state.skyStrikes.splice(i, 1);
-      } else {
-        const f = stepDist / dist;
-        sk.x += dx * f;
-        sk.z -= sk.z * f;
-      }
-    }
-
     // Update Ukiyo-e Ink Wave meta special!
     for (let i = state.inkWaves.length - 1; i >= 0; i--) {
       const wv = state.inkWaves[i];
@@ -1237,12 +1195,24 @@ window.EVO_ENGINE = (() => {
       const w = state.enemyWarnings[i];
       w.timer -= dt;
       if (w.timer <= 0) {
-        spawnExplosion(state, w.x, w.y, w.radius, false);
-        AUDIO.play('explosion');
+        if (w.kind === 'boulder') {
+          addVfx(state, 'groundSlam', w.x, w.y, { radius: w.radius * 0.85, life: 0.34, color: '#d8b47c' });
+          spawnDust(state, w.x, w.y, 10, '#e2cca4');
+          addShake(state, 7);
+          AUDIO.play('heavyHit');
+        } else if (w.kind === 'arrows') {
+          addVfx(state, 'spark', w.x, w.y - 12, { size: 36, life: 0.28, color: '#f2c262' });
+          spawnDust(state, w.x, w.y, 6, '#e8d4ac');
+          addShake(state, 4.5);
+          AUDIO.play('arrow');
+        } else {
+          spawnExplosion(state, w.x, w.y, w.radius, false);
+          AUDIO.play('explosion');
+        }
         for (const u of state.units) {
           if (u.side !== 'player' || u.dead) continue;
           if (Math.hypot(u.x - w.x, (u.y - w.y) * 1.3) <= w.radius) {
-            applyDamageToUnit(state, u, w.dmg, -1, 75, true, false);
+            applyDamageToUnit(state, u, w.dmg, -1, 75, true, false, 'ranged', { ranged: true });
           }
         }
         state.enemyWarnings.splice(i, 1);
@@ -1429,17 +1399,18 @@ window.EVO_ENGINE = (() => {
       pr.y = py;
       pr.z = pz;
 
-      if ((pr.weapon === 'cannon' || pr.weapon === 'bomb' || pr.weapon === 'inkwave') && Math.random() < 0.65) {
+      if ((pr.weapon === 'cannon' || pr.weapon === 'bomb' || pr.weapon === 'inkwave') && Math.random() < 0.68) {
+        const isFuseEmber = pr.weapon === 'bomb' && Math.random() < 0.52;
         state.particles.push({
-          kind: 'smoke',
+          kind: isFuseEmber ? 'spark' : 'smoke',
           x: px,
           y: py - pz,
-          vx: -pr.dir * 18,
-          vy: -14,
-          size: pr.weapon === 'cannon' ? 9 : 6,
-          color: pr.weapon === 'inkwave' ? '#6ee7df' : '#f5ead6',
-          life: 0.3,
-          maxLife: 0.3,
+          vx: -pr.dir * 18 + (isFuseEmber ? (Math.random() - 0.5) * 30 : 0),
+          vy: -14 + (isFuseEmber ? -18 : 0),
+          size: isFuseEmber ? 3.5 : (pr.weapon === 'cannon' ? 9 : 6),
+          color: isFuseEmber ? '#ffad42' : (pr.weapon === 'inkwave' ? '#6ee7df' : '#f5ead6'),
+          life: isFuseEmber ? 0.22 : 0.3,
+          maxLife: isFuseEmber ? 0.22 : 0.3,
         });
       }
 
@@ -1449,7 +1420,7 @@ window.EVO_ENGINE = (() => {
           if (u.side !== enemySide || u.dead || pr.hitIds.includes(u.uid)) continue;
           if (Math.abs(u.x - px) < 30 && Math.abs(u.y - py) < 46 && pz < 85) {
             pr.hitIds.push(u.uid);
-            applyDamageToUnit(state, u, pr.dmg, pr.dir, pr.knockback, true, pr.armorPierce, pr.attackerRole);
+            applyDamageToUnit(state, u, pr.dmg, pr.dir, pr.knockback, true, pr.armorPierce, pr.attackerRole, { ranged: true });
             AUDIO.play('hit');
             pr.pierce--;
             if (pr.pierce <= 0) break;
@@ -1476,7 +1447,7 @@ window.EVO_ENGINE = (() => {
           for (const u of state.units) {
             if (u.side !== enemySide || u.dead) continue;
             if (Math.hypot(u.x - pr.tx, (u.y - pr.ty) * 1.25) <= pr.splash) {
-              applyDamageToUnit(state, u, pr.dmg, pr.dir, pr.knockback, true, pr.armorPierce, pr.attackerRole);
+              applyDamageToUnit(state, u, pr.dmg, pr.dir, pr.knockback, true, pr.armorPierce, pr.attackerRole, { ranged: true });
             }
           }
           if (Math.abs(enemyCastleX - pr.tx) <= pr.splash + 20) {
@@ -1494,7 +1465,8 @@ window.EVO_ENGINE = (() => {
             }
           }
           if (hit) {
-            applyDamageToUnit(state, hit, pr.dmg, pr.dir, pr.knockback, pr.weapon === 'musket' || pr.weapon === 'ballista' || pr.weapon === 'inkbolt', pr.armorPierce, pr.attackerRole);
+            applyDamageToUnit(state, hit, pr.dmg, pr.dir, pr.knockback, pr.weapon === 'musket' || pr.weapon === 'ballista' || pr.weapon === 'inkbolt', pr.armorPierce, pr.attackerRole, { ranged: true });
+            if (pr.weapon === 'sling') spawnDust(state, pr.tx, pr.ty, 3, '#dec8a0');
             if (pr.weapon !== 'musket') AUDIO.play('hit');
           } else if (Math.abs(enemyCastleX - pr.tx) <= 55) {
             applyDamageToCastle(state, enemySide, pr.dmg * 0.78, enemyCastleX, pr.ty - 20);
@@ -1567,7 +1539,6 @@ window.EVO_ENGINE = (() => {
     canEvolve,
     evolvePlayer,
     triggerSpecial,
-    triggerEraVolley,
     spawnUnit,
     computeStars,
   };

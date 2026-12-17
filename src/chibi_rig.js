@@ -62,10 +62,11 @@ window.EVO_CHIBI = (() => {
     ashigaru:      { src: 'assets/styles/pen/anim_ashigaru.png',       mode: 'anim', cols: 4, rows: 2, h: 148, oy: 8 },
     samurai_bow:   { src: 'assets/styles/pen/anim_samurai_bow.png',    mode: 'anim', cols: 4, rows: 2, h: 154, oy: 8 },
     red_samurai:   { src: 'assets/styles/pen/anim_red_samurai.png',    mode: 'anim', cols: 4, rows: 2, h: 144, oy: 8 },
-    // Era 3–6 Full-body & vehicle hand-inked PNG sprites
-    pikeman:       { src: 'assets/styles/pen/unit_pikeman.png',        mode: 'full', h: 104, oy: 4  },
-    musketeer:     { src: 'assets/styles/pen/unit_musketeer_body.png', mode: 'full', h: 104, oy: 4  },
-    grenadier:     { src: 'assets/styles/pen/unit_grenadier.png',      mode: 'full', h: 100, oy: 4  },
+    // Era 3 (幕末·铁炮) — Upgraded to True 8-Frame Walk + Attack Animation Sheets (12/12 Stage 1 Units 100% Animated!)
+    pikeman:       { src: 'assets/styles/pen/anim_pikeman.png',        mode: 'anim', cols: 4, rows: 2, h: 148, oy: 8 },
+    musketeer:     { src: 'assets/styles/pen/anim_musketeer.png',      mode: 'anim', cols: 4, rows: 2, h: 148, oy: 8 },
+    grenadier:     { src: 'assets/styles/pen/anim_grenadier.png',      mode: 'anim', cols: 4, rows: 2, h: 144, oy: 8 },
+    // Era 4–6 Full-body & vehicle hand-inked PNG sprites
     rifleman:      { src: 'assets/styles/pen/unit_rifleman.png',       mode: 'full', h: 102, oy: 4  },
     mg_gunner:     { src: 'assets/styles/pen/unit_mg_gunner.png',      mode: 'full', h: 94,  oy: 4  },
     light_tank:    { src: 'assets/styles/pen/unit_light_tank.png',     mode: 'tank', h: 78,  oy: 2  },
@@ -937,7 +938,7 @@ window.EVO_CHIBI = (() => {
       const fw = srcImg.width / cols;
       const fh = srcImg.height / rows;
 
-      // Curated smooth stride sequences for all 9 8-frame animated warriors!
+      // Curated smooth stride sequences for ALL 12/12 Japan Stage 1 8-frame animated warriors!
       const WALK_SEQ = {
         clubman:     [0, 1, 2, 1],
         slinger:     [0, 1, 2, 3],
@@ -948,6 +949,9 @@ window.EVO_CHIBI = (() => {
         ashigaru:    [0, 1, 2, 3],
         samurai_bow: [0, 1, 2, 3],
         red_samurai: [0, 1, 2, 3],
+        pikeman:     [0, 1, 2, 3],
+        musketeer:   [0, 1, 2, 3],
+        grenadier:   [0, 1, 2, 3],
       };
 
       let row = 1;
@@ -989,7 +993,7 @@ window.EVO_CHIBI = (() => {
 
       const dh = meta.h;
       const dw = (fw / fh) * dh;
-      const isHeavyAnim = opts.unitId === 'brute';
+      const isHeavyAnim = opts.unitId === 'brute' || opts.unitId === 'axeman' || opts.unitId === 'red_samurai' || opts.unitId === 'grenadier';
       const walkBob = (moving && fall === 0 && row === 0) ? stepBounce * (isHeavyAnim ? 2.4 : 3.4) : 0;
       const walkTilt = (moving && fall === 0 && row === 0) ? (0.025 + walk * (isHeavyAnim ? 0.022 : 0.032)) : 0;
       const breath = (!moving && wind === 0 && strike === 0 && fall === 0) ? Math.sin(idlePhase) * 0.014 : 0;

@@ -3,6 +3,7 @@ window.EVO_AUDIO = (() => {
   'use strict';
 
   let ctx = null;
+  let masterOut = null;
   let muted = false;
   const lastPlayed = {};
 
@@ -18,6 +19,17 @@ window.EVO_AUDIO = (() => {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (!AudioCtx) return null;
       ctx = new AudioCtx();
+      // Route all SFX & BGM through a gentle master compressor + gain so big battles stay punchy and NEVER clip!
+      const comp = ctx.createDynamicsCompressor();
+      comp.threshold.value = -14;
+      comp.knee.value = 18;
+      comp.ratio.value = 6;
+      comp.attack.value = 0.004;
+      comp.release.value = 0.14;
+      const master = ctx.createGain();
+      master.gain.value = 0.86;
+      comp.connect(master).connect(ctx.destination);
+      masterOut = comp;
     }
     if (ctx.state === 'suspended') ctx.resume().catch(() => {});
     return ctx.state === 'running' ? ctx : null;
@@ -30,7 +42,7 @@ window.EVO_AUDIO = (() => {
     return true;
   }
 
-  function tone(freqStart, freqEnd, dur, vol, type = 'triangle', delay = 0) {
+  function tone(freqStart, freqEnd, dur, vol, type = 'triangle', delay = 0, filterFreq = 0) {
     const ac = ensure();
     if (!ac) return;
     const t = ac.currentTime + delay;
@@ -42,7 +54,14 @@ window.EVO_AUDIO = (() => {
     gain.gain.setValueAtTime(0.0001, t);
     gain.gain.linearRampToValueAtTime(vol, t + Math.min(0.015, dur * 0.2));
     gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    osc.connect(gain).connect(ac.destination);
+    if (filterFreq > 0) {
+      const flt = ac.createBiquadFilter();
+      flt.type = 'lowpass';
+      flt.frequency.setValueAtTime(filterFreq, t);
+      osc.connect(flt).connect(gain).connect(masterOut || ac.destination);
+    } else {
+      osc.connect(gain).connect(masterOut || ac.destination);
+    }
     osc.start(t);
     osc.stop(t + dur + 0.02);
   }
@@ -63,7 +82,7 @@ window.EVO_AUDIO = (() => {
     const gain = ac.createGain();
     gain.gain.setValueAtTime(vol, t);
     gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    src.connect(filter).connect(gain).connect(ac.destination);
+    src.connect(filter).connect(gain).connect(masterOut || ac.destination);
     src.start(t);
   }
 
@@ -110,7 +129,7 @@ window.EVO_AUDIO = (() => {
       bass: [164.8, 0, 164.8, 0, 196, 0, 220, 0, 164.8, 0, 246.9, 0, 220, 0, 196, 0],
       lead: [329.6, 392, 493.9, 0, 587.3, 0, 493.9, 440, 392, 440, 493.9, 0, 659.3, 0, 587.3, 493.9],
       kick: [1, 0, 1, 0, 1, 0, 0, 1, 1, 0, 1, 0, 1, 0, 1, 0],
-      snare: [0, 1, 0, 1, 1, 0, 1, 1, 0, 1, 0, 1, 1, 1, 0, 1],
+      snare: [0, 0, 1, 0, 1, 0, 1, 1, 0, 0, 1, 0, 1, 0, 1, 1],
       leadWave: 'triangle',
       leadVol: 0.026,
     },
@@ -149,12 +168,25 @@ window.EVO_AUDIO = (() => {
   function scheduleBgmStep() {
     if (!bgmActive) return;
     const pat = BGM_PATTERNS[bgmEra] || BGM_PATTERNS[0];
-    if (!muted) {
+    if (!muted && (typeof document === 'undefined' || !document.hidden)) {
       const i = bgmStep % 16;
       if (pat.kick[i]) tone(bgmEra === 0 ? 118 : bgmEra === 6 ? 92 : 104, 44, 0.13, 0.044, 'sine');
-      if (pat.snare[i]) noise(0.065, bgmEra >= 3 && bgmEra <= 5 ? 0.026 : 0.017, bgmEra >= 3 ? 2200 : 950);
+      if (pat.snare[i]) {
+        if (bgmEra === 0) noise(0.032, 0.018, 1450); // Crisp primal wooden hyoshigi clack!
+        else noise(0.062, bgmEra >= 3 && bgmEra <= 5 ? 0.024 : 0.016, bgmEra >= 3 ? 2100 : 1050);
+      }
       if (pat.bass[i]) tone(pat.bass[i], pat.bass[i] * 0.99, 0.16, 0.030, 'triangle');
-      if (pat.lead[i]) tone(pat.lead[i], pat.lead[i], bgmEra === 6 ? 0.28 : 0.18, pat.leadVol, pat.leadWave);
+      if (pat.lead[i]) {
+        if (bgmEra === 2) {
+          // Lowpass-filtered plucked shamisen resonance for Sengoku Samurai!
+          tone(pat.lead[i], pat.lead[i] * 0.996, 0.115, 0.022, 'sawtooth', 0, 1750);
+        } else {
+          tone(pat.lead[i], pat.lead[i], bgmEra === 6 ? 0.28 : 0.17, pat.leadVol, pat.leadWave, 0, bgmEra === 4 ? 1600 : 0);
+          if (bgmEra === 1 && (i === 0 || i === 8)) {
+            tone(pat.lead[i] * 1.5, pat.lead[i] * 1.5, 0.26, 0.014, 'sine'); // Subtle bronze ceremonial bell chime!
+          }
+        }
+      }
       bgmStep++;
     }
     bgmTimer = setTimeout(scheduleBgmStep, pat.stepMs);
@@ -192,15 +224,54 @@ window.EVO_AUDIO = (() => {
         tone(170, 68, 0.09, 0.08, 'triangle');
         noise(0.06, 0.05, 900);
         break;
+      case 'woodHit':
+        if (!throttle('woodHit', 55)) return;
+        tone(240, 92, 0.075, 0.085, 'triangle', 0, 1100);
+        noise(0.042, 0.045, 760);
+        break;
+      case 'shieldClink':
+        if (!throttle('shieldClink', 65)) return;
+        tone(1480, 980, 0.085, 0.055, 'triangle', 0, 2600);
+        tone(2220, 1860, 0.07, 0.032, 'sine', 0.01);
+        break;
+      case 'armorClink':
+        if (!throttle('armorClink', 70)) return;
+        tone(960, 620, 0.08, 0.05, 'triangle', 0, 2200);
+        noise(0.04, 0.032, 2400);
+        break;
       case 'sword':
         if (!throttle('sword', 60)) return;
-        tone(1320, 480, 0.09, 0.055, 'sawtooth');
+        tone(1320, 480, 0.09, 0.055, 'sawtooth', 0, 2800);
         noise(0.055, 0.05, 3400);
         break;
       case 'sling':
         if (!throttle('sling', 65)) return;
         tone(340, 640, 0.08, 0.04, 'sine');
         noise(0.05, 0.035, 1600);
+        break;
+      case 'catapult':
+        if (!throttle('catapult', 90)) return;
+        tone(145, 290, 0.11, 0.08, 'triangle', 0, 900);
+        noise(0.10, 0.065, 820);
+        break;
+      case 'bombThrow':
+        if (!throttle('bombThrow', 80)) return;
+        tone(280, 520, 0.09, 0.048, 'sine');
+        noise(0.09, 0.048, 2800);
+        break;
+      case 'castleHit':
+        if (!throttle('castleHit', 85)) return;
+        tone(128, 46, 0.16, 0.12, 'triangle', 0, 680);
+        noise(0.11, 0.085, 620);
+        break;
+      case 'warn':
+        if (!throttle('warn', 220)) return;
+        tone(330, 310, 0.18, 0.095, 'triangle', 0, 1400);
+        tone(294, 246, 0.24, 0.095, 'triangle', 0.16, 1200);
+        break;
+      case 'coin':
+        tone(880, 1320, 0.08, 0.075, 'sine', 0);
+        tone(1320, 1760, 0.11, 0.065, 'triangle', 0.055);
         break;
       case 'ink_chime':
         if (!throttle('ink_chime', 70)) return;
