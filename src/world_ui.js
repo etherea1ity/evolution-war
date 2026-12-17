@@ -167,27 +167,26 @@ window.EVO_WORLD_UI = (() => {
 
   function getCountryState(place, index) {
     const prev = index > 0 ? WORLD.PLACES[index - 1] : null;
-    const unlocked = !prev || isPlaceCleared(prev);
+    const unlocked = Boolean(place.alwaysUnlocked) || !prev || isPlaceCleared(prev);
     if (!unlocked) {
       return { tier: 'locked', unlocked: false, clearedCount: 0, cleared: false, grandCleared: false, label: '未解锁' };
     }
     if (!place.implemented) {
       return { tier: 'soon', unlocked: true, clearedCount: 0, cleared: false, grandCleared: false, label: '筹备中' };
     }
+    const total = place.stages.length || 1;
     const clearedCount = place.stages.filter(s => isCleared(s.id)).length;
-    const cleared = clearedCount >= place.stages.length;
+    const cleared = clearedCount >= total;
     const grandCleared = place.grandStage ? isCleared(place.grandStage.id) : false;
 
     if (grandCleared) return { tier: 'tier3', unlocked: true, clearedCount, cleared: true, grandCleared: true, label: '全部通关' };
     if (cleared)      return { tier: 'tier2', unlocked: true, clearedCount, cleared: true, grandCleared: false, label: '已通关' };
-    if (clearedCount === 1) return { tier: 'tier1', unlocked: true, clearedCount, cleared: false, grandCleared: false, label: '1/2' };
-    return { tier: 'tier0', unlocked: true, clearedCount: 0, cleared: false, grandCleared: false, label: '0/2' };
+    if (clearedCount > 0) return { tier: 'tier1', unlocked: true, clearedCount, cleared: false, grandCleared: false, label: `${clearedCount}/${total}` };
+    return { tier: 'tier0', unlocked: true, clearedCount: 0, cleared: false, grandCleared: false, label: `0/${total}` };
   }
 
   function getTopRailPlaces() {
-    const unlockedCount = isPlaceCleared(WORLD.PLACES[0]) ? 2 : 1;
-    const showCount = Math.min(WORLD.PLACES.length, unlockedCount + 1);
-    return WORLD.PLACES.slice(0, showCount).map((place, idx) => ({
+    return WORLD.PLACES.map((place, idx) => ({
       place,
       idx,
       st: getCountryState(place, idx),
@@ -693,7 +692,7 @@ window.EVO_WORLD_UI = (() => {
     btn.disabled = false;
     btn.classList.toggle('is-gold', st.tier === 'tier2' || st.tier === 'tier3');
     const ctaText = st.tier === 'tier3' ? '全部通关 · 重温'
-      : st.tier === 'tier2' ? '出征 · 困难已开'
+      : st.tier === 'tier2' ? (place.grandStage ? '出征 · 困难已开' : `重温 · ${place.name}`)
       : `出征 · ${place.name}`;
     btn.innerHTML = `<strong>${ctaText}</strong>`;
   }
@@ -720,11 +719,12 @@ window.EVO_WORLD_UI = (() => {
     backdrop.hidden = false;
     $('sheet-flag-host').innerHTML = buildFlagMedallionHtml(place, st);
     $('sheet-place-title').textContent = place.name;
+    const totalStages = place.stages ? place.stages.length : 1;
     $('sheet-place-sub').textContent = st.tier === 'tier3'
       ? '全流程制霸'
       : st.tier === 'tier2'
-        ? '普通已通关 · 困难全流程已解锁'
-        : `当前进度 ${st.clearedCount} / 2`;
+        ? (place.grandStage ? '普通已通关 · 困难全流程已解锁' : `${place.tagline || '战役已通关'}`)
+        : `${place.tagline ? place.tagline + ' · ' : ''}进度 ${st.clearedCount} / ${totalStages}`;
 
     const grid = $('sheet-stage-grid');
     grid.replaceChildren();
@@ -832,7 +832,7 @@ window.EVO_WORLD_UI = (() => {
     if (vp) {
       vp.addEventListener('pointerdown', ev => {
         if (ev.button !== 0 && ev.pointerType === 'mouse') return;
-        if (ev.target.closest('#flag-rail-viewport, .atlas-tr-tools, .bc-bottom-br, .bc-bottom-bl, #stage-sheet-backdrop')) return;
+        if (ev.target.closest('#flag-rail-viewport, .map-flag-btn, .atlas-tr-tools, .bc-bottom-br, .bc-bottom-bl, #stage-sheet-backdrop')) return;
         cam.dragging = true;
         cam.wasDragging = false;
         cam.pointerId = ev.pointerId;
@@ -844,7 +844,6 @@ window.EVO_WORLD_UI = (() => {
         cam.lastX = ev.clientX;
         cam.lastY = ev.clientY;
         vp.classList.add('grabbing');
-        try { vp.setPointerCapture(ev.pointerId); } catch {}
       });
 
       vp.addEventListener('pointermove', ev => {
@@ -855,6 +854,7 @@ window.EVO_WORLD_UI = (() => {
         cam.lastY = ev.clientY;
         if (!cam.wasDragging && Math.hypot(ev.clientX - cam.downX, ev.clientY - cam.downY) > 6) {
           cam.wasDragging = true;
+          try { vp.setPointerCapture(ev.pointerId); } catch {}
         }
         cam.x += dx;
         cam.y += dy;
@@ -904,15 +904,19 @@ window.EVO_WORLD_UI = (() => {
         rail.pointerId = ev.pointerId;
         rail.startX = ev.clientX;
         rail.startScroll = railVp.scrollLeft;
-        railVp.classList.add('grabbing');
-        try { railVp.setPointerCapture(ev.pointerId); } catch {}
       });
 
       railVp.addEventListener('pointermove', ev => {
         if (!rail.dragging || ev.pointerId !== rail.pointerId) return;
         const dx = ev.clientX - rail.startX;
-        if (!rail.wasDragging && Math.abs(dx) > 5) rail.wasDragging = true;
-        railVp.scrollLeft = rail.startScroll - dx;
+        if (!rail.wasDragging && Math.abs(dx) > 5) {
+          rail.wasDragging = true;
+          railVp.classList.add('grabbing');
+          try { railVp.setPointerCapture(ev.pointerId); } catch {}
+        }
+        if (rail.wasDragging) {
+          railVp.scrollLeft = rail.startScroll - dx;
+        }
       });
 
       const endRail = ev => {
@@ -994,7 +998,10 @@ window.EVO_WORLD_UI = (() => {
     ensureValidStageSelection(mission.place || WORLD.PLACES[0], true);
     renderAll();
     if (!prevCleared && nowCleared) {
-      showToast('日本已通关 · 解锁「浮世大浪」、困难全流程与英国航线');
+      const pName = mission.place ? mission.place.name : '本国';
+      const unlockTxt = newSpecs.length > 0 ? ` · 解锁大招「${newSpecs[0].name}」` : '';
+      const extraTxt = mission.place && mission.place.grandStage ? '与困难全流程' : '';
+      showToast(`${pName}战役通关${unlockTxt}${extraTxt}`);
     } else if (newSpecs.length > 0) {
       showToast(`已解锁局外大招「${newSpecs[0].name}」`);
     }

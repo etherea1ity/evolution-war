@@ -80,6 +80,24 @@ window.EVO_ENGINE = (() => {
         evolutions: 0,
         bossesSlain: 0,
       },
+      theme: ch.theme || 'japan',
+      gimmick: ch.gimmick || null,
+      centerTower: ch.gimmick === 'center_tower'
+        ? { x: 880, y: 406, owner: 'neutral', capture: 0, fireCd: 1.5, recoil: 0 }
+        : null,
+      weather: ch.gimmick === 'monsoon'
+        ? { phase: 'tailwind', timer: 16, strikeCd: 5.0 }
+        : null,
+      obelisk: ch.gimmick === 'obelisk_undead'
+        ? { x: 760, y: 404, charge: 15, maxCharge: 20, ready: false, beamTimer: 0 }
+        : null,
+      sandWisps: [],
+      supplyDrops: [],
+      supplyTimer: ch.gimmick === 'airdrop_blitz' ? 9 : 9999,
+      supplyCounter: 0,
+      enemyMoraleBroken: 0,
+      aegisTimer: 0,
+      pendingStrikes: [],
       player: {
         era: startEra,
         hp: ch.playerHp,
@@ -219,6 +237,11 @@ window.EVO_ENGINE = (() => {
           bounty: Math.round((scaledBase.bounty || 30) * 2.8),
         }
       : scaledBase;
+
+    // Italy Testudo Gimmick: Enemy frontline shieldmen march in tight high-ranged-block Testudo cohorts!
+    if (side === 'enemy' && state.gimmick === 'testudo' && (def.id === 'shieldman' || def.role === 'melee')) {
+      def.rangedResist = Math.max(def.rangedResist || 0, 0.54);
+    }
 
     const isPlayer = side === 'player';
     // Spawn directly at the castle front doorway threshold, then fan cleanly into role-staggered battle lanes!
@@ -545,7 +568,131 @@ window.EVO_ENGINE = (() => {
       showBanner(state, '浮世大浪 · 万符降世！', '#5ce1d6', 2.6);
       return true;
     }
+
+    if (spec.id === 'naval_broadside') {
+      const enemies = state.units.filter(u => u.side === 'enemy' && !u.dead).sort((a, b) => a.x - b.x);
+      const startX = enemies.length ? Math.max(360, enemies[0].x - 20) : 760;
+      for (let i = 0; i < 5; i++) {
+        const tx = Math.min(FIELD.rightCastleX - 45, startX + i * 115);
+        const ty = FIELD.roadTop + 52 + (i % 3) * 24;
+        state.pendingStrikes.push({
+          kind: 'cannon', delay: i * 0.16, x: tx, y: ty,
+          radius: 95, dmg: (spec.dmg || 135) + p.era * 30, kb: spec.knockback || 110, ap: true,
+        });
+      }
+      addShake(state, 11);
+      showBanner(state, '日不落齐射！皇家舰炮轰鸣！', '#e6a84c', 2.6);
+      return true;
+    }
+
+    if (spec.id === 'monsoon_thunder') {
+      const enemies = state.units.filter(u => u.side === 'enemy' && !u.dead).sort((a, b) => b.hp - a.hp);
+      const targets = enemies.slice(0, 4);
+      if (targets.length === 0) {
+        state.pendingStrikes.push({ kind: 'lightning', delay: 0.05, x: FIELD.rightCastleX - 45, y: 465, radius: 90, dmg: 180 + p.era * 35, kb: 70, ap: true });
+      } else {
+        targets.forEach((t, i) => {
+          state.pendingStrikes.push({
+            kind: 'lightning', delay: i * 0.14, x: t.x, y: t.y,
+            radius: 82, dmg: (spec.dmg || 195) + p.era * 38, kb: spec.knockback || 75, ap: true, stagger: 1.2,
+          });
+        });
+      }
+      addShake(state, 10);
+      showBanner(state, '季风天雷 · 连锁破甲天罚！', '#78e0f5', 2.6);
+      return true;
+    }
+
+    if (spec.id === 'legion_aegis') {
+      state.aegisTimer = Math.max(state.aegisTimer || 0, spec.duration || 8.0);
+      const bonus = (spec.shieldBonus || 220) + p.era * 45;
+      for (const u of state.units) {
+        if (u.side === 'player' && !u.dead) {
+          u.maxShield = Math.max(u.maxShield || 0, bonus);
+          u.shield = Math.min(u.maxShield, (u.shield || 0) + bonus);
+          addVfx(state, 'inkBurst', u.x, u.y - 24, { radius: 42, color: '#f2c95c', life: 0.35 });
+        }
+      }
+      showBanner(state, '军团圣盾！全军金色护盾与霸体护佑！', '#f5cd5a', 2.6);
+      return true;
+    }
+
+    if (spec.id === 'solar_beam') {
+      fireSolarBeam(state, FIELD.leftCastleX + 80, (spec.dmg || 130) + p.era * 28);
+      showBanner(state, '太阳神灼光 · 净化沙暴！', '#ffbe42', 2.6);
+      return true;
+    }
     return false;
+  }
+
+  // ---- Egypt Solar Beam Sweep (Used by Clickable Sun Obelisk & Solar Beam Special!) ----
+  function fireSolarBeam(state, originX, dmg) {
+    if (state.obelisk) state.obelisk.beamTimer = 1.15;
+    addVfx(state, 'solarBeam', originX, 468, { endX: FIELD.rightCastleX - 30, life: 0.95 });
+    addShake(state, 10);
+    AUDIO.play('special');
+    // Instantly vaporize ALL Egypt resurrecting sand wisps!
+    if (state.sandWisps && state.sandWisps.length > 0) {
+      const purified = state.sandWisps.length;
+      for (const w of state.sandWisps) {
+        addVfx(state, 'spark', w.x, w.y - 18, { size: 28, life: 0.3, color: '#ffe078' });
+        addPopup(state, w.x, w.y - 42, '净化!', '#ffe078', 13);
+      }
+      state.sandWisps = [];
+      state.player.xp = Math.min(ERAS[state.player.era].evoXpNeeded || 9999, state.player.xp + purified * 12);
+    }
+    for (const u of state.units) {
+      if (u.side !== 'enemy' || u.dead || u.x < originX - 40) continue;
+      applyDamageToUnit(state, u, dmg, 1, 75, true, true, 'ranged', { ranged: true, stagger: 0.6 });
+    }
+  }
+
+  // ---- Interactive Diegetic Battlefield Clicks (Egypt Sun Obelisk & America Parachute Supply Crates!) ----
+  function interactBattlefield(state, wx, wy) {
+    if (state.phase !== 'playing') return false;
+    // 1. Click Egypt Charged Sun Obelisk
+    if (state.obelisk && state.obelisk.ready) {
+      const ob = state.obelisk;
+      if (Math.abs(wx - ob.x) <= 62 && wy >= ob.y - 176 && wy <= ob.y + 18) {
+        ob.ready = false;
+        ob.charge = 0;
+        fireSolarBeam(state, ob.x, 76 + state.player.era * 30);
+        showBanner(state, '圣日方尖碑激活！太阳灼光净化敌阵！', '#ffcf5c', 2.4);
+        return true;
+      }
+    }
+    // 2. Click America Parachute Supply Crate (works mid-air OR landed!)
+    if (state.supplyDrops && state.supplyDrops.length > 0) {
+      for (let i = state.supplyDrops.length - 1; i >= 0; i--) {
+        const cr = state.supplyDrops[i];
+        const cy = cr.y - cr.z;
+        if (Math.abs(wx - cr.x) <= 56 && wy >= cy - (cr.z > 2 ? 116 : 58) && wy <= cy + 18) {
+          collectSupplyDrop(state, i);
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  function collectSupplyDrop(state, idx) {
+    const cr = state.supplyDrops[idx];
+    if (!cr) return;
+    state.supplyDrops.splice(idx, 1);
+    const cy = cr.y - cr.z;
+    addVfx(state, 'inkBurst', cr.x, cy, { radius: 52, color: '#f5cd5a', life: 0.38 });
+    AUDIO.play('coin');
+    if (cr.reward === 'gold') {
+      state.player.energy = Math.min(9999, state.player.energy + cr.amount);
+      addPopup(state, cr.x, cy - 28, `空投 +${cr.amount} 金!`, '#ffe066', 19);
+    } else {
+      state.player.hasteTimer = Math.max(state.player.hasteTimer, 6.0);
+      for (const u of state.units) {
+        if (u.side === 'player' && !u.dead) u.hp = Math.min(u.maxHp, u.hp + Math.round(u.maxHp * 0.25));
+      }
+      addPopup(state, cr.x, cy - 28, '空投狂暴 6s!', '#7bf1a8', 19);
+      showBanner(state, '拦截空投弹药箱！全军狂暴 6s！', '#7bf1a8', 2.2);
+    }
   }
 
   // ---- Damage with Role Counters (Melee > Ranged > Heavy), Shield Block, Armor, AP, Stagger & Barrier Shields! ----
@@ -601,7 +748,9 @@ window.EVO_ENGINE = (() => {
 
     if (dmg > 0) target.hp -= dmg;
 
-    const resist = target.isBoss ? 0.24 : target.def.role === 'heavy' ? 0.48 : 1.0;
+    const resist = (target.side === 'player' && (state.aegisTimer || 0) > 0)
+      ? 0.2
+      : (target.isBoss ? 0.24 : target.def.role === 'heavy' ? 0.48 : 1.0);
     const kb = knockback * resist;
     if (kb > 8) {
       target.vx += pushDir * kb * 2.9;
@@ -653,6 +802,23 @@ window.EVO_ENGINE = (() => {
           showBanner(state, `统领已斩！+${gainedBounty} 军费`, '#7bf1a8', 2.4);
           spawnExplosion(state, target.x, target.y - 25, 92, false);
           AUDIO.play('upgrade');
+          // Italy Testudo Gimmick: slaying the Roman Centurion shatters ALL enemy morale shields!
+          if (state.gimmick === 'testudo') {
+            state.enemyMoraleBroken = 6.5;
+            for (const other of state.units) {
+              if (other.side === 'enemy' && !other.dead) other.shield = 0;
+            }
+            showBanner(state, '百夫长阵亡！罗马军团护盾瓦解、士气崩溃！', '#7bf1a8', 2.8);
+          }
+        } else if (state.gimmick === 'obelisk_undead' && !target.isRevenant && target.def.role !== 'ranged' && state.sandWisps.length < 8) {
+          // Egypt Undead Sandstorm Gimmick: fallen enemy frontline troops leave a resurrecting sand wisp!
+          state.sandWisps.push({
+            unitId: target.id,
+            x: target.x,
+            y: target.y,
+            timer: 2.8,
+            maxTimer: 2.8,
+          });
         }
 
         if (p.era < state.maxEra && ERAS[p.era].evoXpNeeded !== null) {
@@ -1131,7 +1297,8 @@ window.EVO_ENGINE = (() => {
     state.time += dt;
 
     const p = state.player;
-    const income = INCOME_LEVELS[p.incomeLevel].rate * state.chapter.incomeMult;
+    const towerBonus = (state.centerTower && state.centerTower.owner === 'player') ? 1.35 : 1.0;
+    const income = INCOME_LEVELS[p.incomeLevel].rate * state.chapter.incomeMult * towerBonus;
     p.energy = Math.min(9999, p.energy + income * dt);
     if (p.era < state.maxEra && ERAS[p.era].evoXpNeeded !== null) {
       p.xp = Math.min(ERAS[p.era].evoXpNeeded, p.xp + 0.55 * state.chapter.xpMult * dt);
@@ -1142,6 +1309,8 @@ window.EVO_ENGINE = (() => {
     }
     p.specialCooldown = Math.max(0, p.specialCooldown - dt);
     p.hasteTimer = Math.max(0, p.hasteTimer - dt);
+    state.aegisTimer = Math.max(0, (state.aegisTimer || 0) - dt);
+    state.enemyMoraleBroken = Math.max(0, (state.enemyMoraleBroken || 0) - dt);
     p.castlePop = Math.max(0, p.castlePop - dt * 2.2);
     p.castleHitFlash = Math.max(0, p.castleHitFlash - dt);
     p.castleAlertTimer = Math.max(0, (p.castleAlertTimer || 0) - dt);
@@ -1171,6 +1340,32 @@ window.EVO_ENGINE = (() => {
     updateEnemyDirector(state, dt);
     updateTurrets(state, 'player', dt);
     updateTurrets(state, 'enemy', dt);
+    updateStageGimmicks(state, dt);
+
+    // Update Pending Meta-Special Strikes (Britain Naval Broadside / India Monsoon Thunder)
+    for (let i = state.pendingStrikes.length - 1; i >= 0; i--) {
+      const sk = state.pendingStrikes[i];
+      sk.delay -= dt;
+      if (sk.delay > 0) continue;
+      if (sk.kind === 'lightning') {
+        addVfx(state, 'lightning', sk.x, sk.y, { life: 0.36, color: '#8ef2ff' });
+        addShake(state, 7);
+        AUDIO.play('heavyHit');
+      } else {
+        spawnExplosion(state, sk.x, sk.y, sk.radius * 0.85, true);
+        AUDIO.play('explosion');
+      }
+      for (const u of state.units) {
+        if (u.side !== 'enemy' || u.dead) continue;
+        if (Math.hypot(u.x - sk.x, (u.y - sk.y) * 1.3) <= sk.radius) {
+          applyDamageToUnit(state, u, sk.dmg, 1, sk.kb || 85, true, Boolean(sk.ap), 'ranged', { ranged: true, stagger: sk.stagger || 0 });
+        }
+      }
+      if (Math.abs(FIELD.rightCastleX - 45 - sk.x) <= sk.radius) {
+        applyDamageToCastle(state, 'enemy', Math.round(sk.dmg * 0.25), FIELD.rightCastleX - 45, sk.y - 20);
+      }
+      state.pendingStrikes.splice(i, 1);
+    }
 
     // Update Ukiyo-e Ink Wave meta special!
     for (let i = state.inkWaves.length - 1; i >= 0; i--) {
@@ -1219,7 +1414,9 @@ window.EVO_ENGINE = (() => {
       }
     }
 
-    const playerHaste = p.hasteTimer > 0 ? 1.45 : 1.0;
+    const weatherSpeedBonus = (state.weather && state.weather.phase === 'tailwind') ? 1.22 : 1.0;
+    const playerHaste = (p.hasteTimer > 0 ? 1.45 : 1.0) * weatherSpeedBonus;
+    const enemySpeedMult = (state.enemyMoraleBroken || 0) > 0 ? 0.75 : 1.0;
 
     // Update Units
     for (const u of state.units) {
@@ -1256,7 +1453,7 @@ window.EVO_ENGINE = (() => {
         continue;
       }
 
-      const haste = u.side === 'player' ? playerHaste : 1.0;
+      const haste = u.side === 'player' ? playerHaste : enemySpeedMult;
       u.idlePhase += dt * 3.2 * haste;
       u.attackTimer = Math.max(0, u.attackTimer - dt * haste);
       u.combatHold = Math.max(0, (u.combatHold || 0) - dt);
@@ -1479,6 +1676,182 @@ window.EVO_ENGINE = (() => {
     updateVisualLists(state, dt);
   }
 
+  // ---- Update All 5 Signature Country Stage Gimmicks ----
+  function updateStageGimmicks(state, dt) {
+    // 1. Britain: Contested Center Steam Watchtower (x = 880)
+    if (state.centerTower) {
+      const tw = state.centerTower;
+      if (tw.recoil > 0) tw.recoil = Math.max(0, tw.recoil - dt * 4);
+      let pNear = 0, eNear = 0;
+      for (const u of state.units) {
+        if (u.dead) continue;
+        if (Math.abs(u.x - tw.x) <= 135) {
+          if (u.side === 'player') pNear++; else eNear++;
+        }
+      }
+      const net = pNear - eNear;
+      if (net !== 0) {
+        const prevOwner = tw.owner;
+        tw.capture = Math.max(-100, Math.min(100, tw.capture + Math.sign(net) * Math.min(3, Math.abs(net)) * 22 * dt));
+        if (tw.capture >= 100 && prevOwner !== 'player') {
+          tw.owner = 'player';
+          showBanner(state, '占领中路蒸汽哨塔！+35% 军费 & 炮火支援！', '#7bf1a8', 2.6);
+          AUDIO.play('build');
+        } else if (tw.capture <= -100 && prevOwner !== 'enemy') {
+          tw.owner = 'enemy';
+          showBanner(state, '⚠ 敌军夺取中路蒸汽哨塔！', '#ff6b6b', 2.4);
+          AUDIO.play('warn');
+        }
+      }
+      if (tw.owner !== 'neutral') {
+        tw.fireCd -= dt;
+        if (tw.fireCd <= 0) {
+          const targetSide = tw.owner === 'player' ? 'enemy' : 'player';
+          const dir = tw.owner === 'player' ? 1 : -1;
+          let best = null, bestD = 470;
+          for (const u of state.units) {
+            if (u.side !== targetSide || u.dead) continue;
+            const d = (u.x - tw.x) * dir;
+            if (d > 20 && d < bestD) { best = u; bestD = d; }
+          }
+          if (best) {
+            tw.fireCd = tw.owner === 'player' ? 1.55 : 1.95;
+            tw.recoil = 1.0;
+            const dmg = tw.owner === 'player' ? (32 + state.player.era * 16) : (22 + state.enemy.era * 12);
+            state.projectiles.push({
+              side: tw.owner, dir, weapon: 'cannon',
+              startX: tw.x + dir * 20, startY: tw.y + 4, startZ: 74,
+              tx: best.x, ty: best.y, arc: 48, elapsed: 0, travel: Math.max(0.18, bestD / 760),
+              dmg, splash: 58, pierce: 0, armorPierce: true, knockback: 48, hitIds: [],
+            });
+            addVfx(state, 'muzzle', tw.x + dir * 24, tw.y - 68, { dir, scale: 1.2, life: 0.16 });
+            AUDIO.play('cannon');
+          }
+        }
+      }
+    }
+
+    // 2. India: Monsoon Weather Cycle (Tailwind -> Storm + Lightning -> Clear)
+    if (state.weather) {
+      const w = state.weather;
+      w.timer -= dt;
+      if (w.timer <= 0) {
+        if (w.phase === 'tailwind') {
+          w.phase = 'storm'; w.timer = 18; w.strikeCd = 3.2;
+          showBanner(state, '⛈ 季风雷暴降临！天雷劈击孤军！', '#80d8ff', 2.5);
+          AUDIO.play('warn');
+        } else if (w.phase === 'storm') {
+          w.phase = 'clear'; w.timer = 14;
+        } else {
+          w.phase = 'tailwind'; w.timer = 18;
+          showBanner(state, '🌬 顺风季风吹起！我军移速攻速 +22%！', '#ffe078', 2.4);
+          AUDIO.play('upgrade');
+        }
+      }
+      if (w.phase === 'storm') {
+        w.strikeCd -= dt;
+        if (w.strikeCd <= 0) {
+          w.strikeCd = 4.6;
+          // Strike a random enemy (70%) or exposed unit on the field!
+          const pool = state.units.filter(u => !u.dead && u.x > 260 && u.x < FIELD.width - 260);
+          const enemies = pool.filter(u => u.side === 'enemy');
+          const tgt = (enemies.length && Math.random() < 0.72)
+            ? enemies[Math.floor(Math.random() * enemies.length)]
+            : pool[Math.floor(Math.random() * pool.length)];
+          if (tgt) {
+            addVfx(state, 'lightning', tgt.x, tgt.y, { life: 0.34, color: '#9ef0ff' });
+            addShake(state, 5.5);
+            AUDIO.play('heavyHit');
+            applyDamageToUnit(state, tgt, 52 + state.player.era * 22, tgt.side === 'enemy' ? 1 : -1, 45, true, true, 'ranged', { ranged: true, stagger: 0.9 });
+          }
+        }
+      }
+    }
+
+    // 3. Italy: Roman Centurion Boss Morale Shield Aura
+    if (state.gimmick === 'testudo' && (state.enemyMoraleBroken || 0) <= 0) {
+      const bosses = state.units.filter(u => u.side === 'enemy' && !u.dead && u.isBoss);
+      if (bosses.length > 0) {
+        for (const b of bosses) {
+          for (const ally of state.units) {
+            if (ally.side !== 'enemy' || ally.dead) continue;
+            if (Math.hypot(ally.x - b.x, ally.y - b.y) <= 175) {
+              const cap = ally.isBoss ? 140 : 65;
+              if ((ally.maxShield || 0) < cap) ally.maxShield = cap;
+              ally.shield = Math.min(ally.maxShield, (ally.shield || 0) + 18 * dt);
+            }
+          }
+        }
+      }
+    }
+
+    // 4. Egypt: Clickable Sun Obelisk & Resurrecting Sand Wisps
+    if (state.obelisk) {
+      const ob = state.obelisk;
+      if (ob.beamTimer > 0) ob.beamTimer = Math.max(0, ob.beamTimer - dt);
+      if (!ob.ready) {
+        ob.charge = Math.min(ob.maxCharge, ob.charge + dt);
+        if (ob.charge >= ob.maxCharge) {
+          ob.ready = true;
+          addPopup(state, ob.x, ob.y - 98, '方尖碑就绪!点击激活', '#ffe066', 15);
+          AUDIO.play('ink_chime');
+        }
+      }
+      for (let i = state.sandWisps.length - 1; i >= 0; i--) {
+        const w = state.sandWisps[i];
+        w.timer -= dt;
+        if (w.timer <= 0) {
+          state.sandWisps.splice(i, 1);
+          const rev = spawnUnit(state, 'enemy', w.unitId, false);
+          if (rev) {
+            rev.x = w.x;
+            rev.y = w.y;
+            rev.targetY = w.y;
+            rev.isRevenant = true;
+            rev.maxHp = Math.max(28, Math.round(rev.maxHp * 0.40));
+            rev.hp = rev.maxHp;
+            addPopup(state, rev.x, rev.y - 54, '沙灵复生!', '#f4ba52', 13);
+            addVfx(state, 'spark', rev.x, rev.y - 24, { size: 22, life: 0.28, color: '#f4ba52' });
+          }
+        }
+      }
+    }
+
+    // 5. America: Interactive Parachute Supply Crates
+    if (state.gimmick === 'airdrop_blitz') {
+      state.supplyTimer -= dt;
+      if (state.supplyTimer <= 0 && state.supplyDrops.length < 2) {
+        state.supplyTimer = 18;
+        state.supplyCounter = (state.supplyCounter || 0) + 1;
+        const reward = state.supplyCounter % 2 === 1 ? 'gold' : 'haste';
+        state.supplyDrops.push({
+          x: 420 + Math.random() * 680,
+          y: FIELD.roadTop + 56 + Math.random() * 44,
+          z: 340,
+          reward,
+          amount: 165 + state.player.era * 25,
+          life: 16,
+        });
+        AUDIO.play('ink_chime');
+      }
+      for (let i = state.supplyDrops.length - 1; i >= 0; i--) {
+        const cr = state.supplyDrops[i];
+        if (cr.z > 0) {
+          cr.z = Math.max(0, cr.z - 68 * dt);
+        } else {
+          cr.life -= dt;
+          // Auto-collect if any friendly unit marches into the landed supply crate!
+          const picker = state.units.find(u => u.side === 'player' && !u.dead && Math.abs(u.x - cr.x) < 58);
+          if (picker) {
+            collectSupplyDrop(state, i);
+            continue;
+          }
+          if (cr.life <= 0) state.supplyDrops.splice(i, 1);
+        }
+      }
+    }
+  }
+
   function updateVisualLists(state, dt) {
     for (let i = state.particles.length - 1; i >= 0; i--) {
       const pt = state.particles[i];
@@ -1539,6 +1912,7 @@ window.EVO_ENGINE = (() => {
     canEvolve,
     evolvePlayer,
     triggerSpecial,
+    interactBattlefield,
     spawnUnit,
     computeStars,
   };

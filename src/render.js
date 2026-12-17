@@ -31,11 +31,15 @@ window.EVO_RENDER = (() => {
     ['pen_castle_e_4', 'assets/styles/pen/castle_e_4.png'],
     ['pen_castle_e_5', 'assets/styles/pen/castle_e_5.png'],
     ['pen_castle_e_6', 'assets/styles/pen/castle_e_6.png'],
-    // Hand-inked Modular Upward Wooden Watchtower Tier + Rooftop Turrets
+    // Hand-inked Modular Upward Wooden Watchtower Tier + Rooftop Turrets + Stage Signature Props
     ['pen_tower_tier', 'assets/styles/pen/tower_tier.png'],
     ['pen_turret_0', 'assets/styles/pen/turret_0.png'],
     ['pen_turret_1', 'assets/styles/pen/turret_1.png'],
     ['pen_turret_2', 'assets/styles/pen/turret_2.png'],
+    ['pen_prop_steam_tower', 'assets/styles/pen/prop_steam_tower.png'],
+    ['pen_prop_sun_obelisk', 'assets/styles/pen/prop_sun_obelisk.png'],
+    ['pen_prop_supply_crate', 'assets/styles/pen/prop_supply_crate.png'],
+    ['pen_prop_supply_box', 'assets/styles/pen/prop_supply_box.png'],
   ];
 
   const sprites = {};
@@ -939,6 +943,31 @@ window.EVO_RENDER = (() => {
         ctx.beginPath(); ctx.ellipse(0, 0, r, r * 0.34, 0, 0, Math.PI * 2); ctx.stroke();
         ctx.strokeStyle = v.color || '#dfc292'; ctx.lineWidth = 2.0 * inv;
         ctx.beginPath(); ctx.ellipse(0, 0, r * 0.82, r * 0.27, 0, 0, Math.PI * 2); ctx.stroke();
+      } else if (v.kind === 'lightning') {
+        // Jagged sky-to-ground monsoon thunderbolt in dip-pen ink & luminous pale cyan!
+        ctx.globalAlpha = Math.min(1, inv * 1.4);
+        const pts = [[0, -460], [-14, -360], [16, -270], [-18, -180], [12, -95], [0, 0]];
+        ctx.strokeStyle = INK; ctx.lineWidth = 7.5 * inv;
+        ctx.beginPath();
+        pts.forEach(([px, py], idx) => idx ? ctx.lineTo(px, py) : ctx.moveTo(px, py));
+        ctx.stroke();
+        ctx.strokeStyle = v.color || '#9ef0ff'; ctx.lineWidth = 3.8 * inv;
+        ctx.stroke();
+        ctx.fillStyle = '#fff9e6';
+        ctx.beginPath(); ctx.ellipse(0, 0, 32 * inv, 12 * inv, 0, 0, Math.PI * 2); ctx.fill();
+      } else if (v.kind === 'solarBeam') {
+        // Blazing desert Solar Beam sweep from Egypt Sun Obelisk across the road!
+        const endX = (v.endX || FIELD.rightCastleX) - v.x;
+        const h = (32 + Math.sin(t * Math.PI) * 24) * inv;
+        ctx.globalAlpha = Math.min(0.95, inv * 1.35);
+        const bg = ctx.createLinearGradient(0, -h, 0, h);
+        bg.addColorStop(0, 'rgba(255, 200, 72, 0)');
+        bg.addColorStop(0.25, 'rgba(255, 214, 96, 0.72)');
+        bg.addColorStop(0.5, 'rgba(255, 252, 224, 0.96)');
+        bg.addColorStop(0.75, 'rgba(255, 214, 96, 0.72)');
+        bg.addColorStop(1, 'rgba(255, 200, 72, 0)');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, -h, endX, h * 2);
       } else if (v.kind === 'spark') {
         // Refined dip-pen impact hatching burst + ink flecks (ZERO cartoon 8-point star!)
         ctx.globalAlpha = inv * 0.9;
@@ -1265,6 +1294,307 @@ window.EVO_RENDER = (() => {
     ctx.restore();
   }
 
+  // ---- Country-Specific Signature Atmosphere & Diegetic Interactive Battlefield Props ----
+  function drawCountryAtmosphere(ctx, state, tNow) {
+    const theme = state.theme || 'japan';
+    if (theme === 'japan') return;
+    ctx.save();
+    if (theme === 'britain') {
+      // Moody Victorian Thames Sea-Fog wash + drifting layered mist ribbons!
+      const fog = ctx.createLinearGradient(0, 0, 0, 420);
+      fog.addColorStop(0, 'rgba(54, 72, 92, 0.34)');
+      fog.addColorStop(0.65, 'rgba(138, 158, 174, 0.22)');
+      fog.addColorStop(1, 'rgba(186, 198, 206, 0.06)');
+      ctx.fillStyle = fog;
+      ctx.fillRect(0, 0, FIELD.width, 430);
+      for (let i = 0; i < 6; i++) {
+        const fx = ((i * 340 + tNow * (14 + (i % 3) * 5)) % (FIELD.width + 360)) - 180;
+        const fy = 285 + (i % 3) * 34;
+        ctx.fillStyle = 'rgba(232, 238, 240, 0.16)';
+        ctx.beginPath(); ctx.ellipse(fx, fy, 170, 26, 0, 0, Math.PI * 2); ctx.fill();
+      }
+    } else if (theme === 'india') {
+      // Warm Saffron-Monsoon sky wash (darkens into indigo-teal during Thunderstorms!)
+      const isStorm = state.weather && state.weather.phase === 'storm';
+      const sky = ctx.createLinearGradient(0, 0, 0, 410);
+      if (isStorm) {
+        sky.addColorStop(0, 'rgba(26, 48, 66, 0.44)');
+        sky.addColorStop(0.65, 'rgba(48, 76, 92, 0.22)');
+        sky.addColorStop(1, 'rgba(48, 76, 92, 0.04)');
+      } else {
+        sky.addColorStop(0, 'rgba(228, 146, 54, 0.26)');
+        sky.addColorStop(0.6, 'rgba(246, 196, 108, 0.14)');
+        sky.addColorStop(1, 'rgba(246, 196, 108, 0.02)');
+      }
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, FIELD.width, 420);
+    } else if (theme === 'italy') {
+      // Sun-drenched Tuscan Terracotta & Imperial Gold Mediterranean sunset!
+      const sky = ctx.createLinearGradient(0, 0, 0, 410);
+      sky.addColorStop(0, 'rgba(196, 86, 46, 0.28)');
+      sky.addColorStop(0.55, 'rgba(242, 168, 86, 0.18)');
+      sky.addColorStop(1, 'rgba(242, 196, 118, 0.04)');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, FIELD.width, 420);
+    } else if (theme === 'egypt') {
+      // Scorching Golden-Amber Desert Sun + swirling parchment sandstorm streaks!
+      const sky = ctx.createLinearGradient(0, 0, 0, 430);
+      sky.addColorStop(0, 'rgba(232, 162, 52, 0.34)');
+      sky.addColorStop(0.65, 'rgba(242, 198, 108, 0.22)');
+      sky.addColorStop(1, 'rgba(226, 182, 102, 0.08)');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, FIELD.width, 440);
+      // Blazing sun disc over desert mountains
+      ctx.globalCompositeOperation = 'screen';
+      const sg = ctx.createRadialGradient(880, 108, 12, 880, 108, 155);
+      sg.addColorStop(0, 'rgba(255, 240, 176, 0.42)');
+      sg.addColorStop(0.5, 'rgba(248, 192, 84, 0.18)');
+      sg.addColorStop(1, 'rgba(248, 192, 84, 0)');
+      ctx.fillStyle = sg;
+      ctx.beginPath(); ctx.arc(880, 108, 155, 0, Math.PI * 2); ctx.fill();
+    } else if (theme === 'america') {
+      // Crisp High-Tech Steel-Cobalt Dusk with dual sweeping sky searchlights!
+      const sky = ctx.createLinearGradient(0, 0, 0, 400);
+      sky.addColorStop(0, 'rgba(28, 56, 94, 0.36)');
+      sky.addColorStop(0.6, 'rgba(64, 108, 146, 0.18)');
+      sky.addColorStop(1, 'rgba(72, 104, 128, 0.04)');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, FIELD.width, 410);
+    }
+    ctx.restore();
+  }
+
+  function drawStageGimmickProps(ctx, state, tNow) {
+    // 1. Britain: Contested Center Steam Watchtower (x = 880)
+    if (state.centerTower) {
+      const tw = state.centerTower;
+      const col = tw.owner === 'player' ? TEAL : tw.owner === 'enemy' ? VERMILION : '#b89b6a';
+      ctx.save();
+      ctx.translate(tw.x, tw.y);
+      // Ground capture zone ring on the sand road
+      ctx.strokeStyle = tw.owner === 'player' ? 'rgba(46, 156, 146, 0.58)' : tw.owner === 'enemy' ? 'rgba(201, 64, 52, 0.58)' : 'rgba(136, 104, 60, 0.50)';
+      ctx.lineWidth = 2.2;
+      ctx.setLineDash([8, 6]);
+      ctx.beginPath(); ctx.ellipse(0, 56, 130, 36, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+      // Soft grounded contact shadow beneath watchtower plinth
+      ctx.fillStyle = 'rgba(36, 24, 16, 0.24)';
+      ctx.beginPath(); ctx.ellipse(0, 12, 54, 13, 0, 0, Math.PI * 2); ctx.fill();
+      // Hand-Inked Victorian Stone & Brass Steam Watchtower Sprite (flips cleanly to face enemy when captured!)
+      const towerImg = sprites.pen_prop_steam_tower;
+      const dir = tw.owner === 'enemy' ? -1 : 1;
+      const rec = (tw.recoil || 0) * 5;
+      if (towerImg) {
+        const th = 148;
+        const twDraw = Math.round(th * (towerImg.naturalWidth / Math.max(1, towerImg.naturalHeight)));
+        ctx.save();
+        ctx.translate(-dir * rec, 0);
+        ctx.scale(dir, 1);
+        ctx.drawImage(towerImg, -twDraw * 0.5, -th + 14, twDraw, th);
+        ctx.restore();
+      } else {
+        poly(ctx, [[-34, 8], [-28, -58], [28, -58], [34, 8]], '#7c7a74', INK, 2.4);
+      }
+      // Subtle rising chimney steam puffs
+      const puffT = (tNow * 0.85) % 1;
+      ctx.fillStyle = `rgba(246, 242, 232, ${(1 - puffT) * 0.42})`;
+      ctx.beginPath(); ctx.arc(dir * -16 + puffT * 14, -126 - puffT * 26, 5 + puffT * 8, 0, Math.PI * 2); ctx.fill();
+      // Faction pennant mast beside parapet
+      const sway = Math.sin(tNow * 4.5) * 3;
+      const mastX = dir * -36;
+      ctx.strokeStyle = INK; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.moveTo(mastX, -98); ctx.lineTo(mastX, -142); ctx.stroke();
+      poly(ctx, [[mastX, -140], [mastX + 26, -134 + sway], [mastX, -124]], col, INK, 1.8);
+      // Capture progress bar
+      ctx.fillStyle = 'rgba(36, 24, 16, 0.86)';
+      rr(ctx, -38, -158, 76, 9, 3); ctx.fill();
+      ctx.fillStyle = tw.capture >= 0 ? TEAL : VERMILION;
+      const fillW = Math.abs(tw.capture / 100) * 36;
+      ctx.fillRect(tw.capture >= 0 ? 0 : -fillW, -156.5, fillW, 6);
+      // Label
+      ctx.fillStyle = 'rgba(250, 240, 214, 0.95)';
+      ctx.strokeStyle = INK; ctx.lineWidth = 1.4;
+      rr(ctx, -48, -180, 96, 18, 3); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = tw.owner === 'player' ? '#186b62' : tw.owner === 'enemy' ? '#9e261d' : '#3a2818';
+      ctx.font = '900 10.5px "Songti SC", "Microsoft YaHei", serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(tw.owner === 'player' ? '哨塔·+35%金' : tw.owner === 'enemy' ? '敌占蒸汽哨塔' : '争夺蒸汽哨塔', 0, -170.5);
+      ctx.restore();
+    }
+
+    // 2. Italy: Golden Morale Shield Aura Ring around Roman Centurion Bosses!
+    if (state.gimmick === 'testudo' && (state.enemyMoraleBroken || 0) <= 0) {
+      for (const u of state.units) {
+        if (u.side === 'enemy' && !u.dead && u.isBoss) {
+          const pulse = 0.85 + Math.sin(tNow * 4) * 0.15;
+          ctx.save();
+          ctx.translate(u.x, u.y);
+          ctx.strokeStyle = `rgba(236, 186, 68, ${0.65 * pulse})`;
+          ctx.fillStyle = 'rgba(246, 206, 98, 0.08)';
+          ctx.lineWidth = 2.6;
+          ctx.setLineDash([10, 6]);
+          ctx.beginPath(); ctx.ellipse(0, 0, 170, 50, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.restore();
+        }
+      }
+    }
+
+    // 3. Egypt: Interactive Clickable Sun Obelisk & Swirling Resurrecting Sand Wisps!
+    if (state.obelisk) {
+      const ob = state.obelisk;
+      ctx.save();
+      ctx.translate(ob.x, ob.y);
+      // Warm golden glow halo when charged & ready to click!
+      if (ob.ready) {
+        const pulse = 0.80 + Math.sin(tNow * 6.5) * 0.20;
+        const g = ctx.createRadialGradient(0, -124, 6, 0, -124, 72 * pulse);
+        g.addColorStop(0, 'rgba(255, 224, 108, 0.72)');
+        g.addColorStop(0.55, 'rgba(255, 198, 72, 0.28)');
+        g.addColorStop(1, 'rgba(255, 198, 72, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(0, -124, 72 * pulse, 0, Math.PI * 2); ctx.fill();
+      }
+      // Ground shadow beneath pedestal
+      ctx.fillStyle = 'rgba(36, 24, 16, 0.24)';
+      ctx.beginPath(); ctx.ellipse(0, 10, 32, 9, 0, 0, Math.PI * 2); ctx.fill();
+      // Hand-Inked Sandstone Sun Obelisk Sprite
+      const obImg = sprites.pen_prop_sun_obelisk;
+      if (obImg) {
+        const oh = 154;
+        const ow = Math.round(oh * (obImg.naturalWidth / Math.max(1, obImg.naturalHeight)));
+        ctx.drawImage(obImg, -ow * 0.5, -oh + 12, ow, oh);
+      } else {
+        poly(ctx, [[-26, 8], [-22, -10], [22, -10], [26, 8]], '#b89662', INK, 2.2);
+        poly(ctx, [[-14, -10], [-9, -86], [9, -86], [14, -10]], '#d8b77c', INK, 2.4);
+      }
+      // Charge bar OR clickable prompt pill!
+      if (ob.ready) {
+        const bounce = Math.sin(tNow * 7) * 3;
+        ctx.fillStyle = '#fdf0c8';
+        ctx.strokeStyle = '#9e2a1c'; ctx.lineWidth = 2.0;
+        rr(ctx, -56, -172 + bounce, 112, 22, 4); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#8f2218';
+        ctx.font = '900 11.5px "Songti SC", "Microsoft YaHei", serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('✦ 点击激活灼光', 0, -160.5 + bounce);
+      } else {
+        const pct = Math.min(1, ob.charge / ob.maxCharge);
+        ctx.fillStyle = 'rgba(36, 24, 14, 0.78)';
+        rr(ctx, -28, -158, 56, 7, 3); ctx.fill();
+        ctx.fillStyle = '#e8b648';
+        ctx.fillRect(-26.5, -156.5, 53 * pct, 4);
+      }
+      ctx.restore();
+
+      // Resurrecting Sand Wisps on the battlefield!
+      for (const w of state.sandWisps || []) {
+        const pct = 1 - Math.max(0, w.timer / w.maxTimer);
+        ctx.save();
+        ctx.translate(w.x, w.y - 14 - Math.sin(tNow * 8 + w.x) * 4);
+        ctx.fillStyle = 'rgba(235, 174, 62, 0.78)';
+        ctx.strokeStyle = INK; ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.arc(0, 0, 9 + pct * 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = '#ffe594'; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.arc(0, 0, 14, -Math.PI * 0.5, -Math.PI * 0.5 + pct * Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    // 4. America: Interactive Hand-Inked Parachute Supply Crates!
+    if (state.supplyDrops && state.supplyDrops.length > 0) {
+      for (const cr of state.supplyDrops) {
+        const cy = cr.y - cr.z;
+        const sway = cr.z > 0 ? Math.sin(tNow * 3.8 + cr.x) * 0.14 : 0;
+        // Ground landing shadow
+        ctx.save();
+        ctx.fillStyle = 'rgba(36, 24, 16, 0.22)';
+        ctx.beginPath(); ctx.ellipse(cr.x, cr.y + 4, 22, 7, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+
+        ctx.save();
+        ctx.translate(cr.x, cy);
+        ctx.rotate(sway);
+        const chuteImg = sprites.pen_prop_supply_crate;
+        const boxImg = sprites.pen_prop_supply_box;
+        let badgeY = -44;
+        if (cr.z > 2 && chuteImg) {
+          const chH = 104;
+          const chW = Math.round(chH * (chuteImg.naturalWidth / Math.max(1, chuteImg.naturalHeight)));
+          ctx.drawImage(chuteImg, -chW * 0.5, -chH + 6, chW, chH);
+          badgeY = -chH - 12;
+        } else if (boxImg) {
+          const bxH = 38;
+          const bxW = Math.round(bxH * (boxImg.naturalWidth / Math.max(1, boxImg.naturalHeight)));
+          ctx.drawImage(boxImg, -bxW * 0.5, -bxH + 4, bxW, bxH);
+          badgeY = -bxH - 14;
+        } else {
+          poly(ctx, [[-16, -24], [16, -24], [16, 2], [-16, 2]], '#966c44', INK, 2.2);
+        }
+        // Pulsing click hint badge with reward type!
+        const p = Math.sin(tNow * 7) * 2.5;
+        ctx.fillStyle = cr.reward === 'gold' ? 'rgba(254, 244, 212, 0.96)' : 'rgba(226, 248, 242, 0.96)';
+        ctx.strokeStyle = cr.reward === 'gold' ? '#9c2a1e' : '#1b7a6e'; ctx.lineWidth = 1.6;
+        rr(ctx, -38, badgeY + p, 76, 18, 3); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = cr.reward === 'gold' ? '#8f2218' : '#145e54';
+        ctx.font = '900 10px "Songti SC", "Microsoft YaHei", serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(cr.reward === 'gold' ? '✦ 军费空投' : '✦ 狂暴空投', 0, badgeY + 9 + p);
+        ctx.restore();
+      }
+    }
+  }
+
+  function drawStageWeatherForeground(ctx, state, tNow) {
+    // India Monsoon diagonal rain streaks during Thunderstorms!
+    if (state.weather && state.weather.phase === 'storm') {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(182, 216, 234, 0.36)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      for (let i = 0; i < 48; i++) {
+        const rx = ((i * 83 + tNow * 290) % (FIELD.viewWidth + 140)) - 70;
+        const ry = ((i * 59 + tNow * 560) % (FIELD.height + 80)) - 40;
+        ctx.moveTo(rx, ry);
+        ctx.lineTo(rx - 14, ry + 26);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+    // Egypt swirling desert sandstorm gusts!
+    if (state.theme === 'egypt') {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(232, 196, 128, 0.28)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      for (let i = 0; i < 20; i++) {
+        const sx = ((i * 117 - tNow * (220 + (i % 4) * 45)) % (FIELD.viewWidth + 160) + (FIELD.viewWidth + 160)) % (FIELD.viewWidth + 160) - 80;
+        const sy = 150 + (i * 37) % 390;
+        ctx.moveTo(sx, sy);
+        ctx.lineTo(sx - 44, sy + 5);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+    // Compact Monsoon Weather Status Chip neatly below top-center dial (India stage only!)
+    if (state.weather && state.phase === 'playing') {
+      const w = state.weather;
+      const txt = w.phase === 'tailwind' ? `🌬 顺风季风 · 提速 (${Math.ceil(w.timer)}s)`
+        : w.phase === 'storm' ? `⛈ 季风雷暴 · 天雷 (${Math.ceil(w.timer)}s)`
+          : `☀ 季风间歇 (${Math.ceil(w.timer)}s)`;
+      ctx.save();
+      ctx.translate(FIELD.viewWidth * 0.5, 125);
+      ctx.fillStyle = w.phase === 'storm' ? 'rgba(42, 58, 74, 0.88)' : 'rgba(248, 236, 208, 0.92)';
+      ctx.strokeStyle = INK; ctx.lineWidth = 1.5;
+      rr(ctx, -88, -11, 176, 22, 3); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = w.phase === 'storm' ? '#c8ecff' : '#2c1d12';
+      ctx.font = '900 11px "Songti SC", "Microsoft YaHei", serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(txt, 0, 0.5);
+      ctx.restore();
+    }
+  }
+
   function render(ctx, state) {
     const tNow = performance.now() * 0.001;
     const maxCam = Math.max(0, FIELD.width - FIELD.viewWidth);
@@ -1288,8 +1618,9 @@ window.EVO_RENDER = (() => {
       ctx.fillRect(0, 0, FIELD.width, FIELD.height);
     }
 
-    // 7-Era Dynamic Battlefield Atmosphere, Sky Wash, Wall Architecture Props & Torch/Lantern Pools!
+    // 7-Era Dynamic Battlefield Atmosphere + Country Theme Overlay!
     drawEraAtmosphereAndProps(ctx, curEra, tNow);
+    drawCountryAtmosphere(ctx, state, tNow);
 
     // Sweeping Golden-Ink Evolution Light Wave across the battlefield when evolving eras!
     if (state.eraWave && state.eraWave.progress < 1.1) {
@@ -1306,9 +1637,10 @@ window.EVO_RENDER = (() => {
       ctx.restore();
     }
 
-    // Castles + 3-Slot Turrets
+    // Castles + 3-Slot Turrets + Country Interactive Battlefield Props (Steam Tower, Sun Obelisk, Parachute Crates!)
     drawStageCastleAndTurrets(ctx, state, 'player', tNow);
     drawStageCastleAndTurrets(ctx, state, 'enemy', tNow);
+    drawStageGimmickProps(ctx, state, tNow);
 
     // Firing-Range Dotted Arcs & Enemy Telegraphed Warnings on the Road
     drawTurretRangePreview(ctx, state);
@@ -1355,6 +1687,9 @@ window.EVO_RENDER = (() => {
     ctx.fillStyle = vig;
     ctx.fillRect(0, 0, FIELD.viewWidth, FIELD.height);
     ctx.restore();
+
+    // Country Weather Foreground (India Monsoon Rain, Egypt Sandstorm Gusts, Weather Status Chip)
+    drawStageWeatherForeground(ctx, state, tNow);
 
     // Off-Screen Left-Edge Base Attack Alert & Right-Edge Boss / Telegraph Alerts!
     if (state.phase === 'playing') {
@@ -1423,8 +1758,9 @@ window.EVO_RENDER = (() => {
     // Viewport-Space Torn-Washi Calligraphy Event Banner (ZERO dark rounded SaaS pill!)
     if (state.banner) {
       const b = state.banner;
-      const enter = Math.min(1, (b.duration - b.timer) * 6);
-      const exit = Math.min(1, b.timer * 3);
+      const dur = b.duration || b.maxTimer || 3.0;
+      const enter = Math.max(0, Math.min(1, (dur - b.timer) * 6));
+      const exit = Math.max(0, Math.min(1, b.timer * 3));
       ctx.save();
       ctx.globalAlpha = Math.min(enter, exit);
       ctx.translate(FIELD.viewWidth / 2, 148 - (1 - enter) * 14);

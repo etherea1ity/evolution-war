@@ -974,6 +974,7 @@ body.in-atlas #overlay {
   position: absolute;
   inset: 0;
   z-index: 6;
+  isolation: isolate;
   pointer-events: none;
   overflow: hidden;
 }
@@ -1064,16 +1065,16 @@ body.in-atlas #overlay {
 /* ---- 100% Transparent Floating Draggable Top Country Rail (ZERO backdrop box!) ---- */
 .flag-rail-viewport {
   position: fixed;
-  top: 16px;
-  left: 50%;
+  top: 14px;
+  left: 54%;
   transform: translateX(-50%);
-  max-width: calc(100vw - 110px);
+  max-width: calc(100vw - 290px);
   z-index: 20;
   overflow-x: auto;
   overflow-y: visible;
   scrollbar-width: none;
   cursor: grab;
-  padding: 14px 20px 10px;
+  padding: 14px 12px 10px;
   background: transparent;
   touch-action: pan-x;
 }
@@ -1089,7 +1090,7 @@ body.in-atlas #overlay {
 }
 
 .rail-connector {
-  width: 74px;
+  width: 44px;
   height: 2.8px;
   margin-top: 20px;
   flex-shrink: 0;
@@ -1106,7 +1107,7 @@ body.in-atlas #overlay {
 .rail-node {
   background: transparent;
   border: none;
-  padding: 0 10px;
+  padding: 0 7px;
   cursor: pointer;
   font-family: inherit;
   display: flex;
@@ -1289,7 +1290,8 @@ body.in-atlas #overlay {
 .stage-sheet-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 32;
+  z-index: 90;
+  isolation: isolate;
   background: rgba(24, 16, 10, 0.42);
   backdrop-filter: blur(2.5px);
   display: grid;
@@ -1480,7 +1482,7 @@ body.in-atlas #overlay {
   left: 50%;
   bottom: 92px;
   transform: translateX(-50%);
-  z-index: 36;
+  z-index: 96;
   background: rgba(42, 28, 18, 0.94);
   color: #fbf0d8;
   border: 1.5px solid #c8a66e;

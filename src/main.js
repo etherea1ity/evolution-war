@@ -28,10 +28,12 @@
   let lastSpecialIcon = null;
   let lastPopoverKey = '';
 
-  let savedStars = [0, 0, 0];
+  let savedStars = CHAPTERS.map(() => 0);
   try {
     const raw = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    if (Array.isArray(raw) && raw.length === CHAPTERS.length) savedStars = raw.map(n => Number(n) || 0);
+    if (Array.isArray(raw)) {
+      savedStars = CHAPTERS.map((_, i) => Number(raw[i]) || 0);
+    }
   } catch {}
 
   function persistStars() {
@@ -149,8 +151,15 @@
       equippedSpecial: activeMission.equippedSpecial || null,
     } : null;
     state = ENGINE.createState(selectedChapter, opts);
+    battleSpeed = 1;
+    if (document.activeElement && typeof document.activeElement.blur === 'function') {
+      document.activeElement.blur();
+    }
     state.phase = 'playing';
     state.camX = minCamX();
+    if (state.chapter && state.chapter.gimmickLabel) {
+      state.banner = { text: state.chapter.gimmickLabel, color: '#ffe599', timer: 3.4, duration: 3.4 };
+    }
     closeTurretPopover();
     lastEraDrawn = -1;
     lastSpecialIcon = null;
@@ -261,7 +270,8 @@
       desc.textContent = '战绩已刻录在世界地图上，可直接征战下一关或返回地图整军。';
 
       // Celebrate newly unlocked Meta Special ONLY on first clear (never repeat when already owned!)
-      const stageId = activeMission && activeMission.stage ? activeMission.stage.id : (selectedChapter === 0 ? 'jp_1' : selectedChapter === 1 ? 'jp_2' : null);
+      const chStageMap = { 0: 'jp_1', 1: 'jp_2', 3: 'uk_1', 4: 'in_1', 5: 'it_1', 6: 'eg_1', 7: 'us_1' };
+      const stageId = activeMission && activeMission.stage ? activeMission.stage.id : (chStageMap[selectedChapter] || null);
       const specUnlock = !wasAlreadyCleared && stageId && (window.EVO_DATA.META_SPECIALS || []).find(sp => sp.unlockBy === stageId);
       if (unlockBox && specUnlock) {
         unlockBox.hidden = false;
@@ -302,6 +312,10 @@
   const META_SPECIAL_SVGS = {
     wind_rush: `<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 15h18a4 4 0 1 0-3-6.5"/><path d="M4 22h25a4.5 4.5 0 1 1-3.2 7.5"/><path d="M9 29h12"/></svg>`,
     ink_wave: `<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 29c6-2 9-12 15-16 6-4 13-1 13 4 0 4-4 5-6 3-2-2 1-5 3-4"/><path d="M5 33h30"/><path d="M10 29c3-5 7-9 11-10"/></svg>`,
+    naval_broadside: `<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 27h28l-3 5H9l-3-5z"/><path d="M12 27V18h14v9"/><path d="M26 21l8-3"/><circle cx="33" cy="14" r="2.2" fill="currentColor"/><circle cx="29" cy="10" r="1.6" fill="currentColor"/></svg>`,
+    monsoon_thunder: `<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10 18a6 6 0 0 1 11.4-2.5A4.8 4.8 0 1 1 28 23H11a5 5 0 0 1-1-5z"/><polyline points="21,21 16,28 21,28 18,35"/></svg>`,
+    legion_aegis: `<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6l11 4v10c0 7.5-4.8 12.2-11 14-6.2-1.8-11-6.5-11-14V10l11-4z"/><path d="M20 12v16M14 19h12"/></svg>`,
+    solar_beam: `<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="20" cy="15" r="5"/><path d="M20 5v3M20 22v13M10 15H7M33 15h-3M13 8l2 2M27 8l-2 2"/><path d="M13 33h14"/></svg>`,
   };
 
   function redrawUnitPortraits() {
@@ -514,6 +528,25 @@
     minimapCtx.fillRect(lx - 3, 2, 6, h - 4);
     minimapCtx.fillStyle = '#a8332c';
     minimapCtx.fillRect(rx - 3, 2, 6, h - 4);
+
+    // Stage Gimmick Objective Markers on Minimap (Steam Tower / Sun Obelisk / Supply Crates)
+    if (state.centerTower) {
+      const tx = (state.centerTower.x / FIELD.width) * w;
+      minimapCtx.fillStyle = state.centerTower.owner === 'player' ? '#1f9488' : state.centerTower.owner === 'enemy' ? '#c93a3a' : '#d99e26';
+      minimapCtx.fillRect(tx - 2.5, 2, 5, h - 4);
+    }
+    if (state.obelisk) {
+      const ox = (state.obelisk.x / FIELD.width) * w;
+      minimapCtx.fillStyle = state.obelisk.ready ? '#ffd43b' : '#b88628';
+      minimapCtx.fillRect(ox - 2.5, 2, 5, h - 4);
+    }
+    if (state.supplyDrops && state.supplyDrops.length > 0) {
+      minimapCtx.fillStyle = '#f5b82e';
+      for (const cr of state.supplyDrops) {
+        const cx = (cr.x / FIELD.width) * w;
+        minimapCtx.fillRect(cx - 2, 3, 4, 4);
+      }
+    }
 
     // Live Unit Dots
     for (const u of state.units) {
@@ -777,7 +810,12 @@
       return;
     }
     state.hoverTurretSlot = hitTestPlayerTurretSlot(pt.wx, pt.wy);
-    canvas.style.cursor = state.hoverTurretSlot >= 0 ? 'pointer' : 'grab';
+    const hoverObelisk = state.obelisk && state.obelisk.ready && Math.abs(pt.wx - state.obelisk.x) <= 62 && pt.wy >= state.obelisk.y - 176 && pt.wy <= state.obelisk.y + 18;
+    const hoverCrate = state.supplyDrops && state.supplyDrops.some(cr => {
+      const cy = cr.y - cr.z;
+      return Math.abs(pt.wx - cr.x) <= 56 && pt.wy >= cy - (cr.z > 2 ? 116 : 58) && pt.wy <= cy + 18;
+    });
+    canvas.style.cursor = (state.hoverTurretSlot >= 0 || hoverObelisk || hoverCrate) ? 'pointer' : 'grab';
   });
 
   function endCanvasDrag(ev) {
@@ -790,6 +828,11 @@
     if (!wasMoved && state.phase === 'playing') {
       camDrag.vx = 0;
       const pt = eventToWorld(ev);
+      if (ENGINE.interactBattlefield && ENGINE.interactBattlefield(state, pt.wx, pt.wy)) {
+        AUDIO.unlock();
+        updateHud();
+        return;
+      }
       const slot = hitTestPlayerTurretSlot(pt.wx, pt.wy);
       if (slot >= 0) {
         AUDIO.unlock();
@@ -944,6 +987,14 @@
     }
     else if (k === 'e') { closeTurretPopover(); ENGINE.evolvePlayer(state); }
     else if (k === 'q') { closeTurretPopover(); ENGINE.triggerSpecial(state); }
+    else if (k === 'g') {
+      if (state.obelisk && state.obelisk.ready) {
+        ENGINE.interactBattlefield(state, state.obelisk.x, state.obelisk.y - 46);
+      } else if (state.supplyDrops && state.supplyDrops.length > 0) {
+        const cr = state.supplyDrops[0];
+        ENGINE.interactBattlefield(state, cr.x, cr.y - cr.z - 14);
+      }
+    }
     else if (k === 'f') toggleBattleSpeed();
     updateHud();
   });
@@ -1124,6 +1175,44 @@
       ENGINE.triggerSpecial(state);
       state.camX = 0;
       for (let i = 0; i < 16; i++) ENGINE.step(state, 0.05);
+    } else if (['britain', 'india', 'italy', 'egypt', 'america'].includes(demo)) {
+      const place = window.EVO_WORLD && window.EVO_WORLD.PLACES.find(p => p.id === demo);
+      if (place && place.stages && place.stages[0]) {
+        const specByDemo = { britain: 'naval_broadside', india: 'monsoon_thunder', italy: 'legion_aegis', egypt: 'solar_beam', america: 'wind_rush' };
+        launchFromWorld({ place, stage: place.stages[0], equippedSpecial: specByDemo[demo] || null });
+        state.player.energy = 680;
+        if (demo === 'britain') {
+          ENGINE.deployUnit(state, 0); ENGINE.deployUnit(state, 1); ENGINE.deployUnit(state, 2);
+          state.centerTower.capture = 68;
+          state.camX = 240;
+          for (let i = 0; i < 95; i++) ENGINE.step(state, 0.05);
+        } else if (demo === 'india') {
+          ENGINE.deployUnit(state, 0); ENGINE.deployUnit(state, 1); ENGINE.deployUnit(state, 2);
+          state.weather.phase = 'storm'; state.weather.timer = 12; state.weather.strikeCd = 0.4;
+          state.camX = 200;
+          for (let i = 0; i < 75; i++) ENGINE.step(state, 0.05);
+        } else if (demo === 'italy') {
+          ENGINE.deployUnit(state, 0); ENGINE.deployUnit(state, 1); ENGINE.deployUnit(state, 2);
+          ENGINE.spawnUnit(state, 'enemy', 'shieldman', true);
+          ENGINE.spawnUnit(state, 'enemy', 'shieldman', false);
+          state.units[state.units.length - 1].x = 940;
+          state.units[state.units.length - 2].x = 890;
+          state.camX = 220;
+          for (let i = 0; i < 65; i++) ENGINE.step(state, 0.05);
+        } else if (demo === 'egypt') {
+          ENGINE.deployUnit(state, 0); ENGINE.deployUnit(state, 1); ENGINE.deployUnit(state, 2);
+          state.obelisk.charge = state.obelisk.maxCharge; state.obelisk.ready = true;
+          state.sandWisps.push({ x: 960, y: 468, timer: 2.0, unitId: 'shieldman' });
+          state.camX = 180;
+          for (let i = 0; i < 55; i++) ENGINE.step(state, 0.05);
+        } else if (demo === 'america') {
+          ENGINE.deployUnit(state, 0); ENGINE.deployUnit(state, 1); ENGINE.deployUnit(state, 2);
+          state.supplyDrops.push({ x: 860, y: 468, z: 290, reward: 'gold', amount: 260, life: 16 });
+          state.supplyDrops.push({ x: 670, y: 472, z: 0, reward: 'haste', amount: 260, life: 16 });
+          state.camX = 180;
+          for (let i = 0; i < 45; i++) ENGINE.step(state, 0.05);
+        }
+      }
     }
     updateHud();
   } else {
